@@ -78,7 +78,7 @@ public class AttackSystem : MonoBehaviour
         canAttack = false;
         
         // 어택 상태 설정 (애니메이션 등에 사용)
-        StateTriggerList.Instance.SetAttacking(true);
+        //StateTriggerList.Instance.SetAttacking(true);
         
         // 이벤트 발생
         OnAttackStart?.Invoke();
@@ -91,7 +91,7 @@ public class AttackSystem : MonoBehaviour
         if (isAttacking)
         {
             isAttacking = false;
-            StateTriggerList.Instance.SetAttacking(false);
+            //StateTriggerList.Instance.SetAttacking(false);
             OnAttackEnd?.Invoke();
             
             // 코루틴 중단은 필요시 처리

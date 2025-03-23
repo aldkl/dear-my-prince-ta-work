@@ -1,0 +1,121 @@
+using UnityEngine;
+using LogSystem;
+
+// 점프 시스템 전용 클래스
+public class JumpSystem : MonoBehaviour
+{
+    [Header("Jump Settings")]
+    [SerializeField] private float jumpForce = 5f;
+    [SerializeField] private int maxJumpCount = 2;
+    [SerializeField] private float jumpCooldown = 0.3f;
+    
+    // 참조
+    private Rigidbody rb;
+    private GroundDetector groundDetector;
+    
+    // 상태
+    internal int currentJumpCount = 0;
+    private float lastJumpTime = -1f;
+    
+    // 이벤트 - 외부에서 점프 애니메이션 트리거 등을 위해 사용 가능
+    public delegate void JumpEventHandler(int jumpCount);
+    public event JumpEventHandler OnJump;
+    public event JumpEventHandler OnLand;
+    
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        groundDetector = GetComponent<GroundDetector>();
+    }
+    
+    private void OnEnable()
+    {
+        if (groundDetector != null)
+        {
+            groundDetector.OnGroundStateChanged += HandleGroundStateChanged;
+        }
+    }
+    
+    private void OnDisable()
+    {
+        if (groundDetector != null)
+        {
+            groundDetector.OnGroundStateChanged -= HandleGroundStateChanged;
+        }
+    }
+    
+    // 지면 상태 변경 이벤트 핸들러
+    private void HandleGroundStateChanged(bool isGrounded)
+    {
+        if (isGrounded)
+        {
+            // 착지 시 점프 카운트 초기화
+            int previousJumpCount = currentJumpCount;
+            ResetJumpCount();
+            //StateTriggerList.Instance.SetUsedAllJumpCount(false);
+            
+            // 착지 이벤트 발생 (이전 점프 카운트 정보 전달)
+            OnLand?.Invoke(previousJumpCount);
+        }
+    }
+    
+    // 점프 요청 처리
+    public bool TryJump()
+    {
+        var cooldownPassed = IsCoolDownPassed();
+        bool canJump = (groundDetector.IsGrounded || currentJumpCount < maxJumpCount) && cooldownPassed;
+
+        if (canJump)
+        {
+            PerformJump();
+            lastJumpTime = Time.time;
+            currentJumpCount++;
+            
+            // 이벤트 발생
+            OnJump?.Invoke(currentJumpCount);
+            
+            string jumpType = currentJumpCount == 1 ? "첫 번째" : "두 번째";
+            DevLog.Log($"플레이어 {jumpType} 점프!");
+
+            return true;
+        }
+        
+        return false;
+    }
+
+    public bool IsCoolDownPassed()
+    {
+        bool cooldownPassed = Time.time - lastJumpTime >= jumpCooldown;
+        return cooldownPassed;
+    }
+
+    // 실제 점프 물리 처리
+    private void PerformJump()
+    {
+        if (currentJumpCount > 0)
+        {
+            // 이단 점프 시 상승 속도 초기화
+            Vector3 velocity = rb.linearVelocity;
+            velocity.y = 0;
+            rb.linearVelocity = velocity;
+        }
+        
+        // 점프 힘 적용
+        rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+    }
+    
+    // 점프 카운트 초기화
+    public void ResetJumpCount()
+    {
+        if (currentJumpCount > 0)
+        {
+            currentJumpCount = 0;
+            DevLog.Log("점프 카운트 초기화");
+        }
+    }
+    
+    // 현재 점프 상태 확인용 프로퍼티들
+    public int CurrentJumpCount => currentJumpCount;
+    public bool CanJump => groundDetector.IsGrounded || currentJumpCount < maxJumpCount;
+    public float LastJumpTime => lastJumpTime;
+}

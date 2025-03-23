@@ -90,11 +90,11 @@ public class MovementPhysics : MonoBehaviour
     private void Update()
     {
         // 점프 입력 처리
-        StateTriggerList.Instance.SetUsedAllJumpCount(jumpSystem.currentJumpCount >= 2);
+        //StateTriggerList.Instance.SetUsedAllJumpCount(jumpSystem.currentJumpCount >= 2);
 
         if (inputHandler.JumpRequested)
         {
-            StateTriggerList.Instance.SetJumping(true);
+            //StateTriggerList.Instance.SetJumping(true);
             jumpSystem.TryJump();
         }
         
@@ -161,14 +161,14 @@ public class MovementPhysics : MonoBehaviour
         if (animator == null) return;
         
         // 기본 상태 업데이트
-        StateTriggerList.Instance.SetGrounded(groundDetector.IsGrounded);
+        //StateTriggerList.Instance.SetGrounded(groundDetector.IsGrounded);
         
         // 이동 상태 업데이트
         bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
         bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing || dashSystem.IsDecelerating);
         
         // 달리기와 대시 상태 업데이트
-        StateTriggerList.Instance.SetRunning(isMoving && groundDetector.IsGrounded && !isDashingOrDecelerating);
+        //StateTriggerList.Instance.SetRunning(isMoving && groundDetector.IsGrounded && !isDashingOrDecelerating);
         // 대시 상태는 DashSystem에서 관리
     }
     
@@ -196,7 +196,7 @@ public class MovementPhysics : MonoBehaviour
     private void HandleLandEvent(int previousJumpCount)
     {
         airMovementController.ResetAirMovementState();
-        StateTriggerList.Instance.SetJumping(false);
+        //StateTriggerList.Instance.SetJumping(false);
     }
     
     // 지면 상태 변경 이벤트 처리

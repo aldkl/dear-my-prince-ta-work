@@ -37,7 +37,7 @@ public class MovementInputHandler : MonoBehaviour
         else
         {
             movementDirection = Vector3.zero;
-            StateTriggerList.Instance.SetRunning(false);
+            //StateTriggerList.Instance.SetRunning(false);
             jumpRequested = false;
             dashRequested = false;
             attackRequested = false;
@@ -57,7 +57,7 @@ public class MovementInputHandler : MonoBehaviour
         // 이동 벡터 계산 (왼쪽: +X, 위쪽: -Z, 오른쪽: -X, 아래쪽: +Z)
         movementDirection = (worldRight * rawInput.x + worldForward * rawInput.y).normalized;
         var isMoving = movementDirection.magnitude > Single.Epsilon;
-        StateTriggerList.Instance.SetRunning(isMoving);
+        //StateTriggerList.Instance.SetRunning(isMoving);
     }
     
     private void ProcessJumpInput()
