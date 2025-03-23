@@ -94,7 +94,6 @@ public class MovementPhysics : MonoBehaviour
 
         if (inputHandler.JumpRequested)
         {
-            //StateTriggerList.Instance.SetJumping(true);
             jumpSystem.TryJump();
         }
         
@@ -161,11 +160,13 @@ public class MovementPhysics : MonoBehaviour
         if (animator == null) return;
         
         // 기본 상태 업데이트
-        //StateTriggerList.Instance.SetGrounded(groundDetector.IsGrounded);
         
         // 이동 상태 업데이트
         bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
         bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing || dashSystem.IsDecelerating);
+        
+        
+        animator.SetBool("bIsRun", isMoving);
         
         // 달리기와 대시 상태 업데이트
         //StateTriggerList.Instance.SetRunning(isMoving && groundDetector.IsGrounded && !isDashingOrDecelerating);

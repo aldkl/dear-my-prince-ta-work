@@ -12,10 +12,12 @@ public class JumpSystem : MonoBehaviour
     // 참조
     private Rigidbody rb;
     private GroundDetector groundDetector;
+    private Animator animator;
     
     // 상태
     internal int currentJumpCount = 0;
     private float lastJumpTime = -1f;
+    bool IsJumping = false;
     
     // 이벤트 - 외부에서 점프 애니메이션 트리거 등을 위해 사용 가능
     public delegate void JumpEventHandler(int jumpCount);
@@ -25,6 +27,7 @@ public class JumpSystem : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        animator = GetComponent<Animator>();
         groundDetector = GetComponent<GroundDetector>();
     }
     
@@ -52,10 +55,18 @@ public class JumpSystem : MonoBehaviour
             // 착지 시 점프 카운트 초기화
             int previousJumpCount = currentJumpCount;
             ResetJumpCount();
+            animator.SetBool("bIsGrounded", true);
             //StateTriggerList.Instance.SetUsedAllJumpCount(false);
-            
+            IsJumping = false;
             // 착지 이벤트 발생 (이전 점프 카운트 정보 전달)
             OnLand?.Invoke(previousJumpCount);
+        }
+        else
+        {
+            if (!IsJumping)
+            {
+                currentJumpCount++;
+            }
         }
     }
     
@@ -67,10 +78,13 @@ public class JumpSystem : MonoBehaviour
 
         if (canJump)
         {
+            IsJumping = true;
             PerformJump();
             lastJumpTime = Time.time;
             currentJumpCount++;
             
+            animator.SetBool("bIsGrounded", false);
+            animator.SetTrigger("tFJump");
             // 이벤트 발생
             OnJump?.Invoke(currentJumpCount);
             

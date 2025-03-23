@@ -23,7 +23,8 @@ public class DashSystem : MonoBehaviour
     private Rigidbody rb;
     private MovementInputHandler inputHandler;
     private GroundDetector groundDetector;
-    
+    private Animator animator;
+
     // 이벤트
     public event Action OnDashStart;
     public event Action OnDashEnd;
@@ -37,10 +38,12 @@ public class DashSystem : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        animator = GetComponent<Animator>();
         inputHandler = GetComponent<MovementInputHandler>();
         groundDetector = GetComponent<GroundDetector>();
         
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
+        if (animator == null) Debug.LogWarning("animator 컴포넌트가 없습니다.");
         if (inputHandler == null) Debug.LogWarning("MovementInputHandler 컴포넌트가 없습니다.");
         if (groundDetector == null) Debug.LogWarning("GroundDetector 컴포넌트가 없습니다.");
     }
@@ -122,8 +125,7 @@ public class DashSystem : MonoBehaviour
         currentDashSpeed = dashSpeed;
         
         // 대시 상태 설정 (애니메이션 등에 사용)
-        //StateTriggerList.Instance.SetDashing(true);
-        
+        animator.SetBool("bIsDash", true);
         // 이벤트 발생
         OnDashStart?.Invoke();
         
@@ -135,8 +137,8 @@ public class DashSystem : MonoBehaviour
     private void EndDeceleration()
     {
         isDecelerating = false;
-        //StateTriggerList.Instance.SetDashing(false);
         
+        animator.SetBool("bIsDash", false);
         // 이벤트 발생
         OnDashEnd?.Invoke();
     }
@@ -169,9 +171,9 @@ public class DashSystem : MonoBehaviour
         {
             isDashing = false;
             isDecelerating = false;
-            //StateTriggerList.Instance.SetDashing(false);
             OnDashEnd?.Invoke();
             
+            animator.SetBool("bIsDash", false);
             // 코루틴 중단은 필요시 처리
             StopAllCoroutines();
             
