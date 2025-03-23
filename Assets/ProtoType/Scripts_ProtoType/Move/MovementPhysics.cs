@@ -1,0 +1,207 @@
+using UnityEngine;
+
+public class MovementPhysics : MonoBehaviour
+{
+    [Header("Movement Settings")]
+    [SerializeField] private float moveSpeed = 5f;
+    
+    // 참조
+    private Rigidbody rb;
+    private Animator animator;
+    private MovementInputHandler inputHandler;
+    private GroundDetector groundDetector;
+    private AirMovementController airMovementController;
+    private JumpSystem jumpSystem;
+    private DashSystem dashSystem;  // 대시 시스템 참조 추가
+    private AttackSystem attackSystem;  // 어택 시스템 참조 추가
+    
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        animator = GetComponent<Animator>();
+        inputHandler = GetComponent<MovementInputHandler>();
+        groundDetector = GetComponent<GroundDetector>();
+        jumpSystem = GetComponent<JumpSystem>();
+        airMovementController = GetComponent<AirMovementController>();
+        dashSystem = GetComponent<DashSystem>();  // 대시 시스템 컴포넌트 가져오기
+        attackSystem = GetComponent<AttackSystem>();  // 어택 시스템 컴포넌트 가져오기
+        
+        // 컴포넌트가 없다면 경고 로그 출력
+        if (inputHandler == null) Debug.LogWarning("MovementInputHandler 컴포넌트가 없습니다.");
+        if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
+        if (groundDetector == null) Debug.LogWarning("GroundDetector 컴포넌트가 없습니다.");
+        if (jumpSystem == null) Debug.LogWarning("JumpSystem 컴포넌트가 없습니다.");
+        if (airMovementController == null) Debug.LogWarning("AirMovementController 컴포넌트가 없습니다.");
+        if (dashSystem == null) Debug.LogWarning("DashSystem 컴포넌트가 없습니다.");
+        if (attackSystem == null) Debug.LogWarning("AttackSystem 컴포넌트가 없습니다.");
+    }
+    
+    private void OnEnable()
+    {
+        // 이벤트 구독
+        if (jumpSystem != null)
+        {
+            jumpSystem.OnJump += HandleJumpEvent;
+            jumpSystem.OnLand += HandleLandEvent;
+        }
+        
+        if (groundDetector != null)
+        {
+            groundDetector.OnGroundStateChanged += HandleGroundStateChanged;
+        }
+    }
+    
+    private void OnDisable()
+    {
+        // 이벤트 구독 해제
+        if (jumpSystem != null)
+        {
+            jumpSystem.OnJump -= HandleJumpEvent;
+            jumpSystem.OnLand -= HandleLandEvent;
+        }
+        
+        if (groundDetector != null)
+        {
+            groundDetector.OnGroundStateChanged -= HandleGroundStateChanged;
+        }
+    }
+    
+    private void FixedUpdate()
+    {
+        if (dashSystem != null && (dashSystem.IsDashing || dashSystem.IsDecelerating))
+        {
+            // 대시 중이면 대시 시스템이 이동 처리
+            dashSystem.ProcessDashMovement(moveSpeed);
+        }
+        else if( attackSystem != null && (attackSystem.IsAttacking))
+        {
+            attackSystem.ProcessAttackMovement();
+        }
+        else
+        {
+            // 일반 이동 처리
+            HandleMovement();
+        }
+
+        // 회전 처리
+        HandleRotation();
+    }
+    
+    private void Update()
+    {
+        // 점프 입력 처리
+        StateTriggerList.Instance.SetUsedAllJumpCount(jumpSystem.currentJumpCount >= 2);
+
+        if (inputHandler.JumpRequested)
+        {
+            StateTriggerList.Instance.SetJumping(true);
+            jumpSystem.TryJump();
+        }
+        
+        // 대시 입력은 DashSystem에서 처리
+        
+        
+        
+        // 애니메이터 파라미터 업데이트
+        UpdatePlayerPhysicsState();
+    }
+    
+    private void HandleMovement()
+    {
+        // 입력 방향 가져오기
+        Vector3 inputDirection = inputHandler.MovementDirection;
+        
+        if (groundDetector.IsGrounded)
+        {
+            // 지상에서는 즉시 원하는 속도로 이동
+            Vector3 newVelocity = inputDirection * moveSpeed;
+            newVelocity.y = rb.linearVelocity.y; // Y축 속도 유지
+            rb.linearVelocity = newVelocity;
+        }
+        else
+        {
+            // 공중에서는 특수 이동 컨트롤러 사용
+            airMovementController.ProcessAirMovement(inputDirection, moveSpeed);
+        }
+    }
+    
+    private void HandleRotation()
+    {
+        // 이동 방향 가져오기
+        Vector3 direction;
+        
+        if (dashSystem != null && (dashSystem.IsDashing || dashSystem.IsDecelerating))
+        {
+            // 대시 중이면 대시 시스템에서 방향 가져오기
+            direction = dashSystem.GetEffectiveDirection();
+        }
+        else
+        {
+            direction = inputHandler.MovementDirection;
+        }
+        
+        if (direction.magnitude > 0.1f)
+        {
+            if (groundDetector.IsGrounded)
+            {
+                // 지상에서는 즉시 회전
+                transform.rotation = Quaternion.LookRotation(direction);
+            }
+            else
+            {
+                // 공중에서는 부드러운 회전
+                airMovementController.ProcessAirRotation(direction, transform);
+            }
+        }
+    }
+    
+    // 애니메이터 파라미터 업데이트
+    private void UpdatePlayerPhysicsState()
+    {
+        if (animator == null) return;
+        
+        // 기본 상태 업데이트
+        StateTriggerList.Instance.SetGrounded(groundDetector.IsGrounded);
+        
+        // 이동 상태 업데이트
+        bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
+        bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing || dashSystem.IsDecelerating);
+        
+        // 달리기와 대시 상태 업데이트
+        StateTriggerList.Instance.SetRunning(isMoving && groundDetector.IsGrounded && !isDashingOrDecelerating);
+        // 대시 상태는 DashSystem에서 관리
+    }
+    
+    // 점프 이벤트 처리
+    private void HandleJumpEvent(int jumpCount)
+    {
+        // 대시 중 점프 시 대시 취소 (선택 사항)
+        if (dashSystem != null)
+        {
+            dashSystem.CancelDash();
+        }
+        // 어택 중 점프 시 어택 취소
+        if (attackSystem != null)
+        {
+            attackSystem.CancelAttack();
+        }
+        // 공중에서 점프 시 수평 속도 보존
+        if (jumpCount > 1)
+        {
+            airMovementController.PreserveHorizontalVelocityForJump();
+        }
+    }
+    
+    // 착지 이벤트 처리
+    private void HandleLandEvent(int previousJumpCount)
+    {
+        airMovementController.ResetAirMovementState();
+        StateTriggerList.Instance.SetJumping(false);
+    }
+    
+    // 지면 상태 변경 이벤트 처리
+    private void HandleGroundStateChanged(bool isGrounded)
+    {
+        // 지면 상태 변경 시 추가 처리 (필요시)
+    }
+}
