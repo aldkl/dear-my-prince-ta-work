@@ -1,4 +1,3 @@
-using System;
 using Unity.Behavior;
 
 [BlackboardEnum]
@@ -6,7 +5,9 @@ public enum MonsterState
 {
     Idle,
 	Attack,
-	Move,
+	Patrol,
+	Chase,
+	Wander,
 	Hit,
 	Die,
 	Fall,

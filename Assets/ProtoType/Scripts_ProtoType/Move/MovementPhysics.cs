@@ -126,6 +126,14 @@ public class MovementPhysics : MonoBehaviour
     
     private void HandleRotation()
     {
+        
+        // 공격 중에는 방향 회전을 허용하지 않음
+        if (attackSystem != null && attackSystem.IsAttacking)
+        {
+            // 공격 중에는 회전하지 않고 리턴
+            return;
+        }
+        
         // 이동 방향 가져오기
         Vector3 direction;
         
