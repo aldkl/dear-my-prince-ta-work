@@ -327,8 +327,11 @@ public class AttackSystem : MonoBehaviour
     {
         Debug.Log("대시 공격 시작");
         
-        // 대시 중단 요청
+        // 대시 중단 요청 (대시 공격 가능 상태로 전환)
         dashSystem.CancelDash();
+        
+        // 대시 공격 실행 알림
+        dashSystem.OnDashAttackExecuted();
         
         // 공격 방향 설정 (대시 방향으로)
         attackDirection = dashSystem.DashDirection;
@@ -349,7 +352,6 @@ public class AttackSystem : MonoBehaviour
         // 대시 공격 코루틴 시작
         StartCoroutine(DashAttackRoutine());
     }
-
     // 점프 공격 코루틴
     private IEnumerator JumpAttackRoutine()
     {

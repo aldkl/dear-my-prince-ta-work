@@ -19,6 +19,9 @@ public class DashSystem : MonoBehaviour
     private float currentDashSpeed;
     private float dashDecayStartTime;
     
+    // 대시 공격 관련 상태
+    private bool isDashAttackReady = false;  // 대시 공격 가능 상태
+    
     // 참조
     private Rigidbody rb;
     private MovementInputHandler inputHandler;
@@ -30,10 +33,11 @@ public class DashSystem : MonoBehaviour
     public event Action OnDashEnd;
     
     // 프로퍼티
-    public bool IsDashing => isDashing;
+    public bool IsDashing => isDashing || isDashAttackReady;  // 대시 중 또는 대시 공격 준비 상태
     public bool IsDecelerating => isDecelerating;
     public bool CanDash => canDash;
     public Vector3 DashDirection => dashDirection;
+    public bool IsDashAttackReady => isDashAttackReady;
     
     private void Awake()
     {
@@ -164,28 +168,68 @@ public class DashSystem : MonoBehaviour
         canDash = true;
     }
     
-    // 대시 강제 취소
+    // 대시 강제 취소 (대시 공격 준비를 위해 수정)
     public void CancelDash()
     {
         if (isDashing || isDecelerating)
         {
+            // 원래 대시 상태 비활성화
             isDashing = false;
             isDecelerating = false;
-            OnDashEnd?.Invoke();
             
+            // 대시 공격 준비 상태로 전환
+            isDashAttackReady = true;
+            Debug.Log("대시 취소 -> 대시 공격 준비 상태로 전환");
+            
+            // 애니메이션은 유지 (대시 공격 애니메이션에서 처리)
+            // animator.SetBool("bIsDash", false);
+            
+            // 코루틴 중단
+            StopCoroutine("DashRoutine");
+            
+            // 대시 공격 준비 상태 유지 코루틴 시작
+            StartCoroutine(DashAttackReadyRoutine());
+        }
+    }
+    // 대시 쿨다운만 처리하는 코루틴
+    private IEnumerator DashCooldownRoutine()
+    {
+        yield return new WaitForSeconds(dashCooldown);
+        canDash = true;
+    }
+    
+    
+    // 대시 공격 준비 상태 유지 코루틴 (짧은 시간 동안 대시 공격 가능 유지)
+    private IEnumerator DashAttackReadyRoutine()
+    {
+        // 대시 공격 준비 상태 유지 (0.2초)
+        yield return new WaitForSeconds(0.2f);
+        
+        // 대시 공격이 실행되지 않았다면 상태 초기화
+        if (isDashAttackReady)
+        {
+            isDashAttackReady = false;
+            Debug.Log("대시 공격 준비 상태 종료");
+            
+            // 애니메이션 상태 업데이트
             animator.SetBool("bIsDash", false);
-            // 코루틴 중단은 필요시 처리
-            StopAllCoroutines();
+            
+            // 이벤트 발생
+            OnDashEnd?.Invoke();
             
             // 쿨다운 시작
             StartCoroutine(DashCooldownRoutine());
         }
     }
     
-    // 대시 쿨다운만 처리하는 코루틴
-    private IEnumerator DashCooldownRoutine()
+    // 대시 공격 실행 후 호출되는 메서드
+    public void OnDashAttackExecuted()
     {
-        yield return new WaitForSeconds(dashCooldown);
-        canDash = true;
+        // 대시 공격 준비 상태 종료
+        isDashAttackReady = false;
+        Debug.Log("대시 공격 실행됨 - 대시 공격 준비 상태 종료");
+        
+        // 쿨다운 시작
+        StartCoroutine(DashCooldownRoutine());
     }
 }
