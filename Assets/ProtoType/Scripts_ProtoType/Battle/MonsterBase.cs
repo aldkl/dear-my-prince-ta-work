@@ -1,0 +1,88 @@
+using UnityEngine;
+using System;
+
+// 몬스터의 기본 상태를 관리하는 추상 클래스
+public abstract class MonsterBase : MonoBehaviour
+{
+    // 몬스터 관련 컴포넌트
+    protected MonsterFSM monsterFSM;
+    protected CatchableMonster catchableMonster;
+    protected Animator animator;
+    
+    // 몬스터 기본 속성
+    [SerializeField] protected float moveSpeed = 3f;
+    [SerializeField] protected float rotationSpeed = 5f;
+    [SerializeField] protected int damage = 10;
+    [SerializeField] protected float maxHealth = 100f;
+    [SerializeField] protected float currentHealth;
+    [SerializeField] protected float stunTime = 3f;
+    
+    protected Vector3 originalPosition;
+    protected bool isStunned = false;
+    
+    // 체력 관련 이벤트
+    public event Action OnDeath;
+    
+    protected virtual void Awake()
+    {
+        // 컴포넌트 초기화
+        monsterFSM = GetComponent<MonsterFSM>();
+        catchableMonster = GetComponent<CatchableMonster>();
+        animator = GetComponent<Animator>();
+        
+        // 초기 위치 저장
+        originalPosition = transform.position;
+        
+        // 체력 초기화
+        currentHealth = maxHealth;
+    }
+    
+    // 체력 관련 메서드
+    public bool IsAlive()
+    {
+        return currentHealth > 0;
+    }
+    
+    public void TakeDamage(float damage)
+    {
+        if (!IsAlive()) return;
+        
+        currentHealth -= damage;
+        
+        // 체력이 0 이하면 사망
+        if (currentHealth <= 0)
+        {
+            currentHealth = 0;
+            OnDeath?.Invoke();
+            Die();
+        }
+        else
+        {
+            // 데미지를 입었지만 사망하지 않은 경우, Hit 함수 호출
+            Hit((int)damage);
+        }
+    }
+    
+    public float GetHealthPercentage()
+    {
+        return currentHealth / maxHealth;
+    }
+    
+    // 피격 시 호출되는 함수
+    public abstract void Hit(int damage);
+    
+    // 사망 시 호출되는 함수
+    public abstract void Die();
+    
+    // 공격 패턴을 실행하는 함수
+    public abstract void Attack();
+    
+    // 기절 상태로 만드는 함수
+    public abstract void Stun(float duration);
+    
+    // 지정된 방향으로 회전하는 함수
+    public abstract void RotateTo(Vector3 targetDirection);
+    
+    // 원래 위치로 돌아가는 함수
+    public abstract void ReturnToOriginalPosition();
+}

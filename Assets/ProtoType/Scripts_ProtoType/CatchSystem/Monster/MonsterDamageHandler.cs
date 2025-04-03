@@ -1,3 +1,4 @@
+using LogSystem;
 using UnityEngine;
 
 public class MonsterDamageHandler : MonoBehaviour
@@ -5,12 +6,14 @@ public class MonsterDamageHandler : MonoBehaviour
     private CatchMonsterSO param;
     
     private CatchableMonster monster;
-    private MonsterHealth health;
-    
-    public void Initialize(CatchableMonster monster, MonsterHealth health)
+    private MonsterBase monsterBase; // MonsterHealth 대신 MonsterBase 참조
+    public ThrowingBase ThrowingBase { get; private set; }
+
+    public void Initialize(CatchableMonster monster, MonsterBase monsterBase, ThrowingBase thrower)
     {
         this.monster = monster;
-        this.health = health;
+        this.monsterBase = monsterBase; // MonsterHealth 대신 MonsterBase 저장
+        ThrowingBase = thrower;
     }
     
     public void SetSO(CatchMonsterSO newParameters)
@@ -22,8 +25,7 @@ public class MonsterDamageHandler : MonoBehaviour
     {
         if (!monster.IsCaught()) return;
         
-        RaycastHit hit;
-        if (Physics.Raycast(transform.position, Vector3.down, out hit, 1f))
+        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit _, 1f))
         {
             float damage = mouseVelocity.magnitude * param.DragDamageMultiplier * param.VelocityDamageMultiplier;
             ApplyDamage(damage);
@@ -35,47 +37,45 @@ public class MonsterDamageHandler : MonoBehaviour
         if (!monster.IsCaught()) return;
         
         float damage = mouseVelocity.magnitude * param.ShakeDamageMultiplier * param.VelocityDamageMultiplier;
-        ApplyDamage(damage);
     }
     
-    public void HandleThrow(Vector3 direction, float force)
+    public void HandleThrow(Vector3 direction)
     {
         if (!monster.IsCaught()) return;
-        
-        monster.GetRigidbody().useGravity = true;
-        monster.GetRigidbody().AddForce(direction * force * param.ThrowDamageMultiplier, ForceMode.Impulse);
+
+        direction /= param.ThrowDrag;
+        ThrowingBase.Throw(direction.normalized, direction.magnitude);
     }
     
-    public void HandleCollision(Collision collision)
+
+    // 충돌 핸들러 수정
+    public void HandleCollision(Collider collider, CatchableMonster targetMonster, float calculatedSpeed)
     {
-        float impactVelocity = collision.relativeVelocity.magnitude;
-        float damage = 0;
-        
-        if (monster.GetRigidbody().linearVelocity.magnitude > param.ShakeThreshold)
-        {
-            damage = impactVelocity * param.ShakeDamageMultiplier;
-            
-            Rigidbody targetRb = collision.gameObject.GetComponent<Rigidbody>();
-            if (targetRb != null)
-            {
-                targetRb.AddForce(collision.contacts[0].normal * impactVelocity, ForceMode.Impulse);
-            }
-            
-            MonsterHealth targetHealth = collision.gameObject.GetComponent<MonsterHealth>();
-            if (targetHealth != null)
-            {
-                targetHealth.TakeDamage(damage);
-            }
-        }
-        
-        ApplyDamage(damage);
-    }
+        // 계산된 중앙값 속도를 사용하여 충돌 강도 결정
+        CollisionIntensity intensity = param.GetCollisionIntensity(calculatedSpeed);
     
+        // 무시 등급이면 처리하지 않음
+        if (intensity == CollisionIntensity.None) return;
+    
+        // 충돌 세기에 따른 데미지 계산
+        float damageMultiplier = param.GetDamageMultiplierByIntensity(intensity);
+        float damage = calculatedSpeed * damageMultiplier;
+    
+        // 대상에게 데미지 적용
+        MonsterBase targetBase = collider.gameObject.GetComponent<MonsterBase>();
+        if (targetBase != null)
+        {
+            targetBase.TakeDamage(damage); // MonsterHealth 대신 MonsterBase의 메서드 호출
+        }
+    
+        // 넉백 처리는 KnockBackHandler에 위임 (세기와 함께 전달)
+        monster.KnockBackHandler.HandleCollision(collider, targetMonster, calculatedSpeed, intensity);
+    }
     private void ApplyDamage(float damage)
     {
-        if (health != null && damage > 0)
+        if (monsterBase != null && damage > 0)
         {
-            health.TakeDamage(damage);
+            monsterBase.TakeDamage(damage); // MonsterHealth 대신 MonsterBase의 메서드 호출
         }
     }
 
