@@ -57,7 +57,6 @@ public abstract class MonsterBase : MonoBehaviour
             OnDeath?.Invoke();
             Die();
         }
-        
     }
     
     public float GetHealthPercentage()

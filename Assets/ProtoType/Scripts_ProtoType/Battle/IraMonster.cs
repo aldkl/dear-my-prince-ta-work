@@ -25,22 +25,25 @@ public class IraMonster : MonsterBase
         // 히트 이펙트 재생
         //if (hitEffect != null)
         //    hitEffect.Play();
+        meshRenderer.material.SetFloat("_FresnalValue", 1);
         
-        meshRenderer.material.SetFloat("FresnalValue", 2);
+        Debug.Log(meshRenderer.material.GetFloat("_FresnalValue"));
         StartCoroutine(ResetHitEffect(0.2f));
         // 히트 애니메이션 재생
-        //animator.SetTrigger("Hit");
+        //animator.SetTrigger("Hit");d
     }
     private IEnumerator ResetHitEffect(float hitEffectDuration)
     {
         yield return new WaitForSeconds(hitEffectDuration);
         
-        meshRenderer.material.SetFloat("FresnalValue", 0);
+        meshRenderer.material.SetFloat("_FresnalValue", 0);
     }
     
     // 사망 구현
     public override void Die()
     {
+        
+        
         // 사망 이펙트 재생
         if (deathEffect != null)
             deathEffect.Play();
@@ -48,8 +51,9 @@ public class IraMonster : MonsterBase
         // 사망 애니메이션 재생
         animator.SetTrigger("Die");
         
-        // 콜라이더 비활성화
-        GetComponent<Collider>().enabled = false;
+        meshRenderer.material.DOFloat(1.0f, "_DissolveAlpha", 1.5f);
+        
+        
         
         // 일정 시간 후 오브젝트 파괴
         Destroy(gameObject, 3f);
