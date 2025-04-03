@@ -7,6 +7,7 @@ public abstract class MonsterBase : MonoBehaviour
     // 몬스터 관련 컴포넌트
     protected MonsterFSM monsterFSM;
     protected CatchableMonster catchableMonster;
+    protected MeshRenderer meshRenderer;
     protected Animator animator;
     
     // 몬스터 기본 속성
@@ -29,7 +30,7 @@ public abstract class MonsterBase : MonoBehaviour
         monsterFSM = GetComponent<MonsterFSM>();
         catchableMonster = GetComponent<CatchableMonster>();
         animator = GetComponent<Animator>();
-        
+        meshRenderer = GetComponent<MeshRenderer>();
         // 초기 위치 저장
         originalPosition = transform.position;
         
@@ -56,11 +57,7 @@ public abstract class MonsterBase : MonoBehaviour
             OnDeath?.Invoke();
             Die();
         }
-        else
-        {
-            // 데미지를 입었지만 사망하지 않은 경우, Hit 함수 호출
-            Hit((int)damage);
-        }
+        
     }
     
     public float GetHealthPercentage()

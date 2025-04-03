@@ -340,8 +340,9 @@ GameObject:
   - component: {fileID: 77930502}
   - component: {fileID: 77930501}
   - component: {fileID: 77930500}
-  - component: {fileID: 77930499}
+  - component: {fileID: 77930506}
   - component: {fileID: 77930498}
+  - component: {fileID: 77930507}
   m_Layer: 6
   m_Name: TestMonster (2)
   m_TagString: Monster
@@ -364,6 +365,8 @@ MonoBehaviour:
   m_Graph: {fileID: 8468432970127492291, guid: 5a647f0d124ea044ba344144a0d28acc, type: 2}
   m_BlackboardVariableOverridesList:
   - rid: 3139989294154252366
+  - rid: 6075894249050079299
+  - rid: 3435452743310639524
   m_IsInitialised: 0
   m_IsStarted: 0
   references:
@@ -377,19 +380,22 @@ MonoBehaviour:
           m_Value1: 0
         Name: Self
         m_Value: {fileID: 77930497}
---- !u!114 &77930499
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 77930497}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f31904ea9671d9c46b334948c9a9d607, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  maxHealth: 100000
+    - rid: 3435452743310639524
+      type: {class: 'BlackboardVariable`1[[MonsterBase, Assembly-CSharp]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 10163702792607413903
+          m_Value1: 8539001391694844629
+        Name: SelfMonsterBase
+        m_Value: {fileID: 77930506}
+    - rid: 6075894249050079299
+      type: {class: 'BlackboardVariable`1[[UnityEngine.Transform, UnityEngine.CoreModule]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 4802189545482305457
+          m_Value1: 12402940522796101146
+        Name: Target
+        m_Value: {fileID: 1934383222}
 --- !u!114 &77930500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -519,6 +525,48 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &77930506
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 77930497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae995360d2e94c5d910216f3bd9c8534, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  moveSpeed: 3
+  rotationSpeed: 5
+  damage: 10
+  maxHealth: 10000
+  currentHealth: 0
+  stunTime: 3
+  hitEffect: {fileID: -5493568494163649413, guid: 6bcd650c8177f3643bf83d4c6b34278f, type: 3}
+  deathEffect: {fileID: 8707315853018605258, guid: ce91665418e407b42aef6d817b2fe55d, type: 3}
+--- !u!95 &77930507
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 77930497}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 412f59a7bc10d7542b3693a6939a210b, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &155322345
 GameObject:
   m_ObjectHideFlags: 0
@@ -1526,6 +1574,7 @@ MonoBehaviour:
   m_Graph: {fileID: 8468432970127492291, guid: 5a647f0d124ea044ba344144a0d28acc, type: 2}
   m_BlackboardVariableOverridesList:
   - rid: 3139989294154252366
+  - rid: 6075894249050079300
   m_IsInitialised: 0
   m_IsStarted: 0
   references:
@@ -1539,6 +1588,14 @@ MonoBehaviour:
           m_Value1: 0
         Name: Self
         m_Value: {fileID: 827089660}
+    - rid: 6075894249050079300
+      type: {class: 'BlackboardVariable`1[[UnityEngine.Transform, UnityEngine.CoreModule]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 4802189545482305457
+          m_Value1: 12402940522796101146
+        Name: Target
+        m_Value: {fileID: 1934383222}
 --- !u!114 &827089662
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2622,6 +2679,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f10e4d7a1295ec240b6cd5a08b09f1e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  velocityCalculationInterval: 0.1
+  velocityScale: 1
 --- !u!4 &1541994861
 Transform:
   m_ObjectHideFlags: 0
@@ -2900,6 +2959,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &1934383222 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8294396871996205091, guid: 9e9a1bb22110af040a1b74372501751f, type: 3}
+  m_PrefabInstance: {fileID: 4354664277720071246}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2015937827
 GameObject:
   m_ObjectHideFlags: 0

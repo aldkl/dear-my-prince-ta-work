@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using System.Collections;
+using DG.Tweening;
 
 // MonsterBase를 상속받은 Ira 클래스
 public class IraMonster : MonsterBase
@@ -20,12 +21,21 @@ public class IraMonster : MonsterBase
     // 피격 구현
     public override void Hit(int damage)
     {
+        TakeDamage(damage);
         // 히트 이펙트 재생
-        if (hitEffect != null)
-            hitEffect.Play();
+        //if (hitEffect != null)
+        //    hitEffect.Play();
         
+        meshRenderer.material.SetFloat("FresnalValue", 2);
+        StartCoroutine(ResetHitEffect(0.2f));
         // 히트 애니메이션 재생
-        animator.SetTrigger("Hit");
+        //animator.SetTrigger("Hit");
+    }
+    private IEnumerator ResetHitEffect(float hitEffectDuration)
+    {
+        yield return new WaitForSeconds(hitEffectDuration);
+        
+        meshRenderer.material.SetFloat("FresnalValue", 0);
     }
     
     // 사망 구현

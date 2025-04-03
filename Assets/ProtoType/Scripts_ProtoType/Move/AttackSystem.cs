@@ -1,11 +1,12 @@
 using UnityEngine;
 using System.Collections;
 using System;
+using Cysharp.Threading.Tasks;
 
 public class AttackSystem : MonoBehaviour
 {
     [Header("Attack Settings")]
-    [SerializeField] private float attackDamage = 10f;        // 공격 데미지
+    [SerializeField] private int attackDamage = 10;        // 공격 데미지
     [SerializeField] private int maxComboCount = 3;           // 최대 콤보 횟수
     
     [Header("Attack Areas")]
@@ -16,11 +17,11 @@ public class AttackSystem : MonoBehaviour
     [SerializeField] private GameObject dashAttackArea;       // 대시 공격 범위
 
     [Header("Jump Attack Settings")]
-    [SerializeField] private float jumpAttackDamage = 15f;     // 점프 공격 데미지
+    [SerializeField] private int jumpAttackDamage = 15;     // 점프 공격 데미지
     [SerializeField] private float jumpAttackCooldown = 1.0f;  // 점프 공격 쿨다운
 
     [Header("Dash Attack Settings")]
-    [SerializeField] private float dashAttackDamage = 12f;      // 대시 공격 데미지
+    [SerializeField] private int dashAttackDamage = 12;      // 대시 공격 데미지
     [SerializeField] private float dashAttackCooldown = 1.2f;   // 대시 공격 쿨다운
     [SerializeField] private float dashAttackForce = 10f;       // 대시 공격 속도
     [SerializeField] private float dashAttackDuration = 0.5f;   // 대시 공격 지속 시간
@@ -206,18 +207,18 @@ public class AttackSystem : MonoBehaviour
     private void OnMonsterHit(Collider monsterCollider)
     {
         if (monsterCollider == null) return;
-    
-        // 충돌한 몬스터의 컴포넌트 가져오기
-        MonsterHealth targetHealth = monsterCollider.GetComponent<MonsterHealth>();
-    
-        if (targetHealth == null)
+
+        // 충돌한 몬스터의 컴포넌트 가져오기 (MonsterHealth 대신 MonsterBase 사용)
+        MonsterBase targetMonster = monsterCollider.GetComponent<MonsterBase>();
+
+        if (targetMonster == null)
         {
             return;
         }
-    
+
         // 공격 유형에 따른 데미지 계산
-        float damage = attackDamage;
-        
+        int damage = attackDamage;
+    
         if (isJumpAttacking)
         {
             damage = jumpAttackDamage;
@@ -226,10 +227,12 @@ public class AttackSystem : MonoBehaviour
         {
             damage = dashAttackDamage;
         }
-    
-        // 대상에게 데미지 적용
-        targetHealth.TakeDamage(damage);
-    
+
+        // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
+        //targetMonster.TakeDamage(damage);
+        targetMonster.Hit(damage);
+        ParticleManager.Instance.PlayParticleAsync("attack", Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back, 0.8f)).Forget();
+
         Debug.Log("몬스터에게 데미지 적용: " + damage);
     }
 
