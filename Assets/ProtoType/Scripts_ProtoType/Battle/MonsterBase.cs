@@ -78,6 +78,7 @@ public abstract class MonsterBase : MonoBehaviour
     
     // 지정된 방향으로 회전하는 함수
     public abstract void RotateTo(Vector3 targetDirection);
+    public abstract void SetAniTrigger(string trigger);
     
     // 원래 위치로 돌아가는 함수
     public abstract void ReturnToOriginalPosition();
