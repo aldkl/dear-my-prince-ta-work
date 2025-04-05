@@ -20,7 +20,9 @@ public abstract class MonsterBase : MonoBehaviour
     
     protected Vector3 originalPosition;
     protected bool isStunned = false;
-    
+    protected bool isChasing = false;
+    protected Vector3 targetPosition;
+
     // 체력 관련 이벤트
     public event Action OnDeath;
     
@@ -37,6 +39,18 @@ public abstract class MonsterBase : MonoBehaviour
         // 체력 초기화
         currentHealth = maxHealth;
     }
+    
+    public float MoveSpeed
+    {
+        get { return moveSpeed; }
+        set { moveSpeed = value; }
+    }
+    public bool IsChasing
+    {
+        get { return isChasing; }
+        set { isChasing = value; }
+    }
+
     
     // 체력 관련 메서드
     public bool IsAlive()
@@ -58,7 +72,10 @@ public abstract class MonsterBase : MonoBehaviour
             Die();
         }
     }
-    
+    public void SetTargetPosition(Vector3 position)
+    {
+        targetPosition = position;
+    }
     public float GetHealthPercentage()
     {
         return currentHealth / maxHealth;
@@ -71,7 +88,7 @@ public abstract class MonsterBase : MonoBehaviour
     public abstract void Die();
     
     // 공격 패턴을 실행하는 함수
-    public abstract void Attack();
+    public abstract void Attack(int attackType);
     
     // 기절 상태로 만드는 함수
     public abstract void Stun(float duration);

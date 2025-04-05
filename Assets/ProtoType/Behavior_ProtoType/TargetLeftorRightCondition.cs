@@ -32,19 +32,12 @@ public partial class TargetLeftorRightCondition : Condition
     
         if (isTargetOnLeft)
         {
-            // Self는 왼쪽을 봐야 함 (약 270도)
-            // 회전에 대한 여유를 두고 확인 (대략적으로 왼쪽 방향을 보고 있는지)
-            isLookingCorrectly = (selfRotationY > 225 && selfRotationY < 315);
+            isLookingCorrectly = (selfRotationY == 180);
         }
         else
         {
-            // Self는 오른쪽을 봐야 함 (약 90도)
-            // 회전에 대한 여유를 두고 확인 (대략적으로 오른쪽 방향을 보고 있는지)
-            isLookingCorrectly = (selfRotationY > 45 && selfRotationY < 135);
+            isLookingCorrectly = (selfRotationY == 0);
         }
-    
-    
-        // Self가 Target의 위치를 올바르게 바라보고 있는 경우에만 true 반환
         return isLookingCorrectly;
     }
 }

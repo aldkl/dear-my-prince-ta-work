@@ -11,7 +11,7 @@ public partial class ReturntoOriginAction : Action
     [SerializeReference] public BlackboardVariable<MonsterBase> Self;
     [SerializeReference] public BlackboardVariable<Transform> Point;
 
-    protected override Status OnStart()
+    protected override Status OnUpdate()
     {
         if (Self.Value != null && Point.Value != null)
         {

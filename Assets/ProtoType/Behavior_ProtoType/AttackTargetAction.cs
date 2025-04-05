@@ -18,7 +18,7 @@ public partial class AttackTargetAction : Action
         // 몬스터가 공격 타겟을 향해 회전 후 공격
         if (Self.Value != null && Target.Value != null)
         {
-            Self.Value.Attack();
+            Self.Value.Attack(Attacktype);
             return Status.Success;
         }
 

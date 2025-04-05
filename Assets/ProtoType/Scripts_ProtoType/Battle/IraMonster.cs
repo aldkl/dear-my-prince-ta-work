@@ -18,6 +18,37 @@ public class IraMonster : MonsterBase
         // 추가 초기화 작업
     }
     
+    // IraMonster.cs에 추가:
+    private void Update()
+    {
+        // 추적 상태일 때만 이동 처리
+        if (isChasing && !isStunned)
+        {
+            // 목표 방향 계산 (Y축은 유지)
+            Vector3 direction = targetPosition - transform.position;
+            direction.y = 0;
+        
+            if (direction.magnitude > 0.1f)
+            {
+                // 이동 애니메이션 재생
+                animator.SetBool("Moving", true);
+            
+                // 타겟 방향으로 이동
+                transform.position += direction.normalized * moveSpeed * Time.deltaTime;
+            }
+            else
+            {
+                // 목표에 도달하면 이동 애니메이션 중지
+                animator.SetBool("Moving", false);
+            }
+        }
+        else
+        {
+            // 추적 중이 아니면 이동 애니메이션 중지
+            animator.SetBool("Moving", false);
+        }
+    }
+    
     // 피격 구현
     public override void Hit(int damage)
     {
@@ -60,7 +91,7 @@ public class IraMonster : MonsterBase
     }
     
     // 공격 패턴 구현
-    public override void Attack()
+    public override void Attack(int attackType)
     {
         // 현재 기절 상태면 공격하지 않음
         if (isStunned)
@@ -68,7 +99,7 @@ public class IraMonster : MonsterBase
             
         // 공격 애니메이션 재생
         animator.SetTrigger("Attack");
-        
+        Debug.Log("몬스터 공격중!!!!");
         // 예시 공격 패턴 (실제 구현은 더 복잡하겠지만 간단히 작성)
         StartCoroutine(AttackRoutine());
     }
@@ -126,6 +157,7 @@ public class IraMonster : MonsterBase
         if (targetDirection != Vector3.zero)
         {
             // 타겟 방향으로 부드럽게 회전
+            Debug.Log("몬스터 회전중!!!!" + targetDirection);
             Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
@@ -140,7 +172,10 @@ public class IraMonster : MonsterBase
             
         StartCoroutine(ReturnRoutine());
     }
-    
+    public override void SetAniTrigger(string trigger)
+    {
+        
+    }
     private IEnumerator ReturnRoutine()
     {
         // 이동 애니메이션 시작
@@ -167,4 +202,5 @@ public class IraMonster : MonsterBase
         // 이동 애니메이션 종료
         animator.SetBool("Moving", false);
     }
+    
 }
