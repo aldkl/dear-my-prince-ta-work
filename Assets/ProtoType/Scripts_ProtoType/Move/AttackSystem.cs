@@ -9,13 +9,6 @@ public class AttackSystem : MonoBehaviour
     [SerializeField] private int attackDamage = 10;        // 공격 데미지
     [SerializeField] private int maxComboCount = 3;           // 최대 콤보 횟수
     
-    [Header("Attack Areas")]
-    [SerializeField] private GameObject normalAttackArea1;    // 기본 공격 1단계 범위
-    [SerializeField] private GameObject normalAttackArea2;    // 기본 공격 2단계 범위
-    [SerializeField] private GameObject normalAttackArea3;    // 기본 공격 3단계 범위
-    [SerializeField] private GameObject jumpAttackArea;       // 점프 공격 범위
-    [SerializeField] private GameObject dashAttackArea;       // 대시 공격 범위
-
     [Header("Jump Attack Settings")]
     [SerializeField] private int jumpAttackDamage = 15;     // 점프 공격 데미지
     [SerializeField] private float jumpAttackCooldown = 1.0f;  // 점프 공격 쿨다운
@@ -46,17 +39,14 @@ public class AttackSystem : MonoBehaviour
     private bool canDashAttack = true;
     private float lastDashAttackTime = 0f;
 
-    // 현재 활성화된 공격 영역
-    private GameObject currentAttackArea = null;
-
     // 참조
     private Rigidbody rb;
     private MovementInputHandler inputHandler;
     private Animator animator;
     private GroundDetector groundDetector;
-    private PlayerAttackArea[] attackAreas = new PlayerAttackArea[5]; // 모든 공격 영역 참조 배열
     private JumpSystem jumpSystem;
     private DashSystem dashSystem;
+    private AttackSystemArea attackManager;
 
     // 이벤트
     public event Action OnAttackStart;
@@ -82,48 +72,23 @@ public class AttackSystem : MonoBehaviour
         jumpSystem = GetComponent<JumpSystem>();
         dashSystem = GetComponent<DashSystem>();
         
-        // 모든 공격 영역 컴포넌트 가져오기
-        InitializeAttackAreas();
-        
-        // 필수 컴포넌트 확인
-        ValidateComponents();
-    }
-
-    private void InitializeAttackAreas()
-    {
-        // 공격 영역 오브젝트 배열 초기화
-        GameObject[] attackAreaObjects = {
-            normalAttackArea1,
-            normalAttackArea2,
-            normalAttackArea3,
-            jumpAttackArea,
-            dashAttackArea
-        };
-
-        // 모든 공격 영역에 대한 컴포넌트 가져오기 및 이벤트 설정
-        for (int i = 0; i < attackAreaObjects.Length; i++)
+        // 애니메이터가 있는 자식 오브젝트에서 PlayerAttackManager 찾기
+        if (animator != null)
         {
-            if (attackAreaObjects[i] != null)
+            attackManager = animator.gameObject.GetComponent<AttackSystemArea>();
+            if (attackManager == null)
             {
-                PlayerAttackArea area = attackAreaObjects[i].GetComponent<PlayerAttackArea>();
-                if (area != null)
-                {
-                    attackAreas[i] = area;
-                    area.MonsterHit += OnMonsterHit;
-                }
-                else
-                {
-                    Debug.LogWarning($"PlayerAttackArea 컴포넌트가 없습니다: {attackAreaObjects[i].name}");
-                }
-                
-                // 시작 시 모든 공격 영역 비활성화
-                attackAreaObjects[i].SetActive(false);
+                Debug.LogWarning("Animator 오브젝트에 PlayerAttackManager가 없습니다.");
             }
             else
             {
-                Debug.LogWarning($"공격 영역 {i+1}이 할당되지 않았습니다.");
+                // 몬스터 충돌 이벤트 연결
+                attackManager.OnMonsterHit += OnMonsterHit;
             }
         }
+        
+        // 필수 컴포넌트 확인
+        ValidateComponents();
     }
 
     private void ValidateComponents()
@@ -134,13 +99,7 @@ public class AttackSystem : MonoBehaviour
         if (groundDetector == null) Debug.LogWarning("GroundDetector 컴포넌트가 없습니다.");
         if (jumpSystem == null) Debug.LogWarning("JumpSystem 컴포넌트가 없습니다.");
         if (dashSystem == null) Debug.LogWarning("DashSystem 컴포넌트가 없습니다.");
-        
-        // 모든 공격 영역 검증
-        if (normalAttackArea1 == null) Debug.LogWarning("normalAttackArea1이 할당되지 않았습니다.");
-        if (normalAttackArea2 == null) Debug.LogWarning("normalAttackArea2가 할당되지 않았습니다.");
-        if (normalAttackArea3 == null) Debug.LogWarning("normalAttackArea3이 할당되지 않았습니다.");
-        if (jumpAttackArea == null) Debug.LogWarning("jumpAttackArea가 할당되지 않았습니다.");
-        if (dashAttackArea == null) Debug.LogWarning("dashAttackArea가 할당되지 않았습니다.");
+        if (attackManager == null) Debug.LogWarning("PlayerAttackManager를 찾을 수 없습니다.");
     }
     
     private void Update()
@@ -175,6 +134,15 @@ public class AttackSystem : MonoBehaviour
         CheckCooldowns();
     }
 
+    private void OnDestroy()
+    {
+        // 이벤트 구독 해제 (메모리 누수 방지)
+        if (attackManager != null)
+        {
+            attackManager.OnMonsterHit -= OnMonsterHit;
+        }
+    }
+
     private void CheckCooldowns()
     {
         float currentTime = Time.time;
@@ -189,18 +157,6 @@ public class AttackSystem : MonoBehaviour
         if (!canDashAttack && currentTime - lastDashAttackTime >= dashAttackCooldown)
         {
             canDashAttack = true;
-        }
-    }
-
-    private void OnDestroy()
-    {
-        // 이벤트 구독 해제 (메모리 누수 방지)
-        for (int i = 0; i < attackAreas.Length; i++)
-        {
-            if (attackAreas[i] != null)
-            {
-                attackAreas[i].MonsterHit -= OnMonsterHit;
-            }
         }
     }
 
@@ -234,24 +190,6 @@ public class AttackSystem : MonoBehaviour
         ParticleManager.Instance.PlayParticleAsync("attack", Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back, 0.8f)).Forget();
 
         Debug.Log("몬스터에게 데미지 적용: " + damage);
-    }
-
-    // 활성화된 공격 영역 변경
-    private void SetActiveAttackArea(GameObject newAttackArea)
-    {
-        // 현재 활성화된 공격 영역이 있다면 비활성화
-        if (currentAttackArea != null && currentAttackArea.activeSelf)
-        {
-            currentAttackArea.SetActive(false);
-        }
-        
-        // 새 공격 영역 활성화
-        if (newAttackArea != null)
-        {
-            newAttackArea.SetActive(true);
-            currentAttackArea = newAttackArea;
-            Debug.Log($"공격 영역 변경: {newAttackArea.name}");
-        }
     }
 
     // 일반 어택 시작
@@ -320,9 +258,6 @@ public class AttackSystem : MonoBehaviour
         
         // 이벤트 발생
         OnJumpAttackStart?.Invoke();
-        
-        // 점프 공격 종료 코루틴 시작 (애니메이션 이벤트로 대체 가능)
-        StartCoroutine(JumpAttackRoutine());
     }
     
     // 대시 공격 시작
@@ -349,33 +284,11 @@ public class AttackSystem : MonoBehaviour
         
         Debug.Log("대시 공격 방향: " + attackDirection);
         
-        // 이벤트 발생
-        OnDashAttackStart?.Invoke();
-        
         // 대시 공격 코루틴 시작
         StartCoroutine(DashAttackRoutine());
-    }
-    // 점프 공격 코루틴
-    private IEnumerator JumpAttackRoutine()
-    {
-        // 애니메이션 이벤트로 대체할 수 있는 로직입니다.
-        yield return new WaitForSeconds(0.2f); // 공격 타이밍 지연
-
-        // 점프 공격 영역 활성화
-        SetActiveAttackArea(jumpAttackArea);
-        Debug.Log("점프 공격 범위 활성화");
-
-        yield return new WaitForSeconds(0.2f);
         
-        // 공격 영역 비활성화
-        SetActiveAttackArea(null);
-        Debug.Log("점프 공격 범위 비활성화");
-        
-        // 락을 유지하여 애니메이션이 완료되도록 대기 (약 0.5초 더)
-        yield return new WaitForSeconds(0.5f);
-        
-        // 점프 공격 종료
-        EndJumpAttack();
+        // 이벤트 발생
+        OnDashAttackStart?.Invoke();
     }
     
     // 대시 공격 코루틴
@@ -385,72 +298,11 @@ public class AttackSystem : MonoBehaviour
         rb.linearVelocity = attackDirection * dashAttackForce;
         Debug.Log("대시 공격 속도 적용: " + (attackDirection * dashAttackForce));
         
-        // 공격 영역 활성화
-        yield return new WaitForSeconds(0.1f); // 공격 타이밍 지연
-        SetActiveAttackArea(dashAttackArea);
-        Debug.Log("대시 공격 범위 활성화");
-        
         // 대시 공격 지속
         yield return new WaitForSeconds(dashAttackDuration);
         
-        // 공격 영역 비활성화
-        SetActiveAttackArea(null);
-        Debug.Log("대시 공격 범위 비활성화");
-        
         // 속도 감소
         rb.linearVelocity = rb.linearVelocity * 0.5f;
-        
-        // 대시 공격 종료
-        EndDashAttack();
-    }
-    
-    // 점프 공격 애니메이션 이벤트용 함수
-    public void AniEventJumpAttackStart()
-    {
-        SetActiveAttackArea(jumpAttackArea);
-        Debug.Log("애니메이션 이벤트: 점프 공격 시작");
-    }
-    
-    // 점프 공격 애니메이션 이벤트용 함수
-    public void AniEventJumpAttackEnd()
-    {
-        SetActiveAttackArea(null);
-        Debug.Log("애니메이션 이벤트: 점프 공격 종료");
-        EndJumpAttack();
-    }
-    
-    // 대시 공격 애니메이션 이벤트용 함수
-    public void AniEventDashAttackStart()
-    {
-        SetActiveAttackArea(dashAttackArea);
-        Debug.Log("애니메이션 이벤트: 대시 공격 시작");
-    }
-    
-    // 대시 공격 애니메이션 이벤트용 함수
-    public void AniEventDashAttackEnd()
-    {
-        SetActiveAttackArea(null);
-        Debug.Log("애니메이션 이벤트: 대시 공격 종료");
-        EndDashAttack();
-    }
-    
-    // 기본 공격 콤보별 애니메이션 이벤트 함수들
-    public void AniEventAttackStartCombo1()
-    {
-        SetActiveAttackArea(normalAttackArea1);
-        Debug.Log("애니메이션 이벤트: 기본 공격 1단계 시작");
-    }
-    
-    public void AniEventAttackStartCombo2()
-    {
-        SetActiveAttackArea(normalAttackArea2);
-        Debug.Log("애니메이션 이벤트: 기본 공격 2단계 시작");
-    }
-    
-    public void AniEventAttackStartCombo3()
-    {
-        SetActiveAttackArea(normalAttackArea3);
-        Debug.Log("애니메이션 이벤트: 기본 공격 3단계 시작");
     }
     
     // 점프 공격 종료
@@ -462,9 +314,6 @@ public class AttackSystem : MonoBehaviour
             animator.SetBool("bIsJumpAttack", false);
             
             Debug.Log("점프 공격 종료");
-            
-            // 공격 영역 비활성화 확인
-            SetActiveAttackArea(null);
             
             // 이벤트 발생
             OnJumpAttackEnd?.Invoke();
@@ -481,9 +330,6 @@ public class AttackSystem : MonoBehaviour
             
             Debug.Log("대시 공격 종료");
             
-            // 공격 영역 비활성화 확인
-            SetActiveAttackArea(null);
-            
             // 이벤트 발생
             OnDashAttackEnd?.Invoke();
         }
@@ -494,32 +340,15 @@ public class AttackSystem : MonoBehaviour
         // 공격 중 이동 처리 (필요 시 구현)
     }
     
-    // 기존 애니메이션 이벤트 함수 - 현재 콤보 수에 따라 적절한 공격 영역 선택
-    public void AniEventAttackStart()
+    // 애니메이션 이벤트 처리 함수들 - PlayerAttackManager에서 호출
+    public void AniEventJumpAttackEnd()
     {
-        // 현재 콤보 단계에 따라 적절한 공격 영역 활성화
-        switch (currentComboCount)
-        {
-            case 1:
-                SetActiveAttackArea(normalAttackArea1);
-                Debug.Log("기본 공격 1단계 범위 활성화");
-                break;
-            case 2:
-                SetActiveAttackArea(normalAttackArea2);
-                Debug.Log("기본 공격 2단계 범위 활성화");
-                break;
-            case 3:
-                SetActiveAttackArea(normalAttackArea3);
-                Debug.Log("기본 공격 3단계 범위 활성화");
-                break;
-        }
+        EndJumpAttack();
     }
-
-    public void AniEventAttackArea()
+    
+    public void AniEventDashAttackEnd()
     {
-        // 현재 활성화된 공격 영역 비활성화
-        SetActiveAttackArea(null);
-        Debug.Log("공격 범위 비활성화");
+        EndDashAttack();
     }
     
     public void AniEventAttackComboStart()
@@ -581,7 +410,10 @@ public class AttackSystem : MonoBehaviour
         }
         
         // 공격 영역 비활성화
-        SetActiveAttackArea(null);
+        if (attackManager != null)
+        {
+            attackManager.DisableAllAttackAreas();
+        }
         
         // 모든 코루틴 중지
         StopAllCoroutines();

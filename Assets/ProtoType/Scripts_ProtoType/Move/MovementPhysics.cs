@@ -18,7 +18,7 @@ public class MovementPhysics : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        animator = GetComponent<Animator>();
+        animator = GetComponentInChildren<Animator>(); // 자식에서 첫 번째 Animator 컴포넌트 가져오기
         inputHandler = GetComponent<MovementInputHandler>();
         groundDetector = GetComponent<GroundDetector>();
         jumpSystem = GetComponent<JumpSystem>();
