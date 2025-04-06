@@ -104,7 +104,8 @@ public class IraMonster : MonsterBase
         // 일정 시간 후 오브젝트 파괴
         Destroy(gameObject, 1.5f);
     }
-    
+
+
     // 공격 패턴 구현
     public override void Attack(int attackType)
     {
