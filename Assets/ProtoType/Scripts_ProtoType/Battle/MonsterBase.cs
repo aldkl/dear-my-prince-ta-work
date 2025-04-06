@@ -9,13 +9,14 @@ public abstract class MonsterBase : MonoBehaviour
     protected CatchableMonster catchableMonster;
     protected MeshRenderer meshRenderer;
     protected Animator animator;
+    protected Rigidbody rb;
     
     // 몬스터 기본 속성
     [SerializeField] protected float moveSpeed = 3f;
     [SerializeField] protected float rotationSpeed = 5f;
     [SerializeField] protected int damage = 10;
-    [SerializeField] protected float maxHealth = 100f;
-    [SerializeField] protected float currentHealth;
+    [SerializeField] protected int maxHealth = 100;
+    [SerializeField] protected int currentHealth;
     [SerializeField] protected float stunTime = 3f;
     
     protected Vector3 originalPosition;
@@ -33,6 +34,8 @@ public abstract class MonsterBase : MonoBehaviour
         catchableMonster = GetComponent<CatchableMonster>();
         animator = GetComponent<Animator>();
         meshRenderer = GetComponent<MeshRenderer>();
+        rb = GetComponent<Rigidbody>();
+        
         // 초기 위치 저장
         originalPosition = transform.position;
         
@@ -58,7 +61,7 @@ public abstract class MonsterBase : MonoBehaviour
         return currentHealth > 0;
     }
     
-    public void TakeDamage(float damage)
+    public void TakeDamage(int damage)
     {
         if (!IsAlive()) return;
         
@@ -86,6 +89,7 @@ public abstract class MonsterBase : MonoBehaviour
     
     // 사망 시 호출되는 함수
     public abstract void Die();
+    public abstract void Move();
     
     // 공격 패턴을 실행하는 함수
     public abstract void Attack(int attackType);

@@ -28,7 +28,7 @@ public class MonsterDamageHandler : MonoBehaviour
         if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit _, 1f))
         {
             float damage = mouseVelocity.magnitude * param.DragDamageMultiplier * param.VelocityDamageMultiplier;
-            ApplyDamage(damage);
+            ApplyDamage((int)damage);
         }
     }
     
@@ -54,6 +54,7 @@ public class MonsterDamageHandler : MonoBehaviour
         // 계산된 중앙값 속도를 사용하여 충돌 강도 결정
         CollisionIntensity intensity = param.GetCollisionIntensity(calculatedSpeed);
     
+        DevLog.LogError(intensity.ToString());
         // 무시 등급이면 처리하지 않음
         if (intensity == CollisionIntensity.None) return;
     
@@ -65,13 +66,13 @@ public class MonsterDamageHandler : MonoBehaviour
         MonsterBase targetBase = collider.gameObject.GetComponent<MonsterBase>();
         if (targetBase != null)
         {
-            targetBase.TakeDamage(damage); // MonsterHealth 대신 MonsterBase의 메서드 호출
+            targetBase.TakeDamage((int)damage); // MonsterHealth 대신 MonsterBase의 메서드 호출
         }
     
         // 넉백 처리는 KnockBackHandler에 위임 (세기와 함께 전달)
         monster.KnockBackHandler.HandleCollision(collider, targetMonster, calculatedSpeed, intensity);
     }
-    private void ApplyDamage(float damage)
+    private void ApplyDamage(int damage)
     {
         if (monsterBase != null && damage > 0)
         {
