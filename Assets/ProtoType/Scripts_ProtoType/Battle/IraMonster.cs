@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using System.Collections;
+using Cysharp.Threading.Tasks;
 using DG.Tweening;
 
 // MonsterBase를 상속받은 Ira 클래스
@@ -7,6 +8,7 @@ public class IraMonster : MonsterBase
 {
     [SerializeField] private ParticleSystem hitEffect;
     [SerializeField] private ParticleSystem deathEffect;
+    [SerializeField] private ParticleSystem StunEffect;
     
     protected override void Awake()
     {
@@ -22,6 +24,13 @@ public class IraMonster : MonsterBase
     private void FixedUpdate()
     {
         Move();
+        
+        
+        float currentPercent = (currentHealth / (float)maxHealth) * 100f;
+        if (currentPercent <= 50 && isStunned == false && !isOnceStunned)
+        {
+            Stun(stunTime); //스턴 Once를 넣어서 한번만 가능하게 해뒀음 변경해야함
+        }
     }
 
 
@@ -63,7 +72,6 @@ public class IraMonster : MonsterBase
         //    hitEffect.Play();
         meshRenderer.material.SetFloat("_FresnalValue", 1);
         
-        Debug.Log(meshRenderer.material.GetFloat("_FresnalValue"));
         StartCoroutine(ResetHitEffect(0.2f));
         // 히트 애니메이션 재생
         //animator.SetTrigger("Hit");d
@@ -74,6 +82,8 @@ public class IraMonster : MonsterBase
         
         meshRenderer.material.SetFloat("_FresnalValue", 0);
     }
+    
+    
     
     // 사망 구현
     public override void Die()
@@ -132,23 +142,27 @@ public class IraMonster : MonsterBase
         // 이미 기절 상태라면 무시
         if (isStunned)
             return;
-            
-        StartCoroutine(StunRoutine(duration));
+
+        StunRoutine(duration).Forget();
     }
     
-    private IEnumerator StunRoutine(float duration)
+    private async UniTask StunRoutine(float duration)
     {
         // 기절 상태 설정
         isStunned = true;
+        isOnceStunned = true;
         
+        
+        StunEffect = await ParticleManager.Instance.PlayParticleAsync("stun", new Vector3(0.0f, 0.5f, 0.0f), Quaternion.identity, transform);
         // 기절 애니메이션 재생
         animator.SetBool("Stunned", true);
         
         // 지정된 시간동안 대기
-        yield return new WaitForSeconds(duration);
+        await UniTask.WaitForSeconds(duration);
         
         // 기절 상태 해제
         isStunned = false;
+        ParticleManager.Instance.StopParticle(StunEffect);
         animator.SetBool("Stunned", false);
     }
     

@@ -23,6 +23,7 @@ public abstract class MonsterBase : MonoBehaviour
     
     protected Vector3 originalPosition;
     protected bool isStunned = false;
+    protected bool isOnceStunned = false;
     //protected bool isCatching = false;
     protected bool isChasing = false;
     protected bool isDieing = false;
@@ -74,6 +75,7 @@ public abstract class MonsterBase : MonoBehaviour
     {
         return currentHealth > 0;
     }
+    
     
     public void TakeDamage(int damage)
     {
