@@ -28,7 +28,7 @@ public class IraMonster : MonsterBase
     public override void Move()
     {
         // 추적 상태일 때만 이동 처리
-        if (isChasing && !isStunned)
+        if (!IsCatching && isChasing && !isStunned && !isDieing)
         {
             // 목표 방향 계산 (Y축은 유지)
             Vector3 direction = targetPosition - transform.position;
@@ -86,13 +86,13 @@ public class IraMonster : MonsterBase
         
         // 사망 애니메이션 재생
         animator.SetTrigger("Die");
-        
+        isDieing = true;
         meshRenderer.material.DOFloat(1.0f, "_DissolveAlpha", 1.5f);
         
         
         
         // 일정 시간 후 오브젝트 파괴
-        Destroy(gameObject, 3f);
+        Destroy(gameObject, 1.5f);
     }
     
     // 공격 패턴 구현

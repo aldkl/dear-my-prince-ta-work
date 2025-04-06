@@ -18,10 +18,14 @@ public abstract class MonsterBase : MonoBehaviour
     [SerializeField] protected int maxHealth = 100;
     [SerializeField] protected int currentHealth;
     [SerializeField] protected float stunTime = 3f;
+    [SerializeField] protected bool isCatching = false;
+    [SerializeField] private HPBar hpBar;
     
     protected Vector3 originalPosition;
     protected bool isStunned = false;
+    //protected bool isCatching = false;
     protected bool isChasing = false;
+    protected bool isDieing = false;
     protected Vector3 targetPosition;
 
     // 체력 관련 이벤트
@@ -35,12 +39,13 @@ public abstract class MonsterBase : MonoBehaviour
         animator = GetComponent<Animator>();
         meshRenderer = GetComponent<MeshRenderer>();
         rb = GetComponent<Rigidbody>();
-        
+        hpBar ??= GetComponentInChildren<HPBar>();
         // 초기 위치 저장
         originalPosition = transform.position;
         
         // 체력 초기화
         currentHealth = maxHealth;
+        hpBar.SetHP(GetHealthPercentage());
     }
     
     public float MoveSpeed
@@ -53,7 +58,16 @@ public abstract class MonsterBase : MonoBehaviour
         get { return isChasing; }
         set { isChasing = value; }
     }
-
+    public bool IsCatching
+    {
+        get { return isCatching; }
+        set { isCatching = value; }
+    }    public int CurrentHealth
+    {
+        get { return currentHealth; }
+        set { currentHealth = value; }
+    }
+    
     
     // 체력 관련 메서드
     public bool IsAlive()
@@ -63,16 +77,22 @@ public abstract class MonsterBase : MonoBehaviour
     
     public void TakeDamage(int damage)
     {
-        if (!IsAlive()) return;
+        if (!IsAlive())
+        {
+            hpBar.SetHP(0);
+            return;
+        }
         
         currentHealth -= damage;
-        
+        hpBar.SetHP(GetHealthPercentage());
+
         // 체력이 0 이하면 사망
         if (currentHealth <= 0)
         {
             currentHealth = 0;
             OnDeath?.Invoke();
             Die();
+            hpBar.SetHP(0);
         }
     }
     public void SetTargetPosition(Vector3 position)

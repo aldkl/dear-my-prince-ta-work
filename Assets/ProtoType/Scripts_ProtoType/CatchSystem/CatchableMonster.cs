@@ -2,25 +2,34 @@ using UnityEngine;
 using System;
 using System.Collections;
 using LogSystem;
-
+public enum MonsterCatchState
+{
+    None,
+    Shaking,
+    Dragging,
+    Throwing,
+}
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
 public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
 {
-    [SerializeField] private CatchMonsterSO parameters;
-    
+    [SerializeField] CatchMonsterSO _parameters;
+    public CatchMonsterSO Parameters => _parameters;
     private Rigidbody rb;
     private Collider monsterCollider;
     private float stunEndTime;
     private bool isCaught = false;
     private MonsterBase monsterBase; // MonsterHealth 대신 MonsterBase 참조
-
+    
+    
     public MonsterWallDetector WallDetector { get; private set; }
     public MonsterDamageHandler DamageHandler { get; private set; }
     public MonsterCatchMovementHandler MovementHandler { get; private set; }
     public MonsterKnockBackHandler KnockBackHandler { get; private set; }
+    public MovementTracker MovementTracker { get; set; }
 
-    private BasicThrow throwHandler;
+    public BasicThrow ThrowHandler;
     public Action OnVisualFeedback;
+    private MonsterCatchState currentState;
 
     private void Awake()
     {
@@ -32,26 +41,26 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         DamageHandler = gameObject.AddComponent<MonsterDamageHandler>();
         MovementHandler = gameObject.AddComponent<MonsterCatchMovementHandler>();
         KnockBackHandler = gameObject.AddComponent<MonsterKnockBackHandler>();
-        throwHandler = gameObject.AddComponent<BasicThrow>();
-
-        DamageHandler.Initialize(this, monsterBase, throwHandler); // MonsterHealth 대신 MonsterBase 전달
+        ThrowHandler = gameObject.AddComponent<BasicThrow>();
+        MovementTracker = gameObject.AddComponent<MovementTracker>();
+        
+        if (Parameters != null)
+            SetSO();
+        
+        DamageHandler.Initialize(this, monsterBase, ThrowHandler); // MonsterHealth 대신 MonsterBase 전달
         MovementHandler.Initialize(this, rb, WallDetector);
-        KnockBackHandler.Initialize(this, rb, MovementHandler);
-
-        if (parameters != null)
-        {
-            SetSO(parameters);
-        }
+        ThrowHandler.Initialize(this, monsterCollider);
+        KnockBackHandler.Initialize(this, rb, MovementHandler, MovementTracker);
     }
 
-    public void SetSO(CatchMonsterSO newParameters)
+
+    public void SetSO()
     {
-        parameters = newParameters;
-        WallDetector.SetSO(parameters);
-        DamageHandler.SetSO(parameters);
-        MovementHandler.SetSO(parameters);
-        KnockBackHandler.SetSO(parameters);
-        throwHandler.SetSO(parameters);
+        WallDetector.SetSO(Parameters);
+        DamageHandler.SetSO(Parameters);
+        MovementHandler.SetSO(Parameters);
+        KnockBackHandler.SetSO(Parameters);
+        ThrowHandler.SetSO(Parameters);
     }
     
     public bool CanBeCaught() => IsAlive();
@@ -63,12 +72,13 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
     public void OnCaught()
     {
         isCaught = true;
-        stunEndTime = Time.time + (parameters != null ? parameters.StunDuration : 5f);
+        stunEndTime = Time.time + (Parameters != null ? Parameters.StunDuration : 5f);
         
         rb.useGravity = false;
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-        monsterCollider.isTrigger = true;
-        
+
+        monsterBase.IsCatching = true;
+        Debug.Log("Monster " + monsterBase.name + " caught." + monsterBase.IsCatching);
         OnVisualFeedback?.Invoke();
     }
     
@@ -85,7 +95,7 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
             }
         }
         
-        WallDetector.SetIgnoredLayers(layers);
+        //WallDetector.SetIgnoredLayers(layers);
     }
     
     public void OnReleased(bool wasThrown)
@@ -93,6 +103,8 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         isCaught = false;
         
         rb.useGravity = true;
+        monsterBase.IsCatching = false;
+        Debug.Log("IsCatching 끝!!" + monsterBase.IsCatching);
         WallDetector.Reset();
     }
     
@@ -106,24 +118,25 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
 
     private IEnumerator SetTimeScale()
     {
-        for (float t = 0.1f; t < 1; t += Time.deltaTime * 2f)
+        Time.timeScale = 0.1f;
+    
+        while (Time.timeScale < 1f)
         {
-            Time.timeScale = t;
-            yield return null;
-            if (t > 1f)
+            Time.timeScale += Time.deltaTime * 2f;
+        
+            if (Time.timeScale >= 1f)
             {
                 Time.timeScale = 1f;
                 Time.fixedDeltaTime = 0.02f;
                 yield break;
             }
+        
+            yield return null;
         }
     }
 
     public void OnManualTriggerEnter(Collider other, TriggerInteractionType type)
     {
-        if (!isCaught) 
-            return;
-        
         if (type == TriggerInteractionType.Sender)
             return;
         
@@ -134,7 +147,7 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
         StartCoroutine(SetTimeScale());
         // 중앙값 속도 계산
-        float medianSpeed = MovementHandler.GetSpeed();
+        float medianSpeed = MovementTracker.GetSpeed();
         
         // DamageHandler에 중앙값 속도 전달
         DamageHandler.HandleCollision(other, targetMonster, medianSpeed);
@@ -144,4 +157,28 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
     {
         //Do nothing
     }
+
+    public void SetCurrentState(MonsterCatchState state)
+    {
+        currentState = state;
+    }
+    
+    public MonsterCatchState GetCurrentState()
+    {
+        switch (currentState)
+        {
+            case MonsterCatchState.Shaking:
+                return MonsterCatchState.Shaking;
+            case MonsterCatchState.Dragging:
+                return MonsterCatchState.Dragging;
+            case MonsterCatchState.Throwing:
+                return MonsterCatchState.Throwing;
+            case MonsterCatchState.None:
+                return MonsterCatchState.None;
+            default:
+                DevLog.LogError($"Something went wrong. state: {currentState}");
+                return MonsterCatchState.None;
+        }
+    }
+
 }
