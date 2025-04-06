@@ -10,7 +10,6 @@ public partial class SelfIsCatchingCondition : Condition
 
     public override bool IsTrue()
     {
-        Debug.Log("Self Is Catching  " + SelfBase.Value.IsCatching);
         bool istrue = SelfBase.Value.IsCatching;
         return !istrue;
     }

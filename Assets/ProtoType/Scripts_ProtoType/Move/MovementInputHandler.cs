@@ -24,24 +24,6 @@ public class MovementInputHandler : MonoBehaviour
     
     private void Update()
     {
-        var summonState = SummonManager.Instance.GetCurrentShakableSummonState();
-        
-        if (summonState == SummonState.Idle ||
-            summonState == SummonState.Resting)
-        {
-            ProcessMovementInput();
-            ProcessJumpInput();
-            ProcessDashInput();
-            ProcessAttackInput();
-        }
-        else
-        {
-            movementDirection = Vector3.zero;
-            //StateTriggerList.Instance.SetRunning(false);
-            jumpRequested = false;
-            dashRequested = false;
-            attackRequested = false;
-        }
 
     }
     
