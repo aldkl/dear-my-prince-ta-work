@@ -19,7 +19,13 @@ public class IraMonster : MonsterBase
     }
     
     // IraMonster.cs에 추가:
-    private void Update()
+    private void FixedUpdate()
+    {
+        Move();
+    }
+
+
+    public override void Move()
     {
         // 추적 상태일 때만 이동 처리
         if (isChasing && !isStunned)
@@ -34,7 +40,7 @@ public class IraMonster : MonsterBase
                 animator.SetBool("Moving", true);
             
                 // 타겟 방향으로 이동
-                transform.position += direction.normalized * moveSpeed * Time.deltaTime;
+                rb.MovePosition(Vector3.Lerp(transform.position, targetPosition, moveSpeed * Time.deltaTime));
             }
             else
             {
@@ -48,7 +54,6 @@ public class IraMonster : MonsterBase
             animator.SetBool("Moving", false);
         }
     }
-    
     // 피격 구현
     public override void Hit(int damage)
     {
