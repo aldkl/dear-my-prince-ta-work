@@ -25,7 +25,7 @@ public class LegacyInputSystem : IInputSystem
             { InputKey.QuickChange2, KeyCode.Alpha2 },
             { InputKey.Esc, KeyCode.Escape },
             { InputKey.Sprint, KeyCode.LeftShift },
-            { InputKey.Attack, KeyCode.Z },
+            { InputKey.Attack, KeyCode.Mouse0 },
             { InputKey.Crouch, KeyCode.LeftControl },
             { InputKey.Inventory, KeyCode.I },
             { InputKey.Cancel, KeyCode.Q },
