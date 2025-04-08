@@ -201,10 +201,6 @@ public class AttackSystemArea : MonoBehaviour
         attackSystem.AniEventAttackComboNext();
     }
     
-    public void AniEventAttackEnd()
-    {
-        attackSystem.AniEventAttackEnd();
-    }
 
     // 모든 공격 영역 비활성화
     public void DisableAllAttackAreas()

@@ -187,6 +187,7 @@ public class AttackSystem : MonoBehaviour
         // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
         //targetMonster.TakeDamage(damage);
         targetMonster.Hit(damage);
+        ParticleManager.Instance.ShakeWhenParticle(0.1f);
         ParticleManager.Instance.PlayParticleAsync("attack", Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back, 0.8f)).Forget();
 
         Debug.Log("몬스터에게 데미지 적용: " + damage);
@@ -308,6 +309,7 @@ public class AttackSystem : MonoBehaviour
     // 점프 공격 종료
     private void EndJumpAttack()
     {
+        
         if (isJumpAttacking)
         {
             isJumpAttacking = false;
@@ -337,6 +339,7 @@ public class AttackSystem : MonoBehaviour
 
     public void ProcessAttackMovement()
     {
+        AttackEnd();
         // 공격 중 이동 처리 (필요 시 구현)
     }
     
@@ -374,9 +377,14 @@ public class AttackSystem : MonoBehaviour
         }
     }
     
-    public void AniEventAttackEnd()
-    {
-        CancelAttack();
+    public void AttackEnd()
+    {AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+        
+        // 공격 애니메이션 상태의 이름으로 체크
+        if (stateInfo.normalizedTime >= 0.95f)
+        {
+            CancelAttack();
+        }
     }
     
     // 어택 강제 취소
