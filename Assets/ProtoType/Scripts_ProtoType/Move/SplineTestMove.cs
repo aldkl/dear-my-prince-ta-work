@@ -58,7 +58,7 @@ public class SplineTestMove : MonoBehaviour
             isMoving = true;
             playerObject.GetComponentInChildren<Animator>().SetBool("bIsRun", true);
             playerObject.GetComponent<MovementPhysics>().IsSpline = true;
-            Debug.Log("스플라인 이동 시작: " + (isForward ? "정방향" : "역방향"));S
+            Debug.Log("스플라인 이동 시작: " + (isForward ? "정방향" : "역방향"));
         }
     }
     
