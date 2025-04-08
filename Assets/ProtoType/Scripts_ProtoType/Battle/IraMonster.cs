@@ -46,7 +46,7 @@ public class IraMonster : MonsterBase
             if (direction.magnitude > 0.1f)
             {
                 // 이동 애니메이션 재생
-                animator.SetBool("Moving", true);
+                //animator.SetBool("Moving", true);
             
                 // 타겟 방향으로 이동
                 rb.MovePosition(Vector3.Lerp(transform.position, targetPosition, moveSpeed * Time.deltaTime));
@@ -54,13 +54,13 @@ public class IraMonster : MonsterBase
             else
             {
                 // 목표에 도달하면 이동 애니메이션 중지
-                animator.SetBool("Moving", false);
+                //animator.SetBool("Moving", false);
             }
         }
         else
         {
             // 추적 중이 아니면 이동 애니메이션 중지
-            animator.SetBool("Moving", false);
+            //animator.SetBool("Moving", false);
         }
     }
     // 피격 구현
@@ -95,7 +95,7 @@ public class IraMonster : MonsterBase
             deathEffect.Play();
         
         // 사망 애니메이션 재생
-        animator.SetTrigger("Die");
+        //animator.SetTrigger("Die");
         isDieing = true;
         meshRenderer.material.DOFloat(1.0f, "_DissolveAlpha", 1.5f);
         
@@ -114,7 +114,7 @@ public class IraMonster : MonsterBase
             return;
             
         // 공격 애니메이션 재생
-        animator.SetTrigger("Attack");
+        //animator.SetTrigger("Attack");
         Debug.Log("몬스터 공격중!!!!");
         // 예시 공격 패턴 (실제 구현은 더 복잡하겠지만 간단히 작성)
         StartCoroutine(AttackRoutine());
@@ -156,7 +156,7 @@ public class IraMonster : MonsterBase
         
         StunEffect = await ParticleManager.Instance.PlayParticleAsync("stun", new Vector3(0.0f, 0.5f, 0.0f), Quaternion.identity, transform);
         // 기절 애니메이션 재생
-        animator.SetBool("Stunned", true);
+        //animator.SetBool("Stunned", true);
         
         // 지정된 시간동안 대기
         await UniTask.WaitForSeconds(duration);
@@ -164,7 +164,7 @@ public class IraMonster : MonsterBase
         // 기절 상태 해제
         isStunned = false;
         ParticleManager.Instance.StopParticle(StunEffect);
-        animator.SetBool("Stunned", false);
+        //animator.SetBool("Stunned", false);
     }
     
     // 회전 구현
@@ -177,7 +177,7 @@ public class IraMonster : MonsterBase
         if (targetDirection != Vector3.zero)
         {
             // 타겟 방향으로 부드럽게 회전
-            Debug.Log("몬스터 회전중!!!!" + targetDirection);
+            //Debug.Log("몬스터 회전중!!!!" + targetDirection);
             Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
@@ -199,7 +199,7 @@ public class IraMonster : MonsterBase
     private IEnumerator ReturnRoutine()
     {
         // 이동 애니메이션 시작
-        animator.SetBool("Moving", true);
+        //animator.SetBool("Moving", true);
         
         // 원래 위치까지의 방향 계산
         Vector3 direction = originalPosition - transform.position;
@@ -220,7 +220,7 @@ public class IraMonster : MonsterBase
         }
         
         // 이동 애니메이션 종료
-        animator.SetBool("Moving", false);
+        //animator.SetBool("Moving", false);
     }
     
 }
