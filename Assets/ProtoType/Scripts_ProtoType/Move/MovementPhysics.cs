@@ -4,6 +4,8 @@ public class MovementPhysics : MonoBehaviour
 {
     [Header("Movement Settings")]
     [SerializeField] private float moveSpeed = 5f;
+
+    public bool IsSpline = false;
     
     // 참조
     private Rigidbody rb;
@@ -76,6 +78,10 @@ public class MovementPhysics : MonoBehaviour
         else if( attackSystem != null && (attackSystem.IsAttacking))
         {
             attackSystem.ProcessAttackMovement();
+        }
+        else if(IsSpline)
+        {
+            
         }
         else
         {
@@ -165,7 +171,7 @@ public class MovementPhysics : MonoBehaviour
     // 애니메이터 파라미터 업데이트
     private void UpdatePlayerPhysicsState()
     {
-        if (animator == null) return;
+        if (animator == null || IsSpline) return;
         
         // 기본 상태 업데이트
         

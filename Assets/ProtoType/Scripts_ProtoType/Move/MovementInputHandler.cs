@@ -37,12 +37,15 @@ public class MovementInputHandler : MonoBehaviour
 
         // 월드 좌표 기준으로 이동 방향 계산
         Vector3 worldRight = Vector3.right; // 월드 좌표의 +X 방향
-        Vector3 worldForward = Vector3.forward; // 월드 좌표의 +Z 방향
+        //Vector3 worldForward = Vector3.forward; // 월드 좌표의 +Z 방향
 
         // 이동 벡터 계산 (왼쪽: +X, 위쪽: -Z, 오른쪽: -X, 아래쪽: +Z)
-        movementDirection = (worldRight * rawInput.x + worldForward * rawInput.y).normalized;
+        movementDirection = (worldRight * rawInput.x).normalized;// worldForward * rawInput.y <- Y값 계산
         var isMoving = movementDirection.magnitude > Single.Epsilon;
         //StateTriggerList.Instance.SetRunning(isMoving);
+        
+        
+        
     }
 
     private void ProcessJumpInput()

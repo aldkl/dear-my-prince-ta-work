@@ -218,7 +218,6 @@ public class AttackSystem : MonoBehaviour
         animator.SetInteger("ComboCount", currentComboCount);
 
         // 콤보 카운트에 따른 공격 로그
-        Debug.Log($"기본 공격 시작 - 콤보 {currentComboCount}단계");
 
         // 어택 상태 활성화
         isAttacking = true;
@@ -235,7 +234,6 @@ public class AttackSystem : MonoBehaviour
     // 점프 공격 시작
     private void StartJumpAttack()
     {
-        Debug.Log("점프 공격 시작");
 
         // 공격 방향 설정
         if (inputHandler.MovementDirection.magnitude < 0.1f)
@@ -262,7 +260,6 @@ public class AttackSystem : MonoBehaviour
         // 수직/수평 속도를 0으로 설정
         rb.linearVelocity = Vector3.zero;
 
-        Debug.Log("현재 점프 공격 유형: " + lastJumpAttackType);
 
         // 이벤트 발생
         OnJumpAttackStart?.Invoke();
@@ -271,7 +268,6 @@ public class AttackSystem : MonoBehaviour
     // 대시 공격 시작
     private void StartDashAttack()
     {
-        Debug.Log("대시 공격 시작");
 
         // 대시 중단 요청 (대시 공격 가능 상태로 전환)
         dashSystem.CancelDash();
@@ -290,7 +286,6 @@ public class AttackSystem : MonoBehaviour
         // 애니메이션 파라미터 설정
         animator.SetBool("bIsDashAttack", true);
 
-        Debug.Log("대시 공격 방향: " + attackDirection);
 
         // 대시 공격 코루틴 시작
         StartCoroutine(DashAttackRoutine());
@@ -318,7 +313,6 @@ public class AttackSystem : MonoBehaviour
     {
         // 대시 공격 속도 적용
         rb.linearVelocity = attackDirection * dashAttackForce;
-        Debug.Log("대시 공격 속도 적용: " + (attackDirection * dashAttackForce));
 
         // 대시 공격 지속
         yield return new WaitForSeconds(dashAttackDuration);
@@ -335,7 +329,6 @@ public class AttackSystem : MonoBehaviour
             isJumpAttacking = false;
             animator.SetBool("bIsJumpAttack", false);
 
-            Debug.Log("점프 공격 종료");
 
             // 이벤트 발생
             OnJumpAttackEnd?.Invoke();
@@ -350,7 +343,6 @@ public class AttackSystem : MonoBehaviour
             isDashAttacking = false;
             animator.SetBool("bIsDashAttack", false);
 
-            Debug.Log("대시 공격 종료");
 
             // 이벤트 발생
             OnDashAttackEnd?.Invoke();
@@ -377,13 +369,11 @@ public class AttackSystem : MonoBehaviour
     public void AniEventAttackComboStart()
     {
         isCanCombo = true;
-        Debug.Log("콤보 입력 가능 시작");
     }
 
     public void AniEventAttackComboEnd()
     {
         isCanCombo = false;
-        Debug.Log("콤보 입력 가능 종료");
     }
 
     public void AniEventAttackComboNext()
@@ -393,7 +383,6 @@ public class AttackSystem : MonoBehaviour
         {
             StartAttack();
             isComboRequested = false;
-            Debug.Log("다음 콤보 공격으로 전환");
         }
     }
 
@@ -421,21 +410,18 @@ public class AttackSystem : MonoBehaviour
             currentComboCount = 0;
             isComboRequested = false;
             OnAttackEnd?.Invoke();
-            Debug.Log("일반 공격 취소");
         }
 
         // 점프 공격 취소
         if (isJumpAttacking)
         {
             EndJumpAttack();
-            Debug.Log("점프 공격 취소");
         }
 
         // 대시 공격 취소
         if (isDashAttacking)
         {
             EndDashAttack();
-            Debug.Log("대시 공격 취소");
         }
 
         // 공격 영역 비활성화
