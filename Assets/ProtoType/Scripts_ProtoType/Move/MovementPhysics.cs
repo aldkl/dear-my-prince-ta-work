@@ -6,7 +6,7 @@ public class MovementPhysics : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
 
     public bool IsSpline = false;
-    
+    private bool IsRight = true;
     // 참조
     private Rigidbody rb;
     private Animator animator;
@@ -53,7 +53,7 @@ public class MovementPhysics : MonoBehaviour
         }
     }
     
-    private void OnDisable()
+    private async void OnDisable()
     {
         // 이벤트 구독 해제
         if (jumpSystem != null)
@@ -66,6 +66,12 @@ public class MovementPhysics : MonoBehaviour
         {
             groundDetector.OnGroundStateChanged -= HandleGroundStateChanged;
         }
+        var messageBox = await WidgetManager.Instance.GetWidgetAsync<MessageBoxWithTwoButton>("MessageWith2Button");
+        messageBox.SetMessage("MessageContent");
+        messageBox.SetButtons("Confirm", "Cancel", 
+            () => Debug.Log("취소됨"), 
+            () => Debug.Log("삭제 진행"));
+        messageBox.Show(true);
     }
     
     private void FixedUpdate()
@@ -178,7 +184,17 @@ public class MovementPhysics : MonoBehaviour
         // 이동 상태 업데이트
         bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
         bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing || dashSystem.IsDecelerating);
-        
+
+        if (IsRight && inputHandler.MovementDirection.x < 0)
+        {
+            IsRight = false;
+            animator.SetFloat("bLeftTrue", IsRight ? 0 : 1);
+        }
+        else if (!IsRight && inputHandler.MovementDirection.x > 0)
+        {
+            IsRight = true;
+            animator.SetFloat("bLeftTrue", IsRight ? 0 : 1);
+        }
         
         animator.SetBool("bIsRun", isMoving);
         
