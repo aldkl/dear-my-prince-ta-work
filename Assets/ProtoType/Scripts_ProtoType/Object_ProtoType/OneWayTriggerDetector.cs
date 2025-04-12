@@ -1,20 +1,28 @@
 using UnityEngine;
+
+[RequireComponent(typeof(BoxCollider))]
 public class OneWayTriggerDetector : MonoBehaviour
 {
     private OneWayPlatform parentPlatform;
-    private BoxCollider platformCollider;
     
-    public void SetupPlatform(OneWayPlatform platform, BoxCollider collider)
+    public void SetupPlatform(OneWayPlatform platform)
     {
         parentPlatform = platform;
-        platformCollider = collider;
     }
     
-    private void OnTriggerStay(Collider other)
+    private void OnTriggerEnter(Collider other)
     {
-        if (parentPlatform != null && other.CompareTag("Player"))
+        if (parentPlatform != null)
         {
-            parentPlatform.CheckCollisionDirection(other);
+            parentPlatform.HandleTriggerEnter(other);
+        }
+    }
+    
+    private void OnTriggerExit(Collider other)
+    {
+        if (parentPlatform != null)
+        {
+            parentPlatform.HandleTriggerExit(other);
         }
     }
 }
