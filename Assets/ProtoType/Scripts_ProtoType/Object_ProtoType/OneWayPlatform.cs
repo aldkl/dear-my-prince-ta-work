@@ -30,14 +30,6 @@ public class OneWayPlatform : MonoBehaviour
         }
     }
 
-    private void Update()
-    {
-        // 플레이어가 있고 통과 상태가 설정된 경우 충돌 무시 적용
-        if (playerCollider != null)
-        {
-            Physics.IgnoreCollision(collider, playerCollider, playerToPass);
-        }
-    }
 
     public void HandleTriggerEnter(Collider other)
     {
