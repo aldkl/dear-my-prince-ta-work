@@ -18,7 +18,7 @@ public class OneWayPlatform : MonoBehaviour
         // 메인 콜라이더 설정
         collider = GetComponent<BoxCollider>();
         collider.isTrigger = false;
-
+        
         // 할당된 자식 오브젝트 확인
         if (triggerChild != null)
         {
@@ -54,8 +54,9 @@ public class OneWayPlatform : MonoBehaviour
 
             playerToPass = CheckShouldPassPlatform(approachDirection);
 
+            Physics.IgnoreCollision(collider, other, playerToPass);
             // 디버그 로그
-            if (allowPlayerToPass)
+            if (playerToPass)
             {
                 Debug.Log("플랫폼 통과 허용: " + other.name);
             }
