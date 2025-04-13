@@ -104,7 +104,13 @@ public class MovementPhysics : MonoBehaviour
         // 점프 입력 처리
         //StateTriggerList.Instance.SetUsedAllJumpCount(jumpSystem.currentJumpCount >= 2);
 
-        if (inputHandler.JumpRequested)
+
+
+        if (inputHandler.JumpRequested && groundDetector.IsPlatform && inputHandler.FloatInputY < 0)
+        {//아래 점프
+            jumpSystem.TryUnderJump();
+        }
+        else if (inputHandler.JumpRequested)
         {
             jumpSystem.TryJump();
         }
@@ -161,16 +167,17 @@ public class MovementPhysics : MonoBehaviour
         
         if (direction.magnitude > 0.1f)
         {
-            if (groundDetector.IsGrounded)
-            {
-                // 지상에서는 즉시 회전
-                transform.rotation = Quaternion.LookRotation(direction);
-            }
-            else
-            {
-                // 공중에서는 부드러운 회전
-                airMovementController.ProcessAirRotation(direction, transform);
-            }
+            transform.rotation = Quaternion.LookRotation(direction);
+            // if (groundDetector.IsGrounded) //공중에서도 바로 움직이게 수정함. 기존코드 주석처리
+            // {
+            //     // 지상에서는 즉시 회전
+            //     transform.rotation = Quaternion.LookRotation(direction);
+            // }
+            // else
+            // {
+            //     // 공중에서는 부드러운 회전
+            //     airMovementController.ProcessAirRotation(direction, transform);
+            // }
         }
     }
     

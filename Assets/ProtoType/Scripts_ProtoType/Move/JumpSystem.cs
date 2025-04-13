@@ -13,6 +13,7 @@ public class JumpSystem : MonoBehaviour
     private Rigidbody rb;
     private GroundDetector groundDetector;
     private Animator animator;
+    private CapsuleCollider capsuleCollider;
     
     // 상태
     internal int currentJumpCount = 0;
@@ -29,6 +30,7 @@ public class JumpSystem : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         animator = GetComponentInChildren<Animator>(); // 자식에서 첫 번째 Animator 컴포넌트 가져오기
         groundDetector = GetComponent<GroundDetector>();
+        capsuleCollider = GetComponent<CapsuleCollider>();
     }
     
     private void OnEnable()
@@ -96,6 +98,32 @@ public class JumpSystem : MonoBehaviour
         
         return false;
     }
+
+    public bool TryUnderJump()
+    {      
+        
+        Vector3 raycasterPos = transform.position + Vector3.up * 0.1f;
+        RaycastHit hit;
+        if (Physics.Raycast(raycasterPos, Vector3.down, out hit, 0.3f, groundDetector.PlatformLayer))
+        {
+            // OneWayPlatform 컴포넌트 찾기
+            OneWayPlatform platform = hit.collider.GetComponent<OneWayPlatform>();
+            if (platform != null)
+            {
+                // 플랫폼 무시 설정
+                platform.IgnorePlatformCollision(capsuleCollider);
+                
+                //// 아래로 살짝 힘을 가해 플랫폼을 통과하게 함
+                rb.AddForce(Vector3.down * 1.5f, ForceMode.Impulse);
+                //
+                //// 애니메이션 설정
+                //animator.SetBool("bIsGrounded", false);
+                return true;
+            }
+        }
+        return false;
+    }
+    
 
     public bool IsCoolDownPassed()
     {

@@ -8,11 +8,13 @@ public class MovementInputHandler : MonoBehaviour
 
     // Output
     private Vector3 movementDirection;
+    private float fYInput;
     private bool jumpRequested;
     private bool dashRequested; // 대시 요청 상태
     private bool attackRequested; // 어택 요청 상태
 
     public Vector3 MovementDirection => movementDirection;
+    public float FloatInputY => fYInput;
     public bool JumpRequested => jumpRequested;
     public bool DashRequested => dashRequested; // 대시 요청 프로퍼티
     public bool AttackRequested => attackRequested; // 어택 요청 프로퍼티
@@ -38,14 +40,13 @@ public class MovementInputHandler : MonoBehaviour
         // 월드 좌표 기준으로 이동 방향 계산
         Vector3 worldRight = Vector3.right; // 월드 좌표의 +X 방향
         //Vector3 worldForward = Vector3.forward; // 월드 좌표의 +Z 방향
-
+        fYInput = rawInput.y;
         // 이동 벡터 계산 (왼쪽: +X, 위쪽: -Z, 오른쪽: -X, 아래쪽: +Z)
         movementDirection = (worldRight * rawInput.x).normalized;// worldForward * rawInput.y <- Y값 계산
         var isMoving = movementDirection.magnitude > Single.Epsilon;
         //StateTriggerList.Instance.SetRunning(isMoving);
         
-        
-        
+
     }
 
     private void ProcessJumpInput()
