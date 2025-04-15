@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using Random = UnityEngine.Random;
 
 public class Smash : MonoBehaviour
@@ -13,6 +14,8 @@ public class Smash : MonoBehaviour
     [SerializeField] private float zDirectionWeight = 0.2f;
     [SerializeField] private float sizeIncreaseMultiplier = 1.5f;
     [SerializeField] private float sizeIncreaseSpeed = 0.8f;
+    [SerializeField] private float knockbackDuration = 2f;
+    [SerializeField] private Ease knockbackEase = Ease.OutQuad;
     
     private Rigidbody rb;
     private bool isKnockedOut = false;
@@ -23,6 +26,7 @@ public class Smash : MonoBehaviour
     private Vector3 originalScale;
     private Vector3 targetScale;
     private float scaleLerpTime = 0f;
+    private Sequence knockoutSequence;
     
     void Start()
     {
@@ -37,10 +41,8 @@ public class Smash : MonoBehaviour
     
     void Update()
     {
-        if (isKnockedOut && !isHitStopping)
+        if (isKnockedOut && !isHitStopping && knockoutSequence == null)
         {
-            rb.AddTorque(spinDirection * rotationSpeed * Time.deltaTime, ForceMode.Acceleration);
-            
             if (scaleLerpTime < 1f)
             {
                 scaleLerpTime += Time.deltaTime * sizeIncreaseSpeed;
@@ -65,8 +67,7 @@ public class Smash : MonoBehaviour
             GetComponent<Collider>().isTrigger = true;
             rb.constraints = RigidbodyConstraints.None;
             rb.useGravity = false;
-            rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
-            rb.isKinematic = false;
+            rb.isKinematic = true;
             
             foreach (Collider col in GetComponentsInChildren<Collider>())
             {
@@ -111,9 +112,39 @@ public class Smash : MonoBehaviour
         }
         
         transform.localScale = originalScale;
-        rb.AddForce(knockbackVector, ForceMode.Impulse);
+        ApplyKinematicKnockout();
         
         isHitStopping = false;
+    }
+    
+    private void ApplyKinematicKnockout()
+    {
+        if (knockoutSequence != null && knockoutSequence.IsActive())
+        {
+            knockoutSequence.Kill();
+        }
+        
+        Vector3 targetPosition = transform.position + knockbackVector * 2;
+        
+        knockoutSequence = DOTween.Sequence();
+        
+        knockoutSequence.Append(transform.DOMove(targetPosition, knockbackDuration)
+            .SetEase(knockbackEase));
+        
+        knockoutSequence.Join(transform.DORotate(new Vector3(
+            Random.Range(0, 360),
+            Random.Range(0, 360),
+            Random.Range(0, 360)), 
+            knockbackDuration, RotateMode.FastBeyond360)
+            .SetEase(Ease.Linear));
+        
+        knockoutSequence.OnComplete(() => {
+            knockoutSequence = null;
+            if (Vector3.Distance(initialPosition, transform.position) > destroyDistance)
+            {
+                Destroy(gameObject);
+            }
+        });
     }
     
     void OnBecameInvisible()
@@ -130,6 +161,14 @@ public class Smash : MonoBehaviour
         {
             Gizmos.color = Color.red;
             Gizmos.DrawRay(transform.position, knockbackVector.normalized * 3f);
+        }
+    }
+    
+    private void OnDestroy()
+    {
+        if (knockoutSequence != null && knockoutSequence.IsActive())
+        {
+            knockoutSequence.Kill();
         }
     }
 }
