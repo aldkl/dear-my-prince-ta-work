@@ -17,8 +17,8 @@ public class MainUIWidget : Widget
     public void Awake()
     {
         startBtn.AddEvent(OnStartBtnClicked);
-        optionBtn.AddEvent(OnOptionBtnClicked);
-        endBtn.AddEvent(OnEndBtnClicked);
+        optionBtn.AddAsyncEvent(OnOptionBtnClicked);
+        endBtn.AddAsyncEvent(OnEndBtnClicked);
         startBtnTxt.text = UILocalStringManager.Instance.FindById("StartGame");
         optionBtnTxt.text = UILocalStringManager.Instance.FindById("Option");
         endBtnTxt.text = UILocalStringManager.Instance.FindById("EndGame");
@@ -29,12 +29,13 @@ public class MainUIWidget : Widget
         SceneController.Instance.LoadSceneAsync("TestBulidScene").Forget();
     }
     
-    public void OnOptionBtnClicked()
+    public async UniTask OnOptionBtnClicked()
     {
-        
+        var option = await WidgetManager.Instance.GetWidgetAsync<OptionUI>("OptionUI");
+        option.Open();
     }
     
-    public async void OnEndBtnClicked()
+    public async UniTask OnEndBtnClicked()
     {
         var messageBox = await WidgetManager.Instance.GetWidgetAsync<MessageBoxWithTwoButton>("MessageWith2Button");
         var ctx = new MessageBoxWithTwoButtonCtx()
@@ -47,7 +48,7 @@ public class MainUIWidget : Widget
             rightCallback = messageBox.Close
         };
         messageBox.Set(ctx);
-        messageBox.Show(true);
+        messageBox.Open();
     }
 
     public void OnGameEnd()
@@ -55,7 +56,7 @@ public class MainUIWidget : Widget
         #if UNITY_EDITOR
         EditorApplication.isPlaying = false;
         #else
-        Application.Quit
+        Application.Quit();
         #endif
     }
 }
