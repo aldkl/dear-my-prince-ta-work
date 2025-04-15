@@ -189,14 +189,13 @@ public class AttackSystem : MonoBehaviour
 
         // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
         //targetMonster.TakeDamage(damage);
+        targetMonster.LastAttackType = LastAttackType.PlayerNormalAttack;
         targetMonster.Hit(damage);
         ParticleManager.Instance.ShakeWhenParticle(0.1f);
         ParticleManager.Instance.PlayParticleAsync("attack",
                 Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
                     0.8f))
             .Forget();
-
-        Debug.Log("몬스터에게 데미지 적용: " + damage);
     }
 
     // 일반 어택 시작

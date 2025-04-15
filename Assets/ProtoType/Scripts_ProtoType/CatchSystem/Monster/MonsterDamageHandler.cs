@@ -24,12 +24,12 @@ public class MonsterDamageHandler : MonoBehaviour
     public void HandleDragging(Vector3 mouseVelocity)
     {
         if (!monster.IsCaught()) return;
+
+        if (monster.GetCurrentState() != MonsterCatchState.Dragging)
+            return;
         
-        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit _, 1f))
-        {
-            float damage = mouseVelocity.magnitude * param.DragDamageMultiplier * param.VelocityDamageMultiplier;
-            ApplyDamage((int)damage);
-        }
+        float damage = mouseVelocity.magnitude * param.DragDamageMultiplier * param.VelocityDamageMultiplier;
+        ApplyDamage((int)damage);
     }
     
     public void HandleShaking(Vector3 mouseVelocity)
@@ -37,6 +37,7 @@ public class MonsterDamageHandler : MonoBehaviour
         if (!monster.IsCaught()) return;
         
         float damage = mouseVelocity.magnitude * param.ShakeDamageMultiplier * param.VelocityDamageMultiplier;
+        ApplyDamage((int)damage);
     }
     
     public void HandleThrow(Vector3 direction)
@@ -44,7 +45,7 @@ public class MonsterDamageHandler : MonoBehaviour
         if (!monster.IsCaught()) return;
 
         direction /= param.ThrowDrag;
-        ThrowingBase.Throw(direction.normalized, direction.magnitude);
+        ThrowingBase.Throw(direction.normalized, direction.magnitude, ApplyDamage);
     }
     
 
@@ -54,10 +55,25 @@ public class MonsterDamageHandler : MonoBehaviour
         // 계산된 중앙값 속도를 사용하여 충돌 강도 결정
         CollisionIntensity intensity = param.GetCollisionIntensity(calculatedSpeed);
     
-        DevLog.LogError(intensity.ToString());
         // 무시 등급이면 처리하지 않음
         if (intensity == CollisionIntensity.None) return;
     
+
+        switch (monster.GetCurrentState())
+        {
+            case MonsterCatchState.Shaking:
+                targetMonster.GetComponent<MonsterBase>().LastAttackType = LastAttackType.Shaking;
+                monster.GetComponent<MonsterBase>().LastAttackType = LastAttackType.Shaking;
+                break;
+            case MonsterCatchState.Dragging:
+                targetMonster.GetComponent<MonsterBase>().LastAttackType = LastAttackType.Dragging;
+                monster.GetComponent<MonsterBase>().LastAttackType = LastAttackType.Dragging;
+                break;
+            case MonsterCatchState.Throwing:
+                targetMonster.GetComponent<MonsterBase>().LastAttackType = LastAttackType.Throwing;
+                monster.GetComponent<MonsterBase>().LastAttackType = LastAttackType.Throwing;
+                break;
+        }
         // 충돌 세기에 따른 데미지 계산
         float damageMultiplier = param.GetDamageMultiplierByIntensity(intensity);
         float damage = calculatedSpeed * damageMultiplier;
@@ -67,6 +83,8 @@ public class MonsterDamageHandler : MonoBehaviour
         if (targetBase != null)
         {
             targetBase.TakeDamage((int)damage); // MonsterHealth 대신 MonsterBase의 메서드 호출
+            if (!targetBase.IsAlive())
+                return;
         }
     
         // 넉백 처리는 KnockBackHandler에 위임 (세기와 함께 전달)
