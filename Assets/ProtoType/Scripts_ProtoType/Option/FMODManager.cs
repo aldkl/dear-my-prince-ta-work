@@ -12,15 +12,17 @@ public interface IAudioManager
     void SetMasterVolume(float volume);
     void SetMusicVolume(float volume);
     void SetSFXVolume(float volume);
+    void SetAMBVolume(float volume);
     float GetMasterVolume();
     float GetMusicVolume();
     float GetSFXVolume();
+    float GetAMBVolume();
 }
 
 
 namespace Managers
 {
-    public class FMODManager : MonoBehaviourSingleton<FMODManager>
+    public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
     {
         #region Public
 
@@ -53,12 +55,13 @@ namespace Managers
 
             SettingsManager settingsManager = SettingsManager.Instance;
             settingsManager.MasterVolume.OnChanged += SetMasterVolume;
-            settingsManager.MusicVolume.OnChanged += SetBGMVolume;
+            settingsManager.MusicVolume.OnChanged += SetMusicVolume;
             settingsManager.SFXVolume.OnChanged += SetSFXVolume;
 
             // 초기 볼륨 적용
             SetMasterVolume(settingsManager.MasterVolume.Value);
-            SetBGMVolume(settingsManager.MusicVolume.Value);
+            SetMusicVolume(settingsManager.MusicVolume.Value);
+            SetSFXVolume(settingsManager.SFXVolume.Value);
             SetSFXVolume(settingsManager.SFXVolume.Value);
         }
 
@@ -172,29 +175,6 @@ namespace Managers
         }
 
 
-        /// <summary>
-        /// Adjust the Master's volume.
-        /// </summary>
-        /// <param name="value">0~1사이의 값, 0이면 뮤트됩니다.</param>
-        public void SetMasterVolume(float value) => _masterBus.setVolume(value);
-
-        /// <summary>
-        /// Adjust the volume of the AMB.
-        /// </summary>
-        /// <param name="value">0~1사이의 값, 0이면 뮤트됩니다.</param>
-        public void SetAMBVolume(float value) => _ambBus.setVolume(value);
-
-        /// <summary>
-        /// Adjust the volume of the BGM.
-        /// </summary>
-        /// <param name="value">0~1사이의 값, 0이면 뮤트됩니다.</param>
-        public void SetBGMVolume(float value) => _bgmBus.setVolume(value);
-
-        /// <summary>
-        /// Adjusts the volume of SFX.
-        /// </summary>
-        /// <param name="value">0~1사이의 값, 0이면 뮤트됩니다.</param>
-        public void SetSFXVolume(float value) => _sfxBus.setVolume(value);
 
         /// <summary>
         /// Call Key Off when using Sustain Key Point.
@@ -341,6 +321,48 @@ namespace Managers
         }
 
         
+        
+        public void SetMasterVolume(float volume)
+        {
+            _masterBus.setVolume(volume);
+        }
+
+        public void SetMusicVolume(float volume)
+        {
+            _bgmBus.setVolume(volume);
+        }
+
+        public void SetSFXVolume(float volume)
+        {
+            _sfxBus.setVolume(volume);
+        }
+        public void SetAMBVolume(float volume)
+        {
+            _ambBus.setVolume(volume);
+        }
+
+        public float GetMasterVolume()
+        {
+            _masterBus.getVolume(out var dbValue);
+            return DecibelToLinear(dbValue);
+        }
+
+        public float GetMusicVolume()
+        {
+            _bgmBus.getVolume(out var dbValue);
+            return DecibelToLinear(dbValue);
+        }
+
+        public float GetSFXVolume()
+        {
+            _sfxBus.getVolume(out var dbValue);
+            return DecibelToLinear(dbValue);
+        }
+        public float GetAMBVolume()
+        {
+            _ambBus.getVolume(out var dbValue);
+            return DecibelToLinear(dbValue);
+        }
 
         private void OnDestroy()
         {
@@ -349,7 +371,7 @@ namespace Managers
             {
                 SettingsManager settingsManager = SettingsManager.Instance;
                 settingsManager.MasterVolume.OnChanged -= SetMasterVolume;
-                settingsManager.MusicVolume.OnChanged -= SetBGMVolume;
+                settingsManager.MusicVolume.OnChanged -= SetMusicVolume;
                 settingsManager.SFXVolume.OnChanged -= SetSFXVolume;
             }
         }
