@@ -7,6 +7,29 @@ using UnityEngine;
 using AudioType = FMODPlus.AudioType;
 
 
+public static class AudioManagerFactory
+{
+    private static IAudioManager _instance;
+
+    public static IAudioManager GetAudioManager()
+    {
+        if (_instance == null)
+        {
+            // 기본적으로 FMODManager 사용하지만,
+            // 필요에 따라 여기서 다른 구현체를 반환할 수 있음
+            _instance = FMODManager.Instance;
+        }
+
+        return _instance;
+    }
+
+    // 테스트용이나 특수 상황을 위한 오디오 매니저 설정 메서드
+    public static void SetAudioManager(IAudioManager audioManager)
+    {
+        _instance = audioManager;
+    }
+}
+
 public interface IAudioManager
 {
     void SetMasterVolume(float volume);
@@ -19,361 +42,357 @@ public interface IAudioManager
     float GetAMBVolume();
 }
 
-
-namespace Managers
+public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
 {
-    public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
+    #region Public
+
+    public FMODAudioSource AMBAudioSource;
+
+    public FMODAudioSource BGMAudioSource;
+
+    public FMODAudioSource SFXAudioSource;
+
+    public string[] Buses;
+
+    #endregion
+
+    #region Private
+
+    private Bus _masterBus;
+    private Bus _ambBus;
+    private Bus _bgmBus;
+    private Bus _sfxBus;
+
+    #endregion
+
+    public override void Init()
     {
-        #region Public
+        // Get the Bus for the volume.
+        _masterBus = RuntimeManager.GetBus(Buses[0]);
+        _ambBus = RuntimeManager.GetBus(Buses[1]);
+        _bgmBus = RuntimeManager.GetBus(Buses[2]);
+        _sfxBus = RuntimeManager.GetBus(Buses[3]);
 
-        public FMODAudioSource AMBAudioSource;
+        SettingsManager settingsManager = SettingsManager.Instance;
+        settingsManager.MasterVolume.OnChanged += SetMasterVolume;
+        settingsManager.MusicVolume.OnChanged += SetMusicVolume;
+        settingsManager.SFXVolume.OnChanged += SetSFXVolume;
 
-        public FMODAudioSource BGMAudioSource;
+        // 초기 볼륨 적용
+        SetMasterVolume(settingsManager.MasterVolume.Value);
+        SetMusicVolume(settingsManager.MusicVolume.Value);
+        SetSFXVolume(settingsManager.SFXVolume.Value);
+        SetSFXVolume(settingsManager.SFXVolume.Value);
+    }
 
-        public FMODAudioSource SFXAudioSource;
-
-        public string[] Buses;
-
-        #endregion
-
-        #region Private
-
-        private Bus _masterBus;
-        private Bus _ambBus;
-        private Bus _bgmBus;
-        private Bus _sfxBus;
-
-        #endregion
-
-        public override void Init()
+    /// <summary>
+    /// Let the sound play.
+    /// </summary>
+    public void Play(AudioType audioType)
+    {
+        switch (audioType)
         {
-            // Get the Bus for the volume.
-            _masterBus = RuntimeManager.GetBus(Buses[0]);
-            _ambBus = RuntimeManager.GetBus(Buses[1]);
-            _bgmBus = RuntimeManager.GetBus(Buses[2]);
-            _sfxBus = RuntimeManager.GetBus(Buses[3]);
+            case AudioType.AMB:
+                AMBAudioSource.Play();
+                break;
+            case AudioType.BGM:
+                BGMAudioSource.Play();
+                break;
+            case AudioType.SFX:
+                SFXAudioSource.Play();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
+        }
+    }
 
+    /// <summary>
+    /// Returns whether the background music is paused.
+    /// </summary>
+    /// <param name="audioType"></param>
+    /// <returns></returns>
+    public bool IsPlaying(AudioType audioType)
+    {
+        switch (audioType)
+        {
+            case AudioType.AMB:
+                return AMBAudioSource.isPlaying;
+            case AudioType.BGM:
+                return BGMAudioSource.isPlaying;
+            case AudioType.SFX:
+                return SFXAudioSource.isPlaying;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
+        }
+    }
+
+    /// <summary>
+    /// Stop the sound.
+    /// </summary>
+    /// <param name="audioType"></param>
+    /// <param name="fadeOut">true이면 페이드를 합니다.</param>
+    public void Stop(AudioType audioType, bool fadeOut = false)
+    {
+        switch (audioType)
+        {
+            case AudioType.AMB:
+                AMBAudioSource.AllowFadeout = fadeOut;
+                AMBAudioSource.Stop();
+                break;
+            case AudioType.BGM:
+                BGMAudioSource.AllowFadeout = fadeOut;
+                BGMAudioSource.Stop();
+                break;
+            case AudioType.SFX:
+                SFXAudioSource.AllowFadeout = fadeOut;
+                SFXAudioSource.Stop();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
+        }
+    }
+
+    /// <summary>
+    /// Pause or resume playing the sound.
+    /// </summary>
+    /// <param name="pause">true면 정지하고, false면 다시 재생합니다.</param>
+    public void SetPause(AudioType audioType, bool pause)
+    {
+        if (pause)
+        {
+            switch (audioType)
+            {
+                case AudioType.AMB:
+                    AMBAudioSource.Pause();
+                    break;
+                case AudioType.BGM:
+                    BGMAudioSource.Pause();
+                    break;
+                case AudioType.SFX:
+                    SFXAudioSource.Pause();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
+            }
+        }
+        else
+        {
+            switch (audioType)
+            {
+                case AudioType.AMB:
+                    AMBAudioSource.UnPause();
+                    break;
+                case AudioType.BGM:
+                    BGMAudioSource.UnPause();
+                    break;
+                case AudioType.SFX:
+                    SFXAudioSource.UnPause();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// Call Key Off when using Sustain Key Point.
+    /// </summary>
+    public void KeyOff()
+    {
+        BGMAudioSource.EventInstance.keyOff();
+    }
+
+    /// <summary>
+    /// Call Key Off when using Sustain Key Point.
+    /// </summary>
+    public void TriggerCue()
+    {
+        KeyOff();
+    }
+
+    /// <summary>
+    /// Create an instance in-place, play a sound effect, and destroy it immediately.
+    /// </summary>
+    /// <param name="path">재생할 효과음 경로</param>
+    /// <param name="position">해당 위치에서 소리를 재생합니다.</param>
+    public void PlayOneShot(EventReference path, Vector3 position = default)
+    {
+        RuntimeManager.PlayOneShot(path, position);
+    }
+
+    /// <summary>
+    /// 파라미터를 호환하고 인스턴스를 내부에서 만들어서 효과음을 재생하고, 즉시 파괴합니다.
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="parameterName"></param>
+    /// <param name="parameterValue"></param>
+    /// <param name="position"></param>
+    public void PlayOneShot(EventReference path, string parameterName, float parameterValue,
+        Vector3 position = new Vector3())
+    {
+        try
+        {
+            PlayOneShot(path.Guid, parameterName, parameterValue, position);
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+    }
+
+    /// <summary>
+    /// Parameter compatible, create instance internally, play sound effect, destroy immediately.
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="parameterName"></param>
+    /// <param name="parameterValue"></param>
+    /// <param name="position"></param>
+    public void PlayOneShot(string path, string parameterName, float parameterValue,
+        Vector3 position = new Vector3())
+    {
+        try
+        {
+            PlayOneShot(RuntimeManager.PathToGUID(path), parameterName, parameterValue, position);
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+    }
+
+    /// <summary>
+    /// Parameter compatible, create instance internally, play sound effect, destroy immediately.
+    /// </summary>
+    /// <param name="eventReference"></param>
+    /// <param name="parameters"></param>
+    /// <param name="volumeScale"></param>
+    /// <param name="position"></param>
+    public void PlayOneShot(EventReference eventReference, IReadOnlyList<ParamRef> parameters,
+        float volumeScale = 1.0f, Vector3 position = new())
+    {
+        try
+        {
+            PlayOneShot(eventReference.Guid, parameters, volumeScale, position);
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + eventReference);
+        }
+    }
+
+    /// <summary>
+    /// Parameter compatible, create instance internally, play sound effect, destroy immediately.
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="parameters"></param>
+    /// <param name="volumeScale"></param>
+    /// <param name="position"></param>
+    public void PlayOneShot(string path, IReadOnlyList<ParamRef> parameters,
+        float volumeScale = 1.0f, Vector3 position = new())
+    {
+        try
+        {
+            PlayOneShot(RuntimeManager.PathToGUID(path), parameters, volumeScale, position);
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+    }
+
+    private void PlayOneShot(FMOD.GUID guid, string parameterName, float parameterValue,
+        Vector3 position = new Vector3())
+    {
+        var instance = RuntimeManager.CreateInstance(guid);
+        instance.set3DAttributes(position.To3DAttributes());
+        instance.setParameterByName(parameterName, parameterValue);
+        instance.start();
+        instance.release();
+    }
+
+    private void PlayOneShot(FMOD.GUID guid, IReadOnlyList<ParamRef> parameters,
+        float volumeScale = 1.0f, Vector3 position = new())
+    {
+        EventInstance instance = RuntimeManager.CreateInstance(guid);
+        instance.set3DAttributes(position.To3DAttributes());
+
+        int count = parameters.Count;
+
+        for (int i = 0; i < count; i++)
+            instance.setParameterByName(parameters[i].Name, parameters[i].Value);
+
+        instance.setVolume(volumeScale);
+        instance.start();
+        instance.release();
+    }
+
+    // 0~1 범위의 선형 볼륨 값을 데시벨로 변환 (-80dB ~ 0dB)
+    private float LinearToDecibel(float linear)
+    {
+        return linear > 0.001f ? 20f * Mathf.Log10(linear) : -80f;
+    }
+
+    // 데시벨 값을 0~1 범위의 선형 볼륨으로 변환
+    private float DecibelToLinear(float decibel)
+    {
+        return Mathf.Pow(10f, decibel / 20f);
+    }
+
+
+    public void SetMasterVolume(float volume)
+    {
+        _masterBus.setVolume(volume);
+    }
+
+    public void SetMusicVolume(float volume)
+    {
+        _bgmBus.setVolume(volume);
+    }
+
+    public void SetSFXVolume(float volume)
+    {
+        _sfxBus.setVolume(volume);
+    }
+
+    public void SetAMBVolume(float volume)
+    {
+        _ambBus.setVolume(volume);
+    }
+
+    public float GetMasterVolume()
+    {
+        _masterBus.getVolume(out var dbValue);
+        return DecibelToLinear(dbValue);
+    }
+
+    public float GetMusicVolume()
+    {
+        _bgmBus.getVolume(out var dbValue);
+        return DecibelToLinear(dbValue);
+    }
+
+    public float GetSFXVolume()
+    {
+        _sfxBus.getVolume(out var dbValue);
+        return DecibelToLinear(dbValue);
+    }
+
+    public float GetAMBVolume()
+    {
+        _ambBus.getVolume(out var dbValue);
+        return DecibelToLinear(dbValue);
+    }
+
+    private void OnDestroy()
+    {
+        // 설정 매니저 이벤트 구독 해제
+        if (SettingsManager.Instance != null)
+        {
             SettingsManager settingsManager = SettingsManager.Instance;
-            settingsManager.MasterVolume.OnChanged += SetMasterVolume;
-            settingsManager.MusicVolume.OnChanged += SetMusicVolume;
-            settingsManager.SFXVolume.OnChanged += SetSFXVolume;
-
-            // 초기 볼륨 적용
-            SetMasterVolume(settingsManager.MasterVolume.Value);
-            SetMusicVolume(settingsManager.MusicVolume.Value);
-            SetSFXVolume(settingsManager.SFXVolume.Value);
-            SetSFXVolume(settingsManager.SFXVolume.Value);
-        }
-
-        /// <summary>
-        /// Let the sound play.
-        /// </summary>
-        public void Play(AudioType audioType)
-        {
-            switch (audioType)
-            {
-                case AudioType.AMB:
-                    AMBAudioSource.Play();
-                    break;
-                case AudioType.BGM:
-                    BGMAudioSource.Play();
-                    break;
-                case AudioType.SFX:
-                    SFXAudioSource.Play();
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
-            }
-        }
-
-        /// <summary>
-        /// Returns whether the background music is paused.
-        /// </summary>
-        /// <param name="audioType"></param>
-        /// <returns></returns>
-        public bool IsPlaying(AudioType audioType)
-        {
-            switch (audioType)
-            {
-                case AudioType.AMB:
-                    return AMBAudioSource.isPlaying;
-                case AudioType.BGM:
-                    return BGMAudioSource.isPlaying;
-                case AudioType.SFX:
-                    return SFXAudioSource.isPlaying;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
-            }
-        }
-
-        /// <summary>
-        /// Stop the sound.
-        /// </summary>
-        /// <param name="audioType"></param>
-        /// <param name="fadeOut">true이면 페이드를 합니다.</param>
-        public void Stop(AudioType audioType, bool fadeOut = false)
-        {
-            switch (audioType)
-            {
-                case AudioType.AMB:
-                    AMBAudioSource.AllowFadeout = fadeOut;
-                    AMBAudioSource.Stop();
-                    break;
-                case AudioType.BGM:
-                    BGMAudioSource.AllowFadeout = fadeOut;
-                    BGMAudioSource.Stop();
-                    break;
-                case AudioType.SFX:
-                    SFXAudioSource.AllowFadeout = fadeOut;
-                    SFXAudioSource.Stop();
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
-            }
-        }
-
-        /// <summary>
-        /// Pause or resume playing the sound.
-        /// </summary>
-        /// <param name="pause">true면 정지하고, false면 다시 재생합니다.</param>
-        public void SetPause(AudioType audioType, bool pause)
-        {
-            if (pause)
-            {
-                switch (audioType)
-                {
-                    case AudioType.AMB:
-                        AMBAudioSource.Pause();
-                        break;
-                    case AudioType.BGM:
-                        BGMAudioSource.Pause();
-                        break;
-                    case AudioType.SFX:
-                        SFXAudioSource.Pause();
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
-                }
-            }
-            else
-            {
-                switch (audioType)
-                {
-                    case AudioType.AMB:
-                        AMBAudioSource.UnPause();
-                        break;
-                    case AudioType.BGM:
-                        BGMAudioSource.UnPause();
-                        break;
-                    case AudioType.SFX:
-                        SFXAudioSource.UnPause();
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(audioType), audioType, null);
-                }
-            }
-        }
-
-
-
-        /// <summary>
-        /// Call Key Off when using Sustain Key Point.
-        /// </summary>
-        public void KeyOff()
-        {
-            BGMAudioSource.EventInstance.keyOff();
-        }
-
-        /// <summary>
-        /// Call Key Off when using Sustain Key Point.
-        /// </summary>
-        public void TriggerCue()
-        {
-            KeyOff();
-        }
-
-        /// <summary>
-        /// Create an instance in-place, play a sound effect, and destroy it immediately.
-        /// </summary>
-        /// <param name="path">재생할 효과음 경로</param>
-        /// <param name="position">해당 위치에서 소리를 재생합니다.</param>
-        public void PlayOneShot(EventReference path, Vector3 position = default)
-        {
-            RuntimeManager.PlayOneShot(path, position);
-        }
-
-        /// <summary>
-        /// 파라미터를 호환하고 인스턴스를 내부에서 만들어서 효과음을 재생하고, 즉시 파괴합니다.
-        /// </summary>
-        /// <param name="path"></param>
-        /// <param name="parameterName"></param>
-        /// <param name="parameterValue"></param>
-        /// <param name="position"></param>
-        public void PlayOneShot(EventReference path, string parameterName, float parameterValue,
-            Vector3 position = new Vector3())
-        {
-            try
-            {
-                PlayOneShot(path.Guid, parameterName, parameterValue, position);
-            }
-            catch (EventNotFoundException)
-            {
-                RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
-            }
-        }
-
-        /// <summary>
-        /// Parameter compatible, create instance internally, play sound effect, destroy immediately.
-        /// </summary>
-        /// <param name="path"></param>
-        /// <param name="parameterName"></param>
-        /// <param name="parameterValue"></param>
-        /// <param name="position"></param>
-        public void PlayOneShot(string path, string parameterName, float parameterValue,
-            Vector3 position = new Vector3())
-        {
-            try
-            {
-                PlayOneShot(RuntimeManager.PathToGUID(path), parameterName, parameterValue, position);
-            }
-            catch (EventNotFoundException)
-            {
-                RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
-            }
-        }
-
-        /// <summary>
-        /// Parameter compatible, create instance internally, play sound effect, destroy immediately.
-        /// </summary>
-        /// <param name="eventReference"></param>
-        /// <param name="parameters"></param>
-        /// <param name="volumeScale"></param>
-        /// <param name="position"></param>
-        public void PlayOneShot(EventReference eventReference, IReadOnlyList<ParamRef> parameters,
-            float volumeScale = 1.0f, Vector3 position = new())
-        {
-            try
-            {
-                PlayOneShot(eventReference.Guid, parameters, volumeScale, position);
-            }
-            catch (EventNotFoundException)
-            {
-                RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + eventReference);
-            }
-        }
-
-        /// <summary>
-        /// Parameter compatible, create instance internally, play sound effect, destroy immediately.
-        /// </summary>
-        /// <param name="path"></param>
-        /// <param name="parameters"></param>
-        /// <param name="volumeScale"></param>
-        /// <param name="position"></param>
-        public void PlayOneShot(string path, IReadOnlyList<ParamRef> parameters,
-            float volumeScale = 1.0f, Vector3 position = new())
-        {
-            try
-            {
-                PlayOneShot(RuntimeManager.PathToGUID(path), parameters, volumeScale, position);
-            }
-            catch (EventNotFoundException)
-            {
-                RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
-            }
-        }
-
-        private void PlayOneShot(FMOD.GUID guid, string parameterName, float parameterValue,
-            Vector3 position = new Vector3())
-        {
-            var instance = RuntimeManager.CreateInstance(guid);
-            instance.set3DAttributes(position.To3DAttributes());
-            instance.setParameterByName(parameterName, parameterValue);
-            instance.start();
-            instance.release();
-        }
-
-        private void PlayOneShot(FMOD.GUID guid, IReadOnlyList<ParamRef> parameters,
-            float volumeScale = 1.0f, Vector3 position = new())
-        {
-            EventInstance instance = RuntimeManager.CreateInstance(guid);
-            instance.set3DAttributes(position.To3DAttributes());
-
-            int count = parameters.Count;
-
-            for (int i = 0; i < count; i++)
-                instance.setParameterByName(parameters[i].Name, parameters[i].Value);
-
-            instance.setVolume(volumeScale);
-            instance.start();
-            instance.release();
-        }
-
-        // 0~1 범위의 선형 볼륨 값을 데시벨로 변환 (-80dB ~ 0dB)
-        private float LinearToDecibel(float linear)
-        {
-            return linear > 0.001f ? 20f * Mathf.Log10(linear) : -80f;
-        }
-
-        // 데시벨 값을 0~1 범위의 선형 볼륨으로 변환
-        private float DecibelToLinear(float decibel)
-        {
-            return Mathf.Pow(10f, decibel / 20f);
-        }
-
-        
-        
-        public void SetMasterVolume(float volume)
-        {
-            _masterBus.setVolume(volume);
-        }
-
-        public void SetMusicVolume(float volume)
-        {
-            _bgmBus.setVolume(volume);
-        }
-
-        public void SetSFXVolume(float volume)
-        {
-            _sfxBus.setVolume(volume);
-        }
-        public void SetAMBVolume(float volume)
-        {
-            _ambBus.setVolume(volume);
-        }
-
-        public float GetMasterVolume()
-        {
-            _masterBus.getVolume(out var dbValue);
-            return DecibelToLinear(dbValue);
-        }
-
-        public float GetMusicVolume()
-        {
-            _bgmBus.getVolume(out var dbValue);
-            return DecibelToLinear(dbValue);
-        }
-
-        public float GetSFXVolume()
-        {
-            _sfxBus.getVolume(out var dbValue);
-            return DecibelToLinear(dbValue);
-        }
-        public float GetAMBVolume()
-        {
-            _ambBus.getVolume(out var dbValue);
-            return DecibelToLinear(dbValue);
-        }
-
-        private void OnDestroy()
-        {
-            // 설정 매니저 이벤트 구독 해제
-            if (SettingsManager.Instance != null)
-            {
-                SettingsManager settingsManager = SettingsManager.Instance;
-                settingsManager.MasterVolume.OnChanged -= SetMasterVolume;
-                settingsManager.MusicVolume.OnChanged -= SetMusicVolume;
-                settingsManager.SFXVolume.OnChanged -= SetSFXVolume;
-            }
+            settingsManager.MasterVolume.OnChanged -= SetMasterVolume;
+            settingsManager.MusicVolume.OnChanged -= SetMusicVolume;
+            settingsManager.SFXVolume.OnChanged -= SetSFXVolume;
         }
     }
 }
