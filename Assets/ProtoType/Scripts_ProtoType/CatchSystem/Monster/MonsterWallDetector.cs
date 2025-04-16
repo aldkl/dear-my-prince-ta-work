@@ -1,119 +1,156 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cysharp.Threading.Tasks;
+using LogSystem;
 using UnityEngine;
 
 public class MonsterWallDetector : MonoBehaviour
 {
-    private CatchMonsterSO parameters;
-    private float wallDetectionDistance = 0.1f;
-    private float wallSlideSmoothing = 0.5f;
-    private float dragReleaseThreshold = 0.5f;
+    private CatchMonsterSO param;
     
-    private static readonly Vector3[] Directions = new Vector3[] 
-    { 
-        Vector3.right, Vector3.left, Vector3.up, Vector3.down,
-        new Vector3(1, 1, 0).normalized, new Vector3(1, -1, 0).normalized,
-        new Vector3(-1, 1, 0).normalized, new Vector3(-1, -1, 0).normalized
-    };
-    private LayerMask ignoredLayers;
+    private Vector3 wallNormal;
+    private bool isAgainstWall;
+    private float wallContactTime;
     
-    public Action<Vector3> OnWallCollision;
+    public Action OnWallHit;
     public Action OnWallSlide;
+
+    public HashSet<Collider> currentHitColliders = new HashSet<Collider>();
+    private CatchableMonster monster;
+    public bool IsAgainstWall() => isAgainstWall;
     
-    private Vector3? wallNormal;
-    private Vector3? previousWallNormal;
-    private Vector3 smoothedWallNormal;
-    private bool isAgainstWall = false;
+    public Vector3 GetWallNormal() => wallNormal;
+    
+    public LayerMask GetIgnoredLayer() => param.IgnoreLayer;
     
     public void SetSO(CatchMonsterSO newParameters)
     {
-        parameters = newParameters;
+        param = newParameters;
     }
     
-    public void SetIgnoredLayers(LayerMask layers)
+    public CatchMonsterSO GetParam() => param;
+
+    public void Initialize(CatchableMonster monster)
     {
-        ignoredLayers = layers;
+        this.monster = monster;
+        OnTrigger = OnTriggerHit;
+        OnExit = OnExitHit;
     }
-    
-    public LayerMask GetIgnoredLayers() => ignoredLayers;
-    public bool IsAgainstWall() => isAgainstWall;
-    public Vector3? GetWallNormal() => wallNormal;
-    
-    public void Reset()
+
+    private void OnExitHit(Collider collider)
     {
-        isAgainstWall = false;
-        wallNormal = null;
-        previousWallNormal = null;
+        //do nothing;
     }
-    
+
+    private void OnTriggerHit(RaycastHit hit)
+    {
+        var velocity = CatchSystem.Instance.CalculateThrowVelocity(transform.position);
+        if (velocity.magnitude > param.ShakeThreshold)
+        {
+            switch (monster.GetCurrentState())
+            {
+                case MonsterCatchState.Shaking:
+                    monster.DamageHandler.HandleShaking(velocity);
+                    break;
+                case MonsterCatchState.Throwing:
+                    monster.ThrowHandler.applyThrowDamage?.Invoke((int)velocity.magnitude);
+                    break;
+            }
+            
+            hit.transform.GetComponent<BreakWall>()?.HitBreakWall();
+            
+            ParticleManager.Instance.ShakeWhenParticle(0.2f);
+            ParticleManager.Instance.PlayParticleAsync("crack",
+                Vector3.Lerp(hit.point, transform.position + Vector3.back * 2f, 0.3f), Quaternion.LookRotation(-hit.normal),changeRotation:true).Forget();
+            ParticleManager.Instance.PlayParticleAsync("smoke",
+                Vector3.Lerp(hit.point, transform.position + Vector3.back * 2f, 0.3f)).Forget();
+        }
+    }
+
     public void DetectWalls()
     {
         isAgainstWall = false;
-        wallNormal = null;
+        Collider collider = GetComponent<Collider>();
+        if (collider == null) return;
         
-        foreach (Vector3 dir in Directions)
+        Vector3 center = collider.bounds.center;
+        float radius = collider.bounds.extents.magnitude * 0.5f;
+        
+        Collider[] hitColliders = Physics.OverlapSphere(center, radius + param.WallDetectionDistance, param.CollisionLayer);
+        var exitColliders = new List<Collider>(currentHitColliders);
+        exitColliders.RemoveAll(collider => hitColliders.Contains(collider));
+
+        foreach (var exitCollider in exitColliders)
         {
-            RaycastHit hit;
-            // 모든 레이어를 포함한 마스크
-            LayerMask allLayersMask = ~0;
-            // 무시할 레이어를 제외한 마스크  
-            LayerMask raycastMask = allLayersMask & ~ignoredLayers;
+            currentHitColliders.Remove(exitCollider);
+            OnExit?.Invoke(exitCollider);
+        }
+
+        foreach (var hitCollider in hitColliders)
+        {
+            if (hitCollider.isTrigger) continue;
+            if (hitCollider.gameObject == gameObject) continue;
             
-            if (Physics.Raycast(transform.position, dir, out hit, wallDetectionDistance, raycastMask))
+            Vector3 direction = (hitCollider.ClosestPoint(center) - center).normalized;
+            float distance = Vector3.Distance(center, hitCollider.ClosestPoint(center)) - radius;
+            
+            if (distance < param.WallDetectionDistance)
             {
-                if (!hit.collider.isTrigger && hit.collider.gameObject.layer != gameObject.layer)
+                RaycastHit hit;
+                if (Physics.Raycast(center, direction, out hit, radius + param.WallDetectionDistance, param.CollisionLayer))
                 {
                     isAgainstWall = true;
                     wallNormal = hit.normal;
-                    OnWallCollision?.Invoke(hit.normal);
-                    break;
+                    if (!currentHitColliders.Contains(hitCollider))
+                    {
+                        OnTrigger?.Invoke(hit);
+                    }
+                    currentHitColliders.Add(hitCollider);
+
+                    OnWallHit?.Invoke();
+                    
+                    Debug.DrawRay(hit.point, hit.normal * param.WallDetectionDistance, Color.red);
+                    return;
                 }
             }
         }
         
-        if (isAgainstWall && wallNormal.HasValue)
+        if (!isAgainstWall)
         {
-            PreventWallNormalDramaticChange(wallNormal.Value);
-        }
-        else
-        {
-            previousWallNormal = null;
+            wallContactTime = 0f;
         }
     }
 
-    private void PreventWallNormalDramaticChange(Vector3 normal)
-    {
-        // 벽 법선의 급격한 변화를 방지하기 위한 평활화
-        if (previousWallNormal.HasValue)
-        {
-            smoothedWallNormal = Vector3.Lerp(previousWallNormal.Value, normal, wallSlideSmoothing);
-            wallNormal = smoothedWallNormal;
-        }
+    public Action<RaycastHit> OnTrigger { get; set; }
 
-        previousWallNormal = wallNormal;
-    }
+    public Action<Collider> OnExit { get; set; }
 
-    public void SetWallCollision(Vector3 normal)
+    public bool IsMovingAwayFromWall(Vector3 moveDirection)
     {
-        isAgainstWall = true;
-        wallNormal = normal;
-        PreventWallNormalDramaticChange(normal);
+        if (!isAgainstWall) return false;
+        
+        float dotProduct = Vector3.Dot(moveDirection, wallNormal);
+        return dotProduct > param.WallEscapeAngleThreshold;
     }
     
-    public bool CheckDragReleaseCondition(Vector3 mouseDirection)
+    public bool CheckDragReleaseCondition(Vector3 moveDirection)
     {
-        if (!isAgainstWall || !wallNormal.HasValue) return false;
+        if (!isAgainstWall) return false;
         
-        // 벽 법선과 마우스 이동 방향 사이의 각도 계산
-        float angle = Vector3.Angle(mouseDirection, wallNormal.Value);
-        
-        // 각도가 작으면 (비슷한 방향이면) 반대 방향으로 움직이는 것
+        float angle = Vector3.Angle(moveDirection, wallNormal);
         if (angle < 45f)
         {
             // 마우스 이동량이 임계값을 넘으면 드래그 해제
-            float oppositeMagnitude = Vector3.Dot(mouseDirection, wallNormal.Value) * mouseDirection.magnitude;
-            return oppositeMagnitude > parameters.DragReleaseThreshold;;
+            float oppositeMagnitude = Vector3.Dot(moveDirection, wallNormal) * moveDirection.magnitude;
+            return oppositeMagnitude > param.DragThreshold;;
         }
-        
         return false;
+    }
+    
+    public void Reset()
+    {
+        isAgainstWall = false;
+        wallContactTime = 0f;
     }
 }
