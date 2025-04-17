@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class MovementPhysics : MonoBehaviour
@@ -16,6 +17,9 @@ public class MovementPhysics : MonoBehaviour
     private JumpSystem jumpSystem;
     private DashSystem dashSystem;  // 대시 시스템 참조 추가
     private AttackSystem attackSystem;  // 어택 시스템 참조 추가
+    
+    //이현준이 남김
+    [SerializeField] MovementCompareUtil movementCompareUtil;
     
     private void Awake()
     {
@@ -36,8 +40,15 @@ public class MovementPhysics : MonoBehaviour
         if (airMovementController == null) Debug.LogWarning("AirMovementController 컴포넌트가 없습니다.");
         if (dashSystem == null) Debug.LogWarning("DashSystem 컴포넌트가 없습니다.");
         if (attackSystem == null) Debug.LogWarning("AttackSystem 컴포넌트가 없습니다.");
+        
+        movementCompareUtil.Initialize(GetComponent<Player>(), new Vector2(1f, 1f), new Vector2(0f, 0f));
     }
-    
+
+    private void OnDrawGizmosSelected()
+    {
+        movementCompareUtil.DrawGizmosEmpressed();
+    }
+
     private void OnEnable()
     {
         // 이벤트 구독
@@ -66,12 +77,6 @@ public class MovementPhysics : MonoBehaviour
         {
             groundDetector.OnGroundStateChanged -= HandleGroundStateChanged;
         }
-        var messageBox = await WidgetManager.Instance.GetWidgetAsync<MessageBoxWithTwoButton>("MessageWith2Button");
-        messageBox.SetMessage("MessageContent");
-        messageBox.SetButtons("Confirm", "Cancel", 
-            () => Debug.Log("취소됨"), 
-            () => Debug.Log("삭제 진행"));
-        messageBox.Show(true);
     }
     
     private void FixedUpdate()
@@ -138,7 +143,8 @@ public class MovementPhysics : MonoBehaviour
         else
         {
             // 공중에서는 특수 이동 컨트롤러 사용
-            airMovementController.ProcessAirMovement(inputDirection, moveSpeed);
+            if(movementCompareUtil.isCanMove() == true)
+                airMovementController.ProcessAirMovement(inputDirection, moveSpeed);
         }
     }
     
