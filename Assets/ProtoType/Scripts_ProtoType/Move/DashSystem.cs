@@ -15,6 +15,7 @@ public class DashSystem : MonoBehaviour
     private bool isDashing = false;
     private bool isDecelerating = false;
     private bool canDash = true;
+    private bool isAirDash = false;
     private Vector3 dashDirection;
     private float currentDashSpeed;
     private float dashDecayStartTime;
@@ -37,6 +38,7 @@ public class DashSystem : MonoBehaviour
     public bool IsDashing => isDashing || isDashAttackReady;  // 대시 중 또는 대시 공격 준비 상태
     public bool IsDecelerating => isDecelerating;
     public bool CanDash => canDash;
+    public bool IsAirDash => isAirDash;
     public Vector3 DashDirection => dashDirection;
     public bool IsDashAttackReady => isDashAttackReady;
     
@@ -58,7 +60,7 @@ public class DashSystem : MonoBehaviour
     private void Update()
     {
         // 대시 입력 처리
-        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && groundDetector.IsGrounded)
+        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && !isAirDash)
         {
             StartDash();
         }
@@ -130,6 +132,10 @@ public class DashSystem : MonoBehaviour
         isDashing = true;
         canDash = false;
         currentDashSpeed = dashSpeed;
+        if (!groundDetector.IsGrounded)
+        {
+            isAirDash = true;
+        }
         
         // 대시 상태 설정 (애니메이션 등에 사용)
         animator.SetBool("bIsDash", true);
@@ -237,5 +243,10 @@ public class DashSystem : MonoBehaviour
         
         // 쿨다운 시작
         StartCoroutine(DashCooldownRoutine());
+    }
+
+    public void AirDashOn()
+    {
+        isAirDash = false;
     }
 }

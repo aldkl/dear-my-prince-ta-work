@@ -246,6 +246,10 @@ public class MovementPhysics : MonoBehaviour
     // 지면 상태 변경 이벤트 처리
     private void HandleGroundStateChanged(bool isGrounded)
     {
+        if (isGrounded && dashSystem.IsAirDash)
+        {
+            dashSystem.AirDashOn();
+        }
         // 지면 상태 변경 시 추가 처리 (필요시)
     }
 }
