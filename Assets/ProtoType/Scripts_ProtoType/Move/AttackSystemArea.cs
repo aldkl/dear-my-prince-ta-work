@@ -8,6 +8,7 @@ public class AttackSystemArea : MonoBehaviour
     [SerializeField] private GameObject normalAttackArea1;
     [SerializeField] private GameObject normalAttackArea2;
     [SerializeField] private GameObject normalAttackArea3;
+    [SerializeField] private GameObject normalAttackArea4;
     [SerializeField] private GameObject jumpAttackArea;
     [SerializeField] private GameObject dashAttackArea;
 
@@ -166,17 +167,20 @@ public class AttackSystemArea : MonoBehaviour
         {
             case 1:
                 SetActiveAttackArea(normalAttackArea1);
-                Debug.Log("기본 공격 1단계 범위 활성화");
                 break;
             case 2:
                 SetActiveAttackArea(normalAttackArea2);
-                Debug.Log("기본 공격 2단계 범위 활성화");
                 break;
             case 3:
                 SetActiveAttackArea(normalAttackArea3);
-                Debug.Log("기본 공격 3단계 범위 활성화");
                 break;
         }
+    }
+    
+    
+    public void AniEventAttackAreaStart4()
+    {
+        SetActiveAttackArea(normalAttackArea4);
     }
 
     public void AniEventAttackArea()
