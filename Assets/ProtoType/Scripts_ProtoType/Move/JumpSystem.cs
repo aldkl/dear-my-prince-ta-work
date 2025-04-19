@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using LogSystem;
 
@@ -33,6 +34,58 @@ public class JumpSystem : MonoBehaviour
         capsuleCollider = GetComponent<CapsuleCollider>();
     }
     
+    
+    private void Update()
+    {
+        UpdateJumpAnimationState();
+    }
+    
+    private void UpdateJumpAnimationState()
+    {
+        if (rb != null)
+        {
+            float verticalVelocity = rb.linearVelocity.y;
+            // JumpReady 애니메이션의 진행도 확인
+
+                
+            if (IsJumping)
+            {
+                if (verticalVelocity > 0.1f)
+                {
+                    SetJumpState(JumpState.Up);
+                }
+                else if (verticalVelocity < -0.1f)
+                {
+                    SetJumpState(JumpState.Down);
+                }
+            }
+            else
+            {
+                AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+                if (stateInfo.IsName("JumpReady") && stateInfo.normalizedTime >= 0.9f)
+                {
+                    PerformJump();
+                    IsJumping = true;
+                }
+            }
+        }
+    }
+    
+    private enum JumpState
+    {
+        Ready,
+        Up,
+        Down,
+        Landing
+    }
+    private void SetJumpState(JumpState state)
+    {
+        animator.SetBool("JumpUp", state == JumpState.Up);
+        animator.SetBool("JumpDown", state == JumpState.Down);
+        animator.SetBool("JumpLanding", state == JumpState.Landing);
+    }
+
+    
     private void OnEnable()
     {
         if (groundDetector != null)
@@ -57,6 +110,8 @@ public class JumpSystem : MonoBehaviour
             // 착지 시 점프 카운트 초기화
             int previousJumpCount = currentJumpCount;
             ResetJumpCount();
+            
+            SetJumpState(JumpState.Landing);
             animator.SetBool("bIsGrounded", true);
             //StateTriggerList.Instance.SetUsedAllJumpCount(false);
             IsJumping = false;
@@ -80,13 +135,11 @@ public class JumpSystem : MonoBehaviour
 
         if (canJump)
         {
-            IsJumping = true;
-            PerformJump();
+            animator.SetBool("bIsGrounded", false);
+            animator.SetTrigger("tFJump");
             lastJumpTime = Time.time;
             currentJumpCount++;
             
-            animator.SetBool("bIsGrounded", false);
-            animator.SetTrigger("tFJump");
             // 이벤트 발생
             OnJump?.Invoke(currentJumpCount);
             
