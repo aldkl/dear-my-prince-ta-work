@@ -3617,7 +3617,7 @@ MonoBehaviour:
   gizmoColor: {r: 0, g: 1, b: 0.8572085, a: 0.3}
   initialSpawnDelay: 2
   spawnInterval: 10
-  maxSpawnCount: 10
+  maxSpawnCount: 1
   isGizmoOn: 0
 --- !u!114 &118026335
 MonoBehaviour:
@@ -3631,7 +3631,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c48b84b345b3474e84d0dd236dcdf01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnerId: Spawner
+  useUniqueSpawnId: 0
+  uniqueSpawnId: 
 --- !u!4 &118026336
 Transform:
   m_ObjectHideFlags: 0
@@ -4010,7 +4011,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 260656624}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: acaec83597e9f4b2d86d2a9bf8aa80c2, type: 3}
   m_Name: 
@@ -6437,7 +6438,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dbb16d6a2ba0491bae2735957c16d1cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  attackDamage: 10
   maxComboCount: 3
   jumpAttackDamage: 15
   jumpAttackCooldown: 1
@@ -10057,6 +10057,11 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1938307164}
   m_Mesh: {fileID: 8330653076614499142, guid: 29cde4802303bcd4c8f07da19256540f, type: 3}
+--- !u!1 &2014987772 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6989779044307257690, guid: 501d0a913ddf9ba4887e12bb0074770d, type: 3}
+  m_PrefabInstance: {fileID: 1322843428}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2029847789
 GameObject:
   m_ObjectHideFlags: 0
@@ -10286,6 +10291,7 @@ GameObject:
   - component: {fileID: 2054231669}
   - component: {fileID: 2054231672}
   - component: {fileID: 2054231673}
+  - component: {fileID: 2054231674}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -10443,6 +10449,20 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   CustomBlends: {fileID: 0}
+--- !u!114 &2054231674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2054231668}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c6556701af9e04380698b89f691b6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  nonRigidbodyVelocity: 0
+  attenuationObject: {fileID: 2014987772}
 --- !u!1 &2057127254
 GameObject:
   m_ObjectHideFlags: 0
