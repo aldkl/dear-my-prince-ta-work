@@ -15,7 +15,7 @@ public partial class SelfIdleAction : Action
     {
         if (Self.Value != null)
         {
-            Self.Value.SetAniTrigger("Idle");
+            Self.Value.SetStateIdle();
             return Status.Success;
         }
 

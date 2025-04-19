@@ -1,12 +1,12 @@
 using UnityEngine;
 using System.Collections;
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 
 public class AttackSystem : MonoBehaviour
 {
-    [Header("Attack Settings")] [SerializeField]
-    private int attackDamage = 10; // 공격 데미지
+    List<int> normalAttackDmg = new List<int>(); // 공격 데미지
 
     [SerializeField] private int maxComboCount = 3; // 최대 콤보 횟수
 
@@ -94,6 +94,13 @@ public class AttackSystem : MonoBehaviour
         ValidateComponents();
     }
 
+    public void SetData(CharacterData data)
+    {
+        normalAttackDmg.Add(data.Char_Atk1);
+        normalAttackDmg.Add(data.Char_Atk2);
+        normalAttackDmg.Add(data.Char_Atk3);
+        normalAttackDmg.Add(data.Char_Atk4);
+    }
     private void ValidateComponents()
     {
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
@@ -175,8 +182,15 @@ public class AttackSystem : MonoBehaviour
             return;
         }
 
+        if (targetMonster.IsDieing)
+        {
+            return;
+        }
+        int damage = 0;
+
         // 공격 유형에 따른 데미지 계산
-        int damage = attackDamage;
+        if(currentComboCount < normalAttackDmg.Count)
+            damage = normalAttackDmg[currentComboCount];
 
         if (isJumpAttacking)
         {
@@ -189,14 +203,13 @@ public class AttackSystem : MonoBehaviour
 
         // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
         //targetMonster.TakeDamage(damage);
+        targetMonster.LastAttackType = LastAttackType.PlayerNormalAttack;
         targetMonster.Hit(damage);
         ParticleManager.Instance.ShakeWhenParticle(0.1f);
         ParticleManager.Instance.PlayParticleAsync("attack",
                 Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
                     0.8f))
             .Forget();
-
-        Debug.Log("몬스터에게 데미지 적용: " + damage);
     }
 
     // 일반 어택 시작

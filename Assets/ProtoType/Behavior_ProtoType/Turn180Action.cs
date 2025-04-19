@@ -14,13 +14,17 @@ public partial class Turn180Action : Action
     {
         if (Self.Value != null)
         {
-            // 현재 바라보는 방향의 반대 방향으로 회전
-            Vector3 currentForward = Self.Value.transform.forward;
-            Vector3 oppositeDirection = -currentForward;
-         
-            // 몬스터가 180도 회전
-            Self.Value.RotateTo(oppositeDirection);
+            // 현재 방향 상태 반전
+            Self.Value.IsLookLeft = !Self.Value.IsLookLeft;
             
+            // IsLookLeft 값에 따라 적절한 Y축 회전값 설정
+            float yRotation = Self.Value.IsLookLeft ? -90f : 90f;
+            
+            // 오일러 각으로 회전 설정
+            Vector3 newRotation = new Vector3(0f, yRotation, 0f);
+            Self.Value.transform.eulerAngles = newRotation;
+
+            Self.Value.AniLeftRightChange();
             return Status.Success;
         }
         

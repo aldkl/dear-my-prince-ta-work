@@ -1,5 +1,15 @@
 using UnityEngine;
 using System;
+using LogSystem;
+
+public enum LastAttackType
+{
+    None,
+    PlayerNormalAttack,
+    Shaking,
+    Dragging,
+    Throwing
+}
 
 // 몬스터의 기본 상태를 관리하는 추상 클래스
 public abstract class MonsterBase : MonoBehaviour
@@ -10,29 +20,37 @@ public abstract class MonsterBase : MonoBehaviour
     protected MeshRenderer meshRenderer;
     protected Animator animator;
     protected Rigidbody rb;
+    protected Collider collider;
     
     // 몬스터 기본 속성
     [SerializeField] protected float moveSpeed = 3f;
     [SerializeField] protected float rotationSpeed = 5f;
     [SerializeField] protected int damage = 10;
-    [SerializeField] protected int maxHealth = 100;
-    [SerializeField] protected int currentHealth;
     [SerializeField] protected float stunTime = 3f;
     [SerializeField] protected bool isCatching = false;
-    [SerializeField] private HPBar hpBar;
+    [SerializeField] protected bool isLookLeft = false;
+    [SerializeField] protected HPBar hpBar;
+    [SerializeField] protected GroundDetector groundDetector;
+    private int maxHealth;
     
+    
+    protected SurprisingState currentSurprisingState;
     protected Vector3 originalPosition;
+    protected Vector3 targetPosition;
     protected bool isStunned = false;
     protected bool isOnceStunned = false;
+    private int currentHealth;
     //protected bool isCatching = false;
     protected bool isChasing = false;
     protected bool isDieing = false;
-    protected Vector3 targetPosition;
+    
+    
+    protected internal LastAttackType LastAttackType { get; set; } = LastAttackType.None;
 
     // 체력 관련 이벤트
     public event Action OnDeath;
-    
-    protected virtual void Awake()
+
+    public virtual void Init()
     {
         // 컴포넌트 초기화
         monsterFSM = GetComponent<MonsterFSM>();
@@ -40,15 +58,40 @@ public abstract class MonsterBase : MonoBehaviour
         animator = GetComponent<Animator>();
         meshRenderer = GetComponent<MeshRenderer>();
         rb = GetComponent<Rigidbody>();
-        hpBar ??= GetComponentInChildren<HPBar>();
+        collider = GetComponent<Collider>();
+        hpBar = GetComponentInChildren<HPBar>();
+        groundDetector = GetComponentInChildren<GroundDetector>();
         // 초기 위치 저장
         originalPosition = transform.position;
         
         // 체력 초기화
         currentHealth = maxHealth;
         hpBar.SetHP(GetHealthPercentage());
+        animator.SetBool("bIsGrounded", true);
+    }
+
+    private void OnEnable()
+    {
+        if (groundDetector != null)
+        {
+            groundDetector.OnGroundStateChanged += HandleGroundStateChanged;
+        }
     }
     
+    private void OnDisable()
+    {
+        if (groundDetector != null)
+        {
+            groundDetector.OnGroundStateChanged -= HandleGroundStateChanged;
+        }
+    }
+    
+    public SurprisingState SurprisingState
+    {
+        get { return currentSurprisingState; }
+        set { currentSurprisingState = value; }
+    }
+    public bool IsStun => isStunned;
     public float MoveSpeed
     {
         get { return moveSpeed; }
@@ -59,16 +102,40 @@ public abstract class MonsterBase : MonoBehaviour
         get { return isChasing; }
         set { isChasing = value; }
     }
+    public bool IsDieing
+    {
+        get { return isDieing; }
+        set { isDieing = value; }
+    }
     public bool IsCatching
     {
         get { return isCatching; }
         set { isCatching = value; }
-    }    public int CurrentHealth
+    }    
+    public int CurrentHealth
     {
         get { return currentHealth; }
         set { currentHealth = value; }
     }
-    
+    public int MaxHealth
+    {
+        get { return maxHealth; }
+        set { maxHealth = value; }
+    }
+    public bool IsLookLeft
+    {
+        get { return isLookLeft; }
+        set { isLookLeft = value; }
+    }
+    public float AttackSpeed { get; set; }
+    public float AttackRange { get; set; }
+
+
+    public void AniLeftRightChange()
+    {
+        
+        animator.SetFloat("bLeftTrue", isLookLeft ? 1 : 0);
+    }
     
     // 체력 관련 메서드
     public bool IsAlive()
@@ -84,7 +151,7 @@ public abstract class MonsterBase : MonoBehaviour
             hpBar.SetHP(0);
             return;
         }
-        
+        DevLog.Log(this.damage+" damage");
         currentHealth -= damage;
         hpBar.SetHP(GetHealthPercentage());
 
@@ -97,13 +164,27 @@ public abstract class MonsterBase : MonoBehaviour
             hpBar.SetHP(0);
         }
     }
+    
+    private void HandleGroundStateChanged(bool isGrounded)
+    {
+        if (isGrounded)
+        {
+            Debug.LogWarning("asd");
+            animator.SetBool("bIsGrounded", true);
+        }
+        else
+        {
+            animator.SetBool("bIsGrounded", false);
+        }
+    }
+    
     public void SetTargetPosition(Vector3 position)
     {
         targetPosition = position;
     }
     public float GetHealthPercentage()
     {
-        return currentHealth / maxHealth;
+        return currentHealth / (float)maxHealth;
     }
     
     // 피격 시 호출되는 함수
@@ -114,7 +195,7 @@ public abstract class MonsterBase : MonoBehaviour
     public abstract void Move();
     
     // 공격 패턴을 실행하는 함수
-    public abstract void Attack(int attackType);
+    public abstract void Attack(int attackType);    
     
     // 기절 상태로 만드는 함수
     public abstract void Stun(float duration);
@@ -122,7 +203,9 @@ public abstract class MonsterBase : MonoBehaviour
     // 지정된 방향으로 회전하는 함수
     public abstract void RotateTo(Vector3 targetDirection);
     public abstract void SetAniTrigger(string trigger);
+    public abstract void SetStateIdle();
+    public abstract void AniEventDieDissove();
     
     // 원래 위치로 돌아가는 함수
-    public abstract void ReturnToOriginalPosition();
+    public abstract bool ReturnToOriginalPosition();
 }
