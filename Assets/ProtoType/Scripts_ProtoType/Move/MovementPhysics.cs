@@ -41,7 +41,7 @@ public class MovementPhysics : MonoBehaviour
         if (dashSystem == null) Debug.LogWarning("DashSystem 컴포넌트가 없습니다.");
         if (attackSystem == null) Debug.LogWarning("AttackSystem 컴포넌트가 없습니다.");
         
-        movementCompareUtil.Initialize(GetComponent<Player>(), new Vector2(1f, 1f), new Vector2(0f, 0f));
+        movementCompareUtil.Initialize(GetComponent<Player>(), new Vector2(0.72f, 1f), new Vector2(0f, 0.56f));
     }
 
     private void OnDrawGizmosSelected()
