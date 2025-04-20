@@ -122,7 +122,7 @@ public class JumpSystem : MonoBehaviour
             animator.SetBool("bIsGrounded", false);
             if (!IsJumping)
             {
-                currentJumpCount++;
+                currentJumpCount++;//점프 없이 내려갈때 2중 점프 방지 코드
             }
         }
     }
@@ -131,23 +131,36 @@ public class JumpSystem : MonoBehaviour
     public bool TryJump()
     {
         var cooldownPassed = IsCoolDownPassed();
-        bool canJump = groundDetector.IsGrounded && currentJumpCount < maxJumpCount && cooldownPassed;
-
-        if (canJump)
+        bool canFirstJump = groundDetector.IsGrounded && currentJumpCount < maxJumpCount && cooldownPassed;
+        bool canDoubleJump = !groundDetector.IsGrounded && currentJumpCount < maxJumpCount && cooldownPassed;
+    
+        if (canFirstJump || canDoubleJump)
         {
-            animator.SetTrigger("tFJump");
+            // 첫 번째 점프 또는 두 번째 점프 모두 처리
             lastJumpTime = Time.time;
             currentJumpCount++;
-            
+        
             // 이벤트 발생
             OnJump?.Invoke(currentJumpCount);
-            
+        
             string jumpType = currentJumpCount == 1 ? "첫 번째" : "두 번째";
             DevLog.Log($"플레이어 {jumpType} 점프!");
+        
+            // 즉시 점프 상태로 설정 (두 번째 점프의 경우)
+            if (canDoubleJump)
+            {
+                animator.SetTrigger("tSJump");
+                PerformJump(); // 두 번째 점프는 준비 애니메이션 없이 즉시 실행
+            }
+            else
+            {
+                
+                animator.SetTrigger("tFJump");
+            }
 
             return true;
         }
-        
+    
         return false;
     }
 
