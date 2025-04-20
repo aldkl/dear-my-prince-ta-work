@@ -45,10 +45,9 @@ public class JumpSystem : MonoBehaviour
         if (rb != null)
         {
             float verticalVelocity = rb.linearVelocity.y;
-            // JumpReady 애니메이션의 진행도 확인
-
-                
-            if (IsJumping)
+        
+            // 점프 중이거나 공중에 있을 때 상태 업데이트
+            if (IsJumping || !groundDetector.IsGrounded)
             {
                 if (verticalVelocity > 0.1f)
                 {
@@ -80,9 +79,9 @@ public class JumpSystem : MonoBehaviour
     }
     private void SetJumpState(JumpState state)
     {
-        animator.SetBool("JumpUp", state == JumpState.Up);
-        animator.SetBool("JumpDown", state == JumpState.Down);
-        animator.SetBool("JumpLanding", state == JumpState.Landing);
+        animator.SetBool("bJumpUp", state == JumpState.Up);
+        animator.SetBool("bJumpDown", state == JumpState.Down);
+        animator.SetBool("bJumpLanding", state == JumpState.Landing);
     }
 
     
@@ -120,6 +119,7 @@ public class JumpSystem : MonoBehaviour
         }
         else
         {
+            animator.SetBool("bIsGrounded", false);
             if (!IsJumping)
             {
                 currentJumpCount++;
@@ -131,11 +131,10 @@ public class JumpSystem : MonoBehaviour
     public bool TryJump()
     {
         var cooldownPassed = IsCoolDownPassed();
-        bool canJump = (groundDetector.IsGrounded || currentJumpCount < maxJumpCount) && cooldownPassed;
+        bool canJump = groundDetector.IsGrounded && currentJumpCount < maxJumpCount && cooldownPassed;
 
         if (canJump)
         {
-            animator.SetBool("bIsGrounded", false);
             animator.SetTrigger("tFJump");
             lastJumpTime = Time.time;
             currentJumpCount++;
