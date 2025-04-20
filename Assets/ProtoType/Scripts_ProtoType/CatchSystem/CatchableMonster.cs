@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using System.Collections;
+using Cysharp.Threading.Tasks;
 using LogSystem;
 public enum MonsterCatchState
 {
@@ -49,8 +50,9 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         
         DamageHandler.Initialize(this, monsterBase, ThrowHandler); // MonsterHealth 대신 MonsterBase 전달
         MovementHandler.Initialize(this, rb, WallDetector);
-        ThrowHandler.Initialize(this, monsterCollider);
+        ThrowHandler.Initialize(this, monsterCollider, WallDetector);
         KnockBackHandler.Initialize(this, rb, MovementHandler, MovementTracker);
+        WallDetector.Initialize(this);
     }
 
 
@@ -63,7 +65,7 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         ThrowHandler.SetSO(Parameters);
     }
     
-    public bool CanBeCaught() => IsAlive();
+    public bool CanBeCaught() => IsAlive() && monsterBase.IsStun;
     public bool IsAlive() => monsterBase != null && monsterBase.IsAlive();
     public bool IsCaught() => isCaught;
     public Rigidbody GetRigidbody() => rb;
@@ -77,7 +79,12 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         rb.useGravity = false;
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 
-        monsterBase.IsCatching = true;
+
+        monsterBase.StartCatch();
+        if (monsterBase is IraMonster ira)
+        {
+            ira.ResetStunDuration(5f);
+        }
         Debug.Log("Monster " + monsterBase.name + " caught." + monsterBase.IsCatching);
         OnVisualFeedback?.Invoke();
     }
@@ -103,7 +110,8 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         isCaught = false;
         
         rb.useGravity = true;
-        monsterBase.IsCatching = false;
+        monsterBase.EndCatch();
+        
         Debug.Log("IsCatching 끝!!" + monsterBase.IsCatching);
         WallDetector.Reset();
     }
@@ -116,25 +124,6 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         }
     }
 
-    private IEnumerator SetTimeScale()
-    {
-        Time.timeScale = 0.1f;
-    
-        while (Time.timeScale < 1f)
-        {
-            Time.timeScale += Time.deltaTime * 2f;
-        
-            if (Time.timeScale >= 1f)
-            {
-                Time.timeScale = 1f;
-                Time.fixedDeltaTime = 0.02f;
-                yield break;
-            }
-        
-            yield return null;
-        }
-    }
-
     public void OnManualTriggerEnter(Collider other, TriggerInteractionType type)
     {
         if (type == TriggerInteractionType.Sender)
@@ -143,9 +132,6 @@ public class CatchableMonster : MonoBehaviour, IManualTriggerReceiver
         if (!other.TryGetComponent(out CatchableMonster targetMonster))
             return;
 
-        Time.timeScale = 0.05f;
-        Time.fixedDeltaTime = 0.02f * Time.timeScale;
-        StartCoroutine(SetTimeScale());
         // 중앙값 속도 계산
         float medianSpeed = MovementTracker.GetSpeed();
         

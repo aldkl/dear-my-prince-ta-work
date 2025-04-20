@@ -28,18 +28,20 @@ public abstract class MonsterBase : MonoBehaviour
     [SerializeField] protected int damage = 10;
     [SerializeField] protected float stunTime = 3f;
     [SerializeField] protected bool isCatching = false;
-    [SerializeField] protected bool isLookLeft = false;
-    [SerializeField] protected HPBar hpBar;
-    [SerializeField] protected GroundDetector groundDetector;
+	[SerializeField] protected bool isLookLeft = false;
+	[SerializeField] protected HPBar hpBar;
+	[SerializeField] protected StunBar stunBar;
+	[SerializeField] protected GroundDetector groundDetector;
     private int maxHealth;
+    private int maxStunPoint;
     
     
     protected SurprisingState currentSurprisingState;
     protected Vector3 originalPosition;
     protected Vector3 targetPosition;
     protected bool isStunned = false;
-    protected bool isOnceStunned = false;
     private int currentHealth;
+    private int currentStunPoint;
     //protected bool isCatching = false;
     protected bool isChasing = false;
     protected bool isDieing = false;
@@ -60,14 +62,17 @@ public abstract class MonsterBase : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         collider = GetComponent<Collider>();
         hpBar = GetComponentInChildren<HPBar>();
+        stunBar = GetComponentInChildren<StunBar>();
         groundDetector = GetComponentInChildren<GroundDetector>();
         // 초기 위치 저장
         originalPosition = transform.position;
         
         // 체력 초기화
         currentHealth = maxHealth;
+        currentStunPoint = maxStunPoint;
         hpBar.SetHP(GetHealthPercentage());
-        animator.SetBool("bIsGrounded", true);
+		stunBar.SetStunPoint(GetStunPointPercentage());
+		animator.SetBool("bIsGrounded", true);
     }
 
     private void OnEnable()
@@ -122,12 +127,23 @@ public abstract class MonsterBase : MonoBehaviour
         get { return maxHealth; }
         set { maxHealth = value; }
     }
-    public bool IsLookLeft
-    {
-        get { return isLookLeft; }
-        set { isLookLeft = value; }
-    }
-    public float AttackSpeed { get; set; }
+	public int CurrentStunPoint
+	{
+		get { return currentStunPoint; }
+		set { currentStunPoint = value; }
+	}
+	public int MaxStun
+	{
+		get { return maxStunPoint; }
+		set { maxStunPoint = value; }
+	}
+	public bool IsLookLeft
+	{
+		get { return isLookLeft; }
+		set { isLookLeft = value; }
+	}
+
+	public float AttackSpeed { get; set; }
     public float AttackRange { get; set; }
 
 
@@ -144,7 +160,7 @@ public abstract class MonsterBase : MonoBehaviour
     }
     
     
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damage, int stunDamage)
     {
         if (!IsAlive())
         {
@@ -154,6 +170,19 @@ public abstract class MonsterBase : MonoBehaviour
         DevLog.Log(this.damage+" damage");
         currentHealth -= damage;
         hpBar.SetHP(GetHealthPercentage());
+        if (!isStunned)
+        {
+            currentStunPoint -= stunDamage;
+            stunBar.SetStunPoint(GetStunPointPercentage());
+        }
+        
+        //  스턴 포인트가 0 이하면 스턴
+        if (currentStunPoint <= 0)
+        {
+            currentStunPoint = 0;
+            Stun(3);
+            stunBar.SetStunPoint(0);
+        }    
 
         // 체력이 0 이하면 사망
         if (currentHealth <= 0)
@@ -162,23 +191,22 @@ public abstract class MonsterBase : MonoBehaviour
             OnDeath?.Invoke();
             Die();
             hpBar.SetHP(0);
-        }
+        }    
     }
-    
-    private void HandleGroundStateChanged(bool isGrounded)
-    {
-        if (isGrounded)
-        {
-            Debug.LogWarning("asd");
-            animator.SetBool("bIsGrounded", true);
-        }
-        else
-        {
-            animator.SetBool("bIsGrounded", false);
-        }
-    }
-    
-    public void SetTargetPosition(Vector3 position)
+
+	private void HandleGroundStateChanged(bool isGrounded)
+	{
+		if (isGrounded)
+		{
+			Debug.LogWarning("asd");
+			animator.SetBool("bIsGrounded", true);
+		}
+		else
+		{
+			animator.SetBool("bIsGrounded", false);
+		}
+	}
+	public void SetTargetPosition(Vector3 position)
     {
         targetPosition = position;
     }
@@ -186,16 +214,30 @@ public abstract class MonsterBase : MonoBehaviour
     {
         return currentHealth / (float)maxHealth;
     }
+    public float GetStunPointPercentage()
+    {
+        return currentStunPoint / (float)maxHealth;
+    }
+
+    public void StartCatch()
+    {
+        animator.SetBool("bIsCatch", true);
+        isCatching = true;
+    }    public void EndCatch()
+    {
+        animator.SetBool("bIsCatch", false);
+        isCatching = false;
+    }
     
     // 피격 시 호출되는 함수
-    public abstract void Hit(int damage);
+    public abstract void Hit(int damage, int stunDamage);
     
     // 사망 시 호출되는 함수
     public abstract void Die();
     public abstract void Move();
     
     // 공격 패턴을 실행하는 함수
-    public abstract void Attack(int attackType);    
+    public abstract void Attack(int attackType);
     
     // 기절 상태로 만드는 함수
     public abstract void Stun(float duration);

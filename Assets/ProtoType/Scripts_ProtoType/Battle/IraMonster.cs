@@ -24,19 +24,9 @@ public class IraMonster : MonsterBase
         allRenderers = GetComponentsInChildren<Renderer>();
     }
 
-    private void Update()
-    {
-    }
-
     private void FixedUpdate()
     {
         Move();
-
-        float currentPercent = (CurrentHealth / (float)MaxHealth) * 100f;
-        if (currentPercent <= 50 && isStunned == false && !isOnceStunned)
-        {
-            Stun(stunTime); //스턴 Once를 넣어서 한번만 가능하게 해뒀음 변경해야함
-        }
     }
 
 
@@ -74,15 +64,14 @@ public class IraMonster : MonsterBase
     }
 
     // 피격 구현
-    public override void Hit(int damage)
+    public override void Hit(int damage, int stunDamage)
     {
-        // 히트 애니메이션 재생
-        animator.SetTrigger("tHit");
-        TakeDamage(damage);
-        // 히트 이펙트 재생
-        //if (hitEffect != null)
-        //    hitEffect.Play();
-        SetMaterialPropertyForAll("_FresnalValue", 1f);
+		animator.SetTrigger("tHit");
+		TakeDamage(damage, stunDamage);
+		// 히트 이펙트 재생
+		//if (hitEffect != null)
+		//    hitEffect.Play();
+		SetMaterialPropertyForAll("_FresnalValue", 1f);
 
         StartCoroutine(ResetHitEffect(0.2f));
     }
@@ -93,8 +82,6 @@ public class IraMonster : MonsterBase
 
         SetMaterialPropertyForAll("_FresnalValue", 0);
     }
-
-
     // 사망 구현
     public override void Die()
     {
@@ -108,7 +95,8 @@ public class IraMonster : MonsterBase
         animator.ResetTrigger("tHit");
 
         hpBar.gameObject.SetActive(false);
-        
+        stunBar.gameObject.SetActive(false);
+        ParticleManager.Instance.StopParticle(StunEffect, true);
         if (LastAttackType != LastAttackType.PlayerNormalAttack && LastAttackType != LastAttackType.None)
         {
             GetComponent<Smash>().KnockOut(BattleController.Instance.player.transform.position);
@@ -146,6 +134,7 @@ public class IraMonster : MonsterBase
         isAttacking = true;
         animator.SetBool("bIsAttack", true);
         animator.SetBool("bIsRun", false);
+        animator.SetInteger("iAttackType", attackType);
 
         var cancellationToken = this.GetCancellationTokenOnDestroy();
 
@@ -186,6 +175,12 @@ public class IraMonster : MonsterBase
 
     public override void Stun(float duration)
     {
+        if (isStunned)
+            return;
+        
+        animator.SetBool("bIsGroggy", true);
+        animator.SetTrigger("tGroggy");
+        Debug.Log("AADS");
         stunCancellationTokenSource = new CancellationTokenSource();
         StunAsync(duration, stunCancellationTokenSource.Token).Forget();
     }
@@ -210,16 +205,19 @@ public class IraMonster : MonsterBase
     private async UniTask StunAsync(float duration, CancellationToken cancellationToken)
     {
         isStunned = true;
-        isOnceStunned = true;
-
+        float height = 0f;
+        if (collider is CapsuleCollider col)
+            height = col.height;
+        else
+            height = transform.position.y + 0.3f;
+        
         // 스턴 이펙트 재생
         StunEffect = await ParticleManager.Instance.PlayParticleAsync(
             "stun",
-            new Vector3(0.0f, 0.5f, 0.0f),
+            new Vector3(0.0f, height, 0.0f),
             Quaternion.identity,
             transform
         );
-
         await StunTimerAsync(duration, cancellationToken);
     }
 
@@ -238,7 +236,10 @@ public class IraMonster : MonsterBase
         // 스턴 종료 처리 (취소되지 않은 경우에만)
         if (!cancellationToken.IsCancellationRequested)
         {
+            animator.SetBool("bIsGroggy", false);
             isStunned = false;
+            CurrentStunPoint = MaxStun;
+            stunBar.SetStunPoint(CurrentStunPoint);
             ParticleManager.Instance.StopParticle(StunEffect);
         }
     }
@@ -270,7 +271,7 @@ public class IraMonster : MonsterBase
     // 원래 위치로 돌아가는 기능 구현
     public override bool ReturnToOriginalPosition()
     {
-        if (isStunned && !groundDetector.IsGrounded)
+        if (isStunned || !groundDetector.IsGrounded)
             return false;
 
         var res = ReturnRoutine();
@@ -286,6 +287,10 @@ public class IraMonster : MonsterBase
 
     public override void SetStateIdle()
     {
+        animator.SetBool("bIsIdle", true);
+        animator.SetBool("bIsRun", false);
+        animator.SetBool("bIsAttack", false);
+        animator.SetInteger("bLeftTrue", 0);
     }
 
     private void SetMaterialPropertyForAll(string propertyName, float value)
