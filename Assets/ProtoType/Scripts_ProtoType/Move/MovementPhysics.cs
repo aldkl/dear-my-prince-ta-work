@@ -250,6 +250,11 @@ public class MovementPhysics : MonoBehaviour
         {
             dashSystem.AirDashOn();
         }
+
+        if (IsSpline && isGrounded)
+        {
+            IsSpline = false;
+        }
         // 지면 상태 변경 시 추가 처리 (필요시)
     }
 }

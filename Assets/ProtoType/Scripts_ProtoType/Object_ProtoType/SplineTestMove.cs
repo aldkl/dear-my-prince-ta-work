@@ -33,7 +33,7 @@ public class SplineTestMove : MonoBehaviour
         }
         
         // 플레이어 찾기
-        playerObject = GameObject.FindGameObjectWithTag("Player");
+        playerObject = BattleController.Instance.player.gameObject;
         
         if (playerObject != null && splineContainer != null)
         {
@@ -116,9 +116,11 @@ public class SplineTestMove : MonoBehaviour
         playerObject.transform.position = finalPosition;
         
         playerObject.GetComponentInChildren<Animator>().SetBool("bIsRun", false);
-        playerObject.GetComponent<MovementPhysics>().IsSpline = false;
+        //playerObject.GetComponent<MovementPhysics>().IsSpline = false;
         // 이동이 끝났으므로 콜라이더 다시 활성화
         EnableAllColliders();
+        
+        
         
         isMoving = false;
     }

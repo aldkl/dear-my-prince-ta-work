@@ -15,6 +15,7 @@ public class JumpSystem : MonoBehaviour
     private GroundDetector groundDetector;
     private Animator animator;
     private CapsuleCollider capsuleCollider;
+    private MovementPhysics movementPhysics;
     
     // 상태
     internal int currentJumpCount = 0;
@@ -32,6 +33,7 @@ public class JumpSystem : MonoBehaviour
         animator = GetComponentInChildren<Animator>(); // 자식에서 첫 번째 Animator 컴포넌트 가져오기
         groundDetector = GetComponent<GroundDetector>();
         capsuleCollider = GetComponent<CapsuleCollider>();
+        movementPhysics = GetComponent<MovementPhysics>();
     }
     
     
@@ -49,13 +51,16 @@ public class JumpSystem : MonoBehaviour
             // 점프 중이거나 공중에 있을 때 상태 업데이트
             if (IsJumping || !groundDetector.IsGrounded)
             {
-                if (verticalVelocity > 0.1f)
+                if (!movementPhysics.IsSpline)
                 {
-                    SetJumpState(JumpState.Up);
-                }
-                else if (verticalVelocity < -0.1f)
-                {
-                    SetJumpState(JumpState.Down);
+                    if (verticalVelocity > 0.1f)
+                    {
+                        SetJumpState(JumpState.Up);
+                    }
+                    else if (verticalVelocity < -0.1f)
+                    {
+                        SetJumpState(JumpState.Down);
+                    }
                 }
             }
             else
