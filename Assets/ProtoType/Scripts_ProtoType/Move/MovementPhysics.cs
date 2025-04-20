@@ -17,9 +17,8 @@ public class MovementPhysics : MonoBehaviour
     private JumpSystem jumpSystem;
     private DashSystem dashSystem;  // 대시 시스템 참조 추가
     private AttackSystem attackSystem;  // 어택 시스템 참조 추가
+    private WallDetector wallDetector; // 벽 감지기 참조 추가
     
-    //이현준이 남김
-    [SerializeField] MovementCompareUtil movementCompareUtil;
     
     private void Awake()
     {
@@ -31,6 +30,7 @@ public class MovementPhysics : MonoBehaviour
         airMovementController = GetComponent<AirMovementController>();
         dashSystem = GetComponent<DashSystem>();  // 대시 시스템 컴포넌트 가져오기
         attackSystem = GetComponent<AttackSystem>();  // 어택 시스템 컴포넌트 가져오기
+        wallDetector = GetComponent<WallDetector>();
         
         // 컴포넌트가 없다면 경고 로그 출력
         if (inputHandler == null) Debug.LogWarning("MovementInputHandler 컴포넌트가 없습니다.");
@@ -40,13 +40,8 @@ public class MovementPhysics : MonoBehaviour
         if (airMovementController == null) Debug.LogWarning("AirMovementController 컴포넌트가 없습니다.");
         if (dashSystem == null) Debug.LogWarning("DashSystem 컴포넌트가 없습니다.");
         if (attackSystem == null) Debug.LogWarning("AttackSystem 컴포넌트가 없습니다.");
+        if (wallDetector == null) Debug.LogWarning("WallDetector 컴포넌트가 없습니다.");
         
-        movementCompareUtil.Initialize(GetComponent<Player>(), new Vector2(0.72f, 1f), new Vector2(0f, 0.56f));
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        movementCompareUtil.DrawGizmosEmpressed();
     }
 
     private void OnEnable()
@@ -62,6 +57,10 @@ public class MovementPhysics : MonoBehaviour
         {
             groundDetector.OnGroundStateChanged += HandleGroundStateChanged;
         }
+        if (wallDetector != null)
+        {
+            wallDetector.OnWallStateChanged += HandleWallStateChanged;
+        }
     }
     
     private async void OnDisable()
@@ -76,6 +75,10 @@ public class MovementPhysics : MonoBehaviour
         if (groundDetector != null)
         {
             groundDetector.OnGroundStateChanged -= HandleGroundStateChanged;
+        }
+        if (wallDetector != null)
+        {
+            wallDetector.OnWallStateChanged -= HandleWallStateChanged;
         }
     }
     
@@ -132,7 +135,21 @@ public class MovementPhysics : MonoBehaviour
     {
         // 입력 방향 가져오기
         Vector3 inputDirection = inputHandler.MovementDirection;
+    
+        // 벽에 부딪혔을 때 해당 방향으로의 이동 제한
+        if (wallDetector != null && wallDetector.IsAgainstWall)
+        {
+            // 벽의 법선 방향과 이동 방향의 내적 계산
+            float dotProduct = Vector3.Dot(inputDirection, -wallDetector.WallNormal);
         
+            if (dotProduct > 0)
+            {
+                // 벽을 향해 이동하려고 하는 경우, 벽과 평행한 방향으로만 이동 허용
+                Vector3 wallParallel = inputDirection - Vector3.Project(inputDirection, -wallDetector.WallNormal);
+                inputDirection = wallParallel.normalized * inputDirection.magnitude;
+            }
+        }
+    
         if (groundDetector.IsGrounded)
         {
             // 지상에서는 즉시 원하는 속도로 이동
@@ -143,8 +160,7 @@ public class MovementPhysics : MonoBehaviour
         else
         {
             // 공중에서는 특수 이동 컨트롤러 사용
-            if(movementCompareUtil.isCanMove() == true)
-                airMovementController.ProcessAirMovement(inputDirection, moveSpeed);
+            airMovementController.ProcessAirMovement(inputDirection, moveSpeed);
         }
     }
     
@@ -256,5 +272,14 @@ public class MovementPhysics : MonoBehaviour
             IsSpline = false;
         }
         // 지면 상태 변경 시 추가 처리 (필요시)
+    }
+    private void HandleWallStateChanged(bool isAgainstWall, Vector3 wallNormal)
+    {
+        // 필요시 벽에 부딪혔을 때 추가 처리
+        if (isAgainstWall)
+        {
+            // 벽과 충돌 시 반대 방향으로 살짝 밀어내기
+            rb.AddForce(wallNormal * 0.5f, ForceMode.Impulse);
+        }
     }
 }

@@ -72,6 +72,14 @@ public class JumpSystem : MonoBehaviour
                     IsJumping = true;
                 }
             }
+
+            if (!groundDetector.IsGrounded && animator.GetBool("bJumpLanding"))//점프 한 상태라고 잘못 되어있음.
+            {
+                Debug.Log("JumpLanding");
+                animator.SetBool("bJumpLanding", false);
+                animator.SetBool("bIsGrounded", true);
+                IsJumping = false;
+            }
         }
     }
     
