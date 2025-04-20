@@ -29,6 +29,7 @@ public class DashSystem : MonoBehaviour
     private GroundDetector groundDetector;
     private Animator animator;
     private AttackSystem attackSystem;
+    private JumpSystem jumpSystem;
 
     // 이벤트
     public event Action OnDashStart;
@@ -49,12 +50,14 @@ public class DashSystem : MonoBehaviour
         inputHandler = GetComponent<MovementInputHandler>();
         groundDetector = GetComponent<GroundDetector>();
         attackSystem = GetComponent<AttackSystem>();
+        jumpSystem = GetComponent<JumpSystem>();
         
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
         if (animator == null) Debug.LogWarning("animator 컴포넌트가 없습니다.");
         if (inputHandler == null) Debug.LogWarning("MovementInputHandler 컴포넌트가 없습니다.");
         if (groundDetector == null) Debug.LogWarning("GroundDetector 컴포넌트가 없습니다.");
         if (attackSystem == null) Debug.LogWarning("attackSystem 컴포넌트가 없습니다.");
+        if (jumpSystem == null) Debug.LogWarning("jumpSystem 컴포넌트가 없습니다.");
     }
     
     private void Update()
@@ -139,6 +142,11 @@ public class DashSystem : MonoBehaviour
         
         // 대시 상태 설정 (애니메이션 등에 사용)
         animator.SetBool("bIsDash", true);
+        
+        
+        animator.SetBool("bJumpUp", false);
+        animator.SetBool("bJumpDown", false);
+        animator.SetBool("bJumpLanding", false);
         // 이벤트 발생
         OnDashStart?.Invoke();
         if (attackSystem.IsAttacking)

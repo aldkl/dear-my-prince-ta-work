@@ -16,6 +16,7 @@ public class JumpSystem : MonoBehaviour
     private Animator animator;
     private CapsuleCollider capsuleCollider;
     private MovementPhysics movementPhysics;
+    private DashSystem dashSystem;
     
     // 상태
     internal int currentJumpCount = 0;
@@ -34,6 +35,7 @@ public class JumpSystem : MonoBehaviour
         groundDetector = GetComponent<GroundDetector>();
         capsuleCollider = GetComponent<CapsuleCollider>();
         movementPhysics = GetComponent<MovementPhysics>();
+        dashSystem = GetComponent<DashSystem>();
     }
     
     
