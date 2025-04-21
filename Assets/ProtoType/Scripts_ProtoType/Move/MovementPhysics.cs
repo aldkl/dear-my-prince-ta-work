@@ -7,7 +7,8 @@ public class MovementPhysics : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
 
     public bool IsSpline = false;
-    private bool IsRight = true;
+
+    public bool IsRight = true;
     // 참조
     private Rigidbody rb;
     private Animator animator;
@@ -114,11 +115,11 @@ public class MovementPhysics : MonoBehaviour
 
 
 
-        if (inputHandler.JumpRequested && groundDetector.IsPlatform && inputHandler.FloatInputY < 0)
+        if (inputHandler.JumpRequested && groundDetector.IsPlatform && inputHandler.FloatInputY < 0 && !IsSpline)
         {//아래 점프
             jumpSystem.TryUnderJump();
         }
-        else if (inputHandler.JumpRequested)
+        else if (inputHandler.JumpRequested && !IsSpline)
         {
             jumpSystem.TryJump();
         }

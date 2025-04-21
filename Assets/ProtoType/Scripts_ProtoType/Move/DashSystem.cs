@@ -30,6 +30,8 @@ public class DashSystem : MonoBehaviour
     private Animator animator;
     private AttackSystem attackSystem;
     private JumpSystem jumpSystem;
+    private MovementPhysics movementPhysics;
+    
 
     // 이벤트
     public event Action OnDashStart;
@@ -51,6 +53,7 @@ public class DashSystem : MonoBehaviour
         groundDetector = GetComponent<GroundDetector>();
         attackSystem = GetComponent<AttackSystem>();
         jumpSystem = GetComponent<JumpSystem>();
+        movementPhysics = GetComponent<MovementPhysics>();
         
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
         if (animator == null) Debug.LogWarning("animator 컴포넌트가 없습니다.");
@@ -58,12 +61,13 @@ public class DashSystem : MonoBehaviour
         if (groundDetector == null) Debug.LogWarning("GroundDetector 컴포넌트가 없습니다.");
         if (attackSystem == null) Debug.LogWarning("attackSystem 컴포넌트가 없습니다.");
         if (jumpSystem == null) Debug.LogWarning("jumpSystem 컴포넌트가 없습니다.");
+        if (movementPhysics == null) Debug.LogWarning("movementPhysics 컴포넌트가 없습니다.");
     }
     
     private void Update()
     {
         // 대시 입력 처리
-        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && !isAirDash)
+        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && !isAirDash && !movementPhysics.IsSpline)
         {
             StartDash();
         }
