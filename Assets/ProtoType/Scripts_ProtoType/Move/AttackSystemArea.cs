@@ -190,20 +190,32 @@ public class AttackSystemArea : MonoBehaviour
     {
         // 콤보는 카운트는 1부터 시작함(인덱스면 -1 해야함)
         int comboCount = attackSystem.currentComboCount;
-        var safeCount = Mathf.Clamp(comboCount -1, 0, normalAttackAndObjPairs.Length - 1);
+        var safeCount = Mathf.Clamp(comboCount - 1, 0, normalAttackAndObjPairs.Length - 1);
         // 현재 콤보 단계에 따라 적절한 공격 영역 활성화
-        
-        var particle = particleTransformData.particles[safeCount];
-        if(safeCount != 3)
-            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.2f, particle.rotation, transform, changeRotation: true).Forget();
+
+        Quaternion rotationOffset = Quaternion.Euler(0, -90, 0);
+        Vector3 position = new Vector3(0, 0.384f, -0.561f);
+        int addL = 0;
+        if (animator.GetFloat("bLeftTrue") == 1)
+        {
+            addL = 4;
+            rotationOffset = Quaternion.Euler(0, 90, 0);
+        }
+
+        var particle = particleTransformData.particles[safeCount + addL];
+        if (safeCount != 3)
+            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.2f,
+                particle.rotation, transform, changeRotation: true).Forget();
         else
         {
-            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.6f, particle.rotation, transform, changeRotation: true).Forget();
-            ParticleManager.Instance.PlayParticleWithDelayAsync("slash_point_eff", particle.position, 0.1f, Quaternion.identity, transform, changeRotation: true).Forget();
+            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.6f,
+                particle.rotation, transform, changeRotation: true).Forget();
+            ParticleManager.Instance.PlayParticleWithDelayAsync("slash_point_eff", position, 0.1f,
+                rotationOffset, transform, changeRotation: true).Forget();
         }
     }
-    
-    
+
+
     public void AniEventAttackAreaStart4()
     {
         SetActiveAttackArea(normalAttackAndObjPairs[3].obj);
