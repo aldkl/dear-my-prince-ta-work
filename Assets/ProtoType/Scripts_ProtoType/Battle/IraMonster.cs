@@ -92,14 +92,16 @@ public class IraMonster : MonsterBase
         isDieing = true;
 
         animator.SetTrigger("tDie");
+        animator.SetBool("bIsDie", true);
         animator.ResetTrigger("tHit");
+        animator.ResetTrigger("tGroggy");
 
         hpBar.gameObject.SetActive(false);
         stunBar.gameObject.SetActive(false);
         ParticleManager.Instance.StopParticle(StunEffect, true);
         if (LastAttackType != LastAttackType.PlayerNormalAttack && LastAttackType != LastAttackType.None)
         {
-            GetComponent<Smash>().KnockOut(BattleController.Instance.player.transform.position);
+            GetComponent<Smash>().KnockOut(BattleController.Instance.Player.transform.position);
             GetComponent<BehaviorGraphAgent>().enabled = false;
             return;
         }
@@ -271,7 +273,7 @@ public class IraMonster : MonsterBase
     // 원래 위치로 돌아가는 기능 구현
     public override bool ReturnToOriginalPosition()
     {
-        if (isStunned || !groundDetector.IsGrounded)
+        if (isStunned || !groundDetector.IsGrounded || isDieing)
             return false;
 
         var res = ReturnRoutine();
