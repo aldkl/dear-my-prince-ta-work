@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class SplineZoneCollider : MonoBehaviour
@@ -25,7 +26,7 @@ public class SplineZoneCollider : MonoBehaviour
     private void Awake()
     {
         // 플레이어 찾기 (게임 시작 시 한 번만 수행)
-        playerObject = GameObject.FindGameObjectWithTag("Player");
+        playerObject = BattleController.Instance.Player.gameObject;
         
         if (playerObject != null)
         {
@@ -75,7 +76,11 @@ public class SplineZoneCollider : MonoBehaviour
         // 플레이어가 존 안에 있는 경우에만 입력 확인
         if (playerInZone && playerMovementInput != null && splineController != null)
         {
-
+            if(!ZMovableItemEffect.gotItem)
+                return;
+            
+            
+            
             // 이동 입력 받기
             Vector2 moveInput = InputManager.Instance.GetMovementInput();
             
@@ -83,27 +88,31 @@ public class SplineZoneCollider : MonoBehaviour
             bool validInput = (zoneType == ZoneType.Front && moveInput.y > 0) || 
                              (zoneType == ZoneType.Back && moveInput.y < 0);
             
+            
             // 유효한 입력이 있고 아직 처리되지 않았을 때만 실행
             if (validInput && !inputProcessed)
             {
-                // 콜라이더 비활성화
-                DisableCollider();
+                if (playerObject.GetComponent<GroundDetector>().IsGrounded)
+                {                // 콜라이더 비활성화
+                    DisableCollider();
                 
-                playerInZone = false;
-                // 스플라인 이동 시작
-                if (zoneType == ZoneType.Front)
-                {
-                    splineController.StartSplineMovement(true); // 정방향 이동
+                    playerInZone = false;
+                    // 스플라인 이동 시작
+                    if (zoneType == ZoneType.Front)
+                    {
+                        splineController.StartSplineMovement(true); // 정방향 이동
+                    }
+                    else
+                    {
+                        splineController.StartSplineMovement(false); // 역방향 이동
+                    }
+                
+                    // 입력이 처리되었음을 표시
+                    inputProcessed = true;
+                
+                    //Debug.Log($"{(zoneType == ZoneType.Front ? "전방" : "후방")} 존에서 스플라인 이동 활성화");
                 }
-                else
-                {
-                    splineController.StartSplineMovement(false); // 역방향 이동
-                }
-                
-                // 입력이 처리되었음을 표시
-                inputProcessed = true;
-                
-                //Debug.Log($"{(zoneType == ZoneType.Front ? "전방" : "후방")} 존에서 스플라인 이동 활성화");
+
             }
             // 입력이 없으면 입력 처리 플래그 초기화
             else if (!validInput)

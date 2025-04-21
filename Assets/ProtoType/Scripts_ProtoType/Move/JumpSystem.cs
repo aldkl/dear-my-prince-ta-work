@@ -69,7 +69,7 @@ public class JumpSystem : MonoBehaviour
             {
                 AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
                 if (stateInfo.IsName("JumpReady") && stateInfo.normalizedTime >= 0.9f)
-                {
+                {   //TODO: Jump를 뛰기 전에도. 즉 JumpReady상태여도 점프를 했다고 판단하게 해야할듯
                     PerformJump();
                     IsJumping = true;
                 }
