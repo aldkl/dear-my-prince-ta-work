@@ -289,7 +289,6 @@ public class IraMonster : MonsterBase
 
     public override void SetStateIdle()
     {
-        animator.SetBool("bIsIdle", true);
         animator.SetBool("bIsRun", false);
         animator.SetBool("bIsAttack", false);
         animator.SetInteger("bLeftTrue", 0);

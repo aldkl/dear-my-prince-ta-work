@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 public class AttackSystem : MonoBehaviour
 {
     List<int> normalAttackDmg = new List<int>(); // 공격 데미지
+    List<int> normalAttackStunDmg = new List<int>(); // 공격 스턴 데미지
 
     [SerializeField] private int maxComboCount = 3; // 최대 콤보 횟수
 
@@ -27,7 +28,7 @@ public class AttackSystem : MonoBehaviour
     private bool canAttack = true;
     private Vector3 attackDirection;
     private float lastAttackTime;
-    private int currentComboCount = 0;
+    public int currentComboCount = 0;
     private bool isComboRequested = false;
     private bool isCanCombo = false;
 
@@ -50,6 +51,7 @@ public class AttackSystem : MonoBehaviour
     private JumpSystem jumpSystem;
     private DashSystem dashSystem;
     private AttackSystemArea attackManager;
+    private MovementPhysics movementPhysics;
 
     // 이벤트
     public event Action OnAttackStart;
@@ -74,6 +76,7 @@ public class AttackSystem : MonoBehaviour
         groundDetector = GetComponent<GroundDetector>();
         jumpSystem = GetComponent<JumpSystem>();
         dashSystem = GetComponent<DashSystem>();
+        movementPhysics = GetComponent<MovementPhysics>();
 
         // 애니메이터가 있는 자식 오브젝트에서 PlayerAttackManager 찾기
         if (animator != null)
@@ -100,6 +103,10 @@ public class AttackSystem : MonoBehaviour
         normalAttackDmg.Add(data.Char_Atk2);
         normalAttackDmg.Add(data.Char_Atk3);
         normalAttackDmg.Add(data.Char_Atk4);
+        normalAttackStunDmg.Add(30);
+        normalAttackStunDmg.Add(35);
+        normalAttackStunDmg.Add(20);
+        normalAttackStunDmg.Add(45);
     }
     private void ValidateComponents()
     {
@@ -110,6 +117,7 @@ public class AttackSystem : MonoBehaviour
         if (jumpSystem == null) Debug.LogWarning("JumpSystem 컴포넌트가 없습니다.");
         if (dashSystem == null) Debug.LogWarning("DashSystem 컴포넌트가 없습니다.");
         if (attackManager == null) Debug.LogWarning("PlayerAttackManager를 찾을 수 없습니다.");
+        if (movementPhysics == null) Debug.LogWarning("movementPhysics 찾을 수 없습니다.");
     }
 
     private void Update()
@@ -187,11 +195,27 @@ public class AttackSystem : MonoBehaviour
             return;
         }
         int damage = 0;
+        int stunDamage = 0;
 
+        damage = CalcDmg(damage);
+        stunDamage = CalcStunDmg(damage);
+        // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
+        //targetMonster.TakeDamage(damage);
+        targetMonster.LastAttackType = LastAttackType.PlayerNormalAttack;
+        targetMonster.Hit(damage, stunDamage);
+        ParticleManager.Instance.ShakeWhenParticle(0.1f);
+        ParticleManager.Instance.PlayParticleAsync("attack",
+                Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
+                    0.8f))
+            .Forget();
+    }
+
+    private int CalcDmg(int damage)
+    {
         // 공격 유형에 따른 데미지 계산
-        if(currentComboCount < normalAttackDmg.Count)
-            damage = normalAttackDmg[currentComboCount];
-
+        if(currentComboCount <= normalAttackDmg.Count)
+            damage = normalAttackDmg[currentComboCount - 1];
+        //Debug.LogWarning("카운트 !!! " + (currentComboCount - 1) + "데미지 !  " + damage + "시트 대미지   " + normalAttackDmg[currentComboCount - 1] + "카운트  " + normalAttackDmg.Count);
         if (isJumpAttacking)
         {
             damage = jumpAttackDamage;
@@ -201,15 +225,26 @@ public class AttackSystem : MonoBehaviour
             damage = dashAttackDamage;
         }
 
-        // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
-        //targetMonster.TakeDamage(damage);
-        targetMonster.LastAttackType = LastAttackType.PlayerNormalAttack;
-        targetMonster.Hit(damage);
-        ParticleManager.Instance.ShakeWhenParticle(0.1f);
-        ParticleManager.Instance.PlayParticleAsync("attack",
-                Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
-                    0.8f))
-            .Forget();
+        return damage;
+    }
+    
+    private int CalcStunDmg(int damage)
+    {
+        // 공격 유형에 따른 데미지 계산
+        if(currentComboCount < normalAttackDmg.Count)
+            damage = normalAttackStunDmg[currentComboCount - 1];
+
+        // TODO:여기 다 수정하기
+        if (isJumpAttacking)
+        {
+            damage = jumpAttackDamage;
+        }
+        else if (isDashAttacking)
+        {
+            damage = dashAttackDamage;
+        }
+
+        return damage;
     }
 
     // 일반 어택 시작
@@ -219,17 +254,21 @@ public class AttackSystem : MonoBehaviour
         if (MouseLeftisTrue())
         {
             transform.LookAt(transform.position + Vector3.left);
+            movementPhysics.IsRight = false;
+            animator.SetFloat("bLeftTrue", 1);
         }
         else
         {
             transform.LookAt(transform.position + Vector3.right);
+            movementPhysics.IsRight = true;
+            animator.SetFloat("bLeftTrue", 0);
         }
 
 
         // 콤보 카운트 및 애니메이션 파라미터 설정
-        currentComboCount = (currentComboCount % maxComboCount) + 1;
+        currentComboCount = (currentComboCount % maxComboCount + 1);
         animator.SetInteger("ComboCount", currentComboCount);
-
+        
         // 콤보 카운트에 따른 공격 로그
 
         // 어택 상태 활성화

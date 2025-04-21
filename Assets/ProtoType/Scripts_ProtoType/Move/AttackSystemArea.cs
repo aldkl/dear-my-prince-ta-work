@@ -1,25 +1,36 @@
 using UnityEngine;
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using LogSystem;
 
 public class AttackSystemArea : MonoBehaviour
 {
     [Header("Attack Areas")]
-    [SerializeField] private GameObject normalAttackArea1;
-    [SerializeField] private GameObject normalAttackArea2;
-    [SerializeField] private GameObject normalAttackArea3;
-    [SerializeField] private GameObject normalAttackArea4;
-    [SerializeField] private GameObject jumpAttackArea;
-    [SerializeField] private GameObject dashAttackArea;
-
-    // 현재 활성화된 공격 영역
+    [Header("Normal Attack Areas")]
+    [SerializeField]private AttackAreaAndObjPair[] normalAttackAndObjPairs;
+    [Header("Jump Attack Areas")]
+    [SerializeField]private AttackAreaAndObjPair[] jumpAttackAndObjPairs;
+    [Header("Dash Attack Areas")]
+    [SerializeField]private AttackAreaAndObjPair[] dashAttackAndObjPairs;
     private GameObject currentAttackArea = null;
 
+    [Header("ParticleTransformData")] 
+    [SerializeField]
+    private ParticleTransformData particleTransformData;
+    
+    [Serializable]
+    private struct AttackAreaAndObjPair
+    {
+        public PlayerAttackArea area;
+        public GameObject obj;
+    }
+    
     // 참조
     private Animator animator;
     private AttackSystem attackSystem;
-    private PlayerAttackArea[] attackAreas = new PlayerAttackArea[5];
-
+        
     // 이벤트
     public event Action<Collider> OnMonsterHit;
 
@@ -29,52 +40,42 @@ public class AttackSystemArea : MonoBehaviour
         
         // 부모 오브젝트에서 AttackSystem 찾기
         attackSystem = GetComponentInParent<AttackSystem>();
-        
+        attackSystem.OnAttackStart += OnAttackStart;
         if (attackSystem == null)
         {
             Debug.LogError("AttackSystem을 찾을 수 없습니다!");
         }
         
         // 모든 공격 영역 초기화
-        InitializeAttackAreas();
+        InitializeAttackAreas(normalAttackAndObjPairs);
+        InitializeAttackAreas(jumpAttackAndObjPairs);
+        InitializeAttackAreas(dashAttackAndObjPairs);
         
         // 필수 컴포넌트 확인
         ValidateComponents();
     }
 
-    private void InitializeAttackAreas()
+    private void OnDisable()
     {
-        // 공격 영역 오브젝트 배열 초기화
-        GameObject[] attackAreaObjects = {
-            normalAttackArea1,
-            normalAttackArea2,
-            normalAttackArea3,
-            jumpAttackArea,
-            dashAttackArea
-        };
+        attackSystem.OnAttackStart -= OnAttackStart;
+    }
 
+    private void InitializeAttackAreas(AttackAreaAndObjPair[] pairs)
+    {
         // 모든 공격 영역에 대한 컴포넌트 가져오기 및 이벤트 설정
-        for (int i = 0; i < attackAreaObjects.Length; i++)
+        for (int i = 0; i < pairs.Length; i++)
         {
-            if (attackAreaObjects[i] != null)
+            var obj = pairs[i].obj;
+            var area = pairs[i].area;
+            if (pairs[i].obj != null && pairs[i].obj)
             {
-                PlayerAttackArea area = attackAreaObjects[i].GetComponent<PlayerAttackArea>();
-                if (area != null)
-                {
-                    attackAreas[i] = area;
-                    area.MonsterHit += OnAreaMonsterHit;
-                }
-                else
-                {
-                    Debug.LogWarning($"PlayerAttackArea 컴포넌트가 없습니다: {attackAreaObjects[i].name}");
-                }
-                
-                // 시작 시 모든 공격 영역 비활성화
-                attackAreaObjects[i].SetActive(false);
+                area.MonsterHit += OnAreaMonsterHit;
+                // 시작 시 공격 영역 비활성화
+                obj.SetActive(false);
             }
             else
             {
-                Debug.LogWarning($"공격 영역 {i+1}이 할당되지 않았습니다.");
+                Debug.LogWarning($"공격 영역 {i}이 할당되지 않았습니다.");
             }
         }
     }
@@ -82,23 +83,42 @@ public class AttackSystemArea : MonoBehaviour
     private void ValidateComponents()
     {
         if (animator == null) Debug.LogWarning("Animator 컴포넌트가 없습니다.");
-        
+
+        ValidateAttackArea(normalAttackAndObjPairs, "normalAttack");
+        ValidateAttackArea(jumpAttackAndObjPairs, "JumpAttack");
+        ValidateAttackArea(dashAttackAndObjPairs, "dashAttack");
+    }
+
+    private static void ValidateAttackArea(AttackAreaAndObjPair[] pairs, string type)
+    {
         // 모든 공격 영역 검증
-        if (normalAttackArea1 == null) Debug.LogWarning("normalAttackArea1이 할당되지 않았습니다.");
-        if (normalAttackArea2 == null) Debug.LogWarning("normalAttackArea2가 할당되지 않았습니다.");
-        if (normalAttackArea3 == null) Debug.LogWarning("normalAttackArea3이 할당되지 않았습니다.");
-        if (jumpAttackArea == null) Debug.LogWarning("jumpAttackArea가 할당되지 않았습니다.");
-        if (dashAttackArea == null) Debug.LogWarning("dashAttackArea가 할당되지 않았습니다.");
+        foreach (var pair in pairs)
+        {
+            if(pair.area == null || pair.obj == null)
+                DevLog.LogWarning($"{type} pair 가 올바르게 할당 되지 않았습니다");
+        }
     }
 
     private void OnDestroy()
     {
+        ReleaseEvents();
+    }
+
+    private void ReleaseEvents()
+    {
+        ReleaseOnHitEvents(normalAttackAndObjPairs);
+        ReleaseOnHitEvents(jumpAttackAndObjPairs);
+        ReleaseOnHitEvents(dashAttackAndObjPairs);
+    }
+
+    private void ReleaseOnHitEvents(AttackAreaAndObjPair[] pairs)
+    {
         // 이벤트 구독 해제 (메모리 누수 방지)
-        for (int i = 0; i < attackAreas.Length; i++)
+        for (int i = 0; i < pairs.Length; i++)
         {
-            if (attackAreas[i] != null)
+            if (pairs[i].area != null)
             {
-                attackAreas[i].MonsterHit -= OnAreaMonsterHit;
+                pairs[i].area.MonsterHit -= OnAreaMonsterHit;
             }
         }
     }
@@ -130,7 +150,7 @@ public class AttackSystemArea : MonoBehaviour
     // 점프 공격 애니메이션 이벤트용 함수
     public void AniEventJumpAttackStart()
     {
-        SetActiveAttackArea(jumpAttackArea);
+        SetActiveAttackArea(jumpAttackAndObjPairs[0].obj);
         Debug.Log("애니메이션 이벤트: 점프 공격 시작");
     }
     
@@ -145,7 +165,7 @@ public class AttackSystemArea : MonoBehaviour
     // 대시 공격 애니메이션 이벤트용 함수
     public void AniEventDashAttackStart()
     {
-        SetActiveAttackArea(dashAttackArea);
+        SetActiveAttackArea(dashAttackAndObjPairs[0].obj);
         Debug.Log("애니메이션 이벤트: 대시 공격 시작");
     }
     
@@ -156,31 +176,37 @@ public class AttackSystemArea : MonoBehaviour
         Debug.Log("애니메이션 이벤트: 대시 공격 종료");
         attackSystem.AniEventDashAttackEnd();
     }
-    
-    // 일반 공격 애니메이션 이벤트 함수
+
     public void AniEventAttackStart()
     {
-        int comboCount = animator.GetInteger("ComboCount");
-        
+        // 콤보는 카운트는 1부터 시작함(인덱스면 -1 해야함)
+        int comboCount = attackSystem.currentComboCount;
+        var safeCount = Mathf.Clamp(comboCount -1, 0, normalAttackAndObjPairs.Length - 1);
         // 현재 콤보 단계에 따라 적절한 공격 영역 활성화
-        switch (comboCount)
+        SetActiveAttackArea(normalAttackAndObjPairs[safeCount].obj);
+    }
+    // 일반 공격 애니메이션 이벤트 함수
+    public void OnAttackStart()
+    {
+        // 콤보는 카운트는 1부터 시작함(인덱스면 -1 해야함)
+        int comboCount = attackSystem.currentComboCount;
+        var safeCount = Mathf.Clamp(comboCount -1, 0, normalAttackAndObjPairs.Length - 1);
+        // 현재 콤보 단계에 따라 적절한 공격 영역 활성화
+        
+        var particle = particleTransformData.particles[safeCount];
+        if(safeCount != 3)
+            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.2f, particle.rotation, transform, changeRotation: true).Forget();
+        else
         {
-            case 1:
-                SetActiveAttackArea(normalAttackArea1);
-                break;
-            case 2:
-                SetActiveAttackArea(normalAttackArea2);
-                break;
-            case 3:
-                SetActiveAttackArea(normalAttackArea3);
-                break;
+            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.6f, particle.rotation, transform, changeRotation: true).Forget();
+            ParticleManager.Instance.PlayParticleWithDelayAsync("slash_point_eff", particle.position, 0.1f, Quaternion.identity, transform, changeRotation: true).Forget();
         }
     }
     
     
     public void AniEventAttackAreaStart4()
     {
-        SetActiveAttackArea(normalAttackArea4);
+        SetActiveAttackArea(normalAttackAndObjPairs[3].obj);
     }
 
     public void AniEventAttackArea()
