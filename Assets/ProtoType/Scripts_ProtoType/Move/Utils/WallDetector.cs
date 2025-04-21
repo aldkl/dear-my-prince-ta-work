@@ -5,6 +5,7 @@ public class WallDetector : MonoBehaviour
     [Header("Wall Detection Settings")]
     [SerializeField] private float wallCheckDistance = 0.5f;
     [SerializeField] private LayerMask wallLayer;
+    [SerializeField] private Vector3 wallCheckOffset;
     
     public bool IsAgainstWall { get; private set; }
     public Vector3 WallNormal { get; private set; }
@@ -25,7 +26,7 @@ public class WallDetector : MonoBehaviour
         Vector3 forwardDirection = transform.forward;
         
         // 전방 방향으로만 레이캐스트 발사
-        bool hitWall = Physics.Raycast(transform.position, forwardDirection, out hit, wallCheckDistance, wallLayer);
+        bool hitWall = Physics.Raycast(transform.position + wallCheckOffset, forwardDirection, out hit, wallCheckDistance, wallLayer);
         
         if (hitWall)
         {
@@ -34,7 +35,7 @@ public class WallDetector : MonoBehaviour
             WallNormal = hit.normal;
             
             // 디버그용 레이 표시
-            Debug.DrawRay(transform.position, forwardDirection * wallCheckDistance, Color.red);
+            Debug.DrawRay(transform.position + wallCheckOffset, forwardDirection * wallCheckDistance, Color.red);
             Debug.DrawRay(hit.point, hit.normal * 0.5f, Color.green);
         }
         else
@@ -53,7 +54,7 @@ public class WallDetector : MonoBehaviour
     // 인스펙터에서 디버깅을 위한 시각화
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawRay(transform.position, transform.forward * wallCheckDistance);
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawRay(transform.position + wallCheckOffset, transform.forward * wallCheckDistance);
     }
 }
