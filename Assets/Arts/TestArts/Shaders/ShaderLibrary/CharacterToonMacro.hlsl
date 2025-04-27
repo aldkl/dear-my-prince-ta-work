@@ -1,0 +1,31 @@
+#ifndef Include_CharacterToonMacro
+#define Include_CharacterToonMacro
+
+
+float4 TransformHClipToViewPortPos(float4 positionCS)
+{
+    float4 o = positionCS * 0.5;
+    o.xy = float2(o.x, o.y * _ProjectionParams.x) + o.w;
+    o.zw = positionCS.zw;
+    return o / o.w ;
+}
+
+// just like smoothstep(), but linear, not clamped
+half invLerp(half from, half to, half value) 
+{
+    return (value - from) / (to - from);
+}
+
+half invLerpClamp(half from, half to, half value)
+{
+    return saturate(invLerp(from,to,value));
+}
+
+// full control remap, but slower
+half remap(half origFrom, half origTo, half targetFrom, half targetTo, half value)
+{
+    half rel = invLerp(origFrom, origTo, value);
+    return lerp(targetFrom, targetTo, rel);
+}
+
+#endif
