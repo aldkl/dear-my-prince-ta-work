@@ -339,8 +339,11 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 
     // 그림자
     half4 shadowCoord = TransformWorldToShadowCoord(lightingData.positionWS);
-    Light mainLight = GetMainLight(shadowCoord);
+    
+    Light mainLight = GetMainLight(shadowCoord * !_IsFace);
 
+    
+    
     float3 shadowTestPosWS = lightingData.positionWS + mainLight.direction * (_ReceiveShadowMappingPosOffset + _IsFace);
 #ifdef _MAIN_LIGHT_SHADOWS
     // 이 변경 사항으로 인해 이제 프래그먼트 셰이더에서 그림자 좌표를 계산합니다
