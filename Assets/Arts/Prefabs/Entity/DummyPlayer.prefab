@@ -391,6 +391,7 @@ GameObject:
   - component: {fileID: 8628998274838350064}
   - component: {fileID: 6951031862730150390}
   - component: {fileID: 49974648831092372}
+  - component: {fileID: 6787979689191530590}
   m_Layer: 7
   m_Name: DummyPlayer
   m_TagString: Player
@@ -497,7 +498,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 5
-  IsSpline: 0
+  IsRight: 1
 --- !u!114 &302913433793889889
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -584,6 +585,7 @@ MonoBehaviour:
   dashAttackCooldown: 1.2
   dashAttackForce: 10
   dashAttackDuration: 0.5
+  currentComboCount: 0
 --- !u!114 &6951031862730150390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -613,6 +615,18 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4360
   wallCheckOffset: {x: 0, y: 0.09, z: 0}
+--- !u!114 &6787979689191530590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29f0e55a9f5070540b4d261edf195369, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &7292023293478334501
 GameObject:
   m_ObjectHideFlags: 0
