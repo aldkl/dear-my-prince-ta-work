@@ -230,8 +230,8 @@ float4 frag(Varyings input) : SV_TARGET
     
     float rimLightRange = step(_RimLightThreshold, offsetLinearEyeDepth - linearEyeDepth);
     float fresnel = 1 - saturate(dot(normalWS, viewWS));
-    //float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * mainLightShadow;
-    float rimLight = 0;
+    float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * mainLightShadow;
+    //float rimLight = 0;
     
 
     // Final

@@ -61,6 +61,7 @@ struct Varyings
     float4 positionWSAndFogFactor   : TEXCOORD1; // xyz: positionWS, w: 버텍스 안개 요소
     half3 normalWS                  : TEXCOORD2;
     float4 positionCS               : SV_POSITION;
+    float3 positionNDC              : TEXCOORD3;
 
     // GPU 인스턴싱 및 Single Pass 스테레오 렌더링(VR)을 지원하기 위해 다음 섹션을 추가합니다
     UNITY_VERTEX_INPUT_INSTANCE_ID  // PSSL이 아닌 경우, 다음과 같습니다 -> uint instanceID : SV_InstanceID;
@@ -77,6 +78,7 @@ sampler2D _BaseMap;
 sampler2D _EmissionMap;
 sampler2D _OcclusionMap;
 sampler2D _OutlineZOffsetMaskTex;
+sampler2D _RimLightMask;
 
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
 // 참조 -> https://blogs.unity3d.com/2019/02/28/srp-batcher-speed-up-your-rendering/
@@ -109,11 +111,18 @@ CBUFFER_START(UnityPerMaterial)
     half3   _IndirectLightMinColor;
     half    _CelShadeMidPoint;
     half    _CelShadeSoftness;
+    float    _AdditionalLightIntensity;
 
     // 그림자 매핑
     half    _ReceiveShadowMappingAmount;
     float   _ReceiveShadowMappingPosOffset;
     half3   _ShadowMapColor;
+
+    //림라이트
+    float _RimLightOffset;
+    float _RimLightThreshold;
+    half _RimLightIntensity;
+    half3 _RimLightColor;
 
     // 아웃라인
     float   _OutlineWidth;
@@ -139,8 +148,17 @@ struct ToonLightingData
 {
     half3   normalWS;
     float3  positionWS;
+    float3  positionCS;
+    float3  positionNDC;
     half3   viewDirectionWS;
     float4  shadowCoord;
+};
+
+struct RimLightData
+{
+    float3  positionWS;
+    float3  positionCS;
+    float3  positionNDC;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -191,6 +209,7 @@ Varyings VertexShaderWork(Attributes input)
     // 버텍스별 안개 요소를 계산합니다.
     float fogFactor = ComputeFogFactor(vertexInput.positionCS.z);
 
+    
     // TRANSFORM_TEX는 이전 셰이더 라이브러리와 동일합니다.
     output.uv = TRANSFORM_TEX(input.uv,_BaseMap);
 
@@ -198,8 +217,9 @@ Varyings VertexShaderWork(Attributes input)
     output.positionWSAndFogFactor = float4(positionWS, fogFactor);
     output.normalWS = vertexNormalInput.normalWS; // GetVertexNormalInputs(...)에 의해 이미 정규화됨
 
-    output.positionCS = TransformWorldToHClip(positionWS);
-
+    float4 positionCS = TransformWorldToHClip(positionWS);
+    output.positionCS = positionCS;
+    
 #ifdef ToonShaderIsOutline
     // [ZOffset 마스크 텍스처 읽기]
     // 래스터화 전에는 ddx 및 ddy를 알 수 없기 때문에 버텍스 셰이더에서 tex2D()를 사용할 수 없습니다,
@@ -222,7 +242,7 @@ Varyings VertexShaderWork(Attributes input)
 #ifdef ToonShaderApplyShadowBiasFix
     // URP/Shaders/ShadowCasterPass.hlsl의 GetShadowPositionHClip() 참조
     // https://github.com/Unity-Technologies/Graphics/blob/master/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl
-    float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, output.normalWS, _LightDirection));
+    positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, output.normalWS, _LightDirection));
 
     #if UNITY_REVERSED_Z
     positionCS.z = min(positionCS.z, positionCS.w * UNITY_NEAR_CLIP_VALUE);
@@ -231,8 +251,9 @@ Varyings VertexShaderWork(Attributes input)
     #endif
     output.positionCS = positionCS;
 #endif
-    //--------------------------------------------------------------------------------------    
-
+    //--------------------------------------------------------------------------------------
+    output.positionNDC = positionCS.xyz / positionCS.w;
+    
     return output;
 }
 
@@ -295,6 +316,8 @@ ToonLightingData InitializeLightingData(Varyings input)
 {
     ToonLightingData lightingData;
     lightingData.positionWS = input.positionWSAndFogFactor.xyz;
+    lightingData.positionCS = input.positionCS;
+    lightingData.positionNDC = input.positionNDC;
     lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);  
     lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
 
@@ -338,35 +361,35 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData)
     // 선택적으로 shadowCoord를 전달할 수 있습니다. 그렇게 하면 shadowAttenuation이 계산됩니다.
 
     // 그림자
-    half4 shadowCoord = TransformWorldToShadowCoord(lightingData.positionWS);
+    //half4 shadowCoord = TransformWorldToShadowCoord(lightingData.positionWS);
     
-    Light mainLight = GetMainLight(shadowCoord * !_IsFace);
+    Light mainLight = GetMainLight();
 
     
     
     float3 shadowTestPosWS = lightingData.positionWS + mainLight.direction * (_ReceiveShadowMappingPosOffset + _IsFace);
-#ifdef _MAIN_LIGHT_SHADOWS
+    half4 shadowCoord = TransformWorldToShadowCoord(shadowTestPosWS);
+    mainLight.shadowAttenuation = MainLightRealtimeShadow(shadowCoord);
+    
+    /*#ifdef _MAIN_LIGHT_SHADOWS
     // 이 변경 사항으로 인해 이제 프래그먼트 셰이더에서 그림자 좌표를 계산합니다
     // https://forum.unity.com/threads/shadow-cascades-weird-since-7-2-0.828453/#post-5516425
 
     // _ReceiveShadowMappingPosOffset은 그림자 비교 위치의 오프셋을 제어합니다.
     // 보통 얼굴과 같은 그림자에 민감한 영역의 보기 싫은 셀프 섀도우를 숨기기 위해 사용합니다
-    float4 shadowCoord = TransformWorldToShadowCoord(shadowTestPosWS);
+    shadowCoord = TransformWorldToShadowCoord(shadowTestPosWS);
     mainLight.shadowAttenuation = MainLightRealtimeShadow(shadowCoord);
-#endif 
+#endif*/
 
     // 주 광원
     half3 mainLightResult = ShadeSingleLight(surfaceData, lightingData, mainLight, false);
 
+    
     //==============================================================================================
     // 모든 추가 광원
 
     half3 additionalLightSumResult = 0;
-
-#ifdef _ADDITIONAL_LIGHTS
-    // 렌더링되는 객체에 영향을 미치는 빛의 양을 반환합니다.
-    // 이러한 빛은 URP의 포워드 렌더러에서 객체별로 컬링됩니다.
-    int additionalLightsCount = GetAdditionalLightsCount();
+    /*int additionalLightsCount = GetAdditionalLightsCount();
     for (int i = 0; i < additionalLightsCount; ++i)
     {
         // GetMainLight()와 유사하지만 for 루프 인덱스를 사용합니다. 객체별 빛 인덱스를 찾아내고
@@ -378,7 +401,21 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 
         // 추가 광원 셰이딩에 사용되는 다른 함수입니다.
         additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
-    }
+    }*/
+#ifdef _ADDITIONAL_LIGHTS
+    // 렌더링되는 객체에 영향을 미치는 빛의 양을 반환합니다.
+    // 이러한 빛은 URP의 포워드 렌더러에서 객체별로 컬링됩니다.
+    InputData inputData = (InputData) 0;
+    inputData.positionWS = lightingData.positionWS;
+    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(lightingData.positionCS.xy);
+    uint additionalLightsCount = GetAdditionalLightsCount();
+    LIGHT_LOOP_BEGIN(additionalLightsCount)
+        int perObjectLightIndex = lightIndex;
+        Light light = GetAdditionalPerObjectLight(perObjectLightIndex, lightingData.positionWS); // 조명에는 원래 positionWS를 사용
+        light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS); // 그림자 테스트에는 오프셋된 positionWS를 사용
+
+        additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
+    LIGHT_LOOP_END
 #endif
     //==============================================================================================
 

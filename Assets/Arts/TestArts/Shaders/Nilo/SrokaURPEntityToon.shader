@@ -173,7 +173,7 @@ https://www.jetbrains.com/rider/
 For details, see this Rider document about "Unity Shader Context picker in the status bar":
 https://github.com/JetBrains/resharper-unity/wiki/Switching-code-analysis-context-for-hlsl-cginc-files-in-Rider
 */
-Shader "SimpleURPToonLitExample(With Outline)"
+Shader"Sroka/SrokaURPEntityToon"
 {
     Properties
     {
@@ -215,7 +215,15 @@ Shader "SimpleURPToonLitExample(With Outline)"
 
         [Header(Additional Light)]
         _AdditionalLightIgnoreCelShade("Remove Shadow", Range(0,1)) = 0.9
-
+        _AdditionalLightIntensity("Light Intensity", Range(0,1)) = 0.25
+        
+        [Header(RimLight)]
+        _RimLightOffset ("RimLight Offset", Range(0, 0.005)) = 0.5
+        _RimLightThreshold ("RimLight Threshold", Range(0.01, 0.1)) = 0.5
+        _RimLightIntensity ("RimLight Intensity", Range(0, 10)) = 0.5
+        _RimLightMask ("RimLight Mask", 2D) = "white" {}
+        _RimLightColor ("RimLight Color", Color) = (1, 1, 1, 1)
+        
         [Header(Shadow Mapping)]
         _ReceiveShadowMappingAmount("Strength", Range(0,1)) = 0.65
         _ShadowMapColor("    Shadow Color", Color) = (1,0.825,0.78)

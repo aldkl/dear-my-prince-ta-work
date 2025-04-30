@@ -55,7 +55,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
 
     // 과도한 밝기를 방지하기 위해 light.color를 saturate()
     // 추가 조명은 가산적이므로 강도 감소
-    return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? 0.25 : 1);
+    return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1);
 }
 
 half3 ShadeEmission(ToonSurfaceData surfaceData, ToonLightingData lightingData)
@@ -64,11 +64,30 @@ half3 ShadeEmission(ToonSurfaceData surfaceData, ToonLightingData lightingData)
     return emissionResult;
 }
 
+half3 ShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata)
+{
+    /*// RimLight
+    half rimLightMask = SAMPLE_TEXTURE2D(_RimLightMask, sampler_RimLightMask, rimlightdata.uv).r;
+    float2 screenUV = rimlightdata.positionNDC.xy / rimlightdata.positionNDC.w;
+    float depth = SampleSceneDepth(screenUV);
+    float linearEyeDepth = LinearEyeDepth(depth, _ZBufferParams);
+    float3 offsetVS = float3(rimlightdata.positionVS.xy + normalVS.xy * _RimLightOffset, rimlightdata.positionVS.z);
+    float4 offsetCS = TransformWViewToHClip(offsetVS);
+    float4 offsetVP = TransformHClipToViewPortPos(offsetCS);
+    float offsetDepth = SampleSceneDepth(offsetVP);
+    float offsetLinearEyeDepth = LinearEyeDepth(offsetDepth, _ZBufferParams);
+    
+    float rimLightRange = step(_RimLightThreshold, offsetLinearEyeDepth - linearEyeDepth);
+    float fresnel = 1 - saturate(dot(normalWS, viewWS));
+    float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * mainLightShadow;
+    
+    return emissionResult;*/
+}
+
 half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half3 additionalLightSumResult, half3 emissionResult, ToonSurfaceData surfaceData, ToonLightingData lightingData)
 {
     // [여기에 무엇이든 작성할 수 있습니다. 이것은 단지 간단한 튜토리얼 방법입니다]
-    // 여기서는 빛의 색상 색조를 유지하면서도
-    // 빛이 너무 밝아지는 것을 방지합니다
-    half3 rawLightSum = max(indirectResult, mainLightResult + additionalLightSumResult); // 간접 조명과 직접 조명 중 더 높은 것 선택
+    
+    half3 rawLightSum = max(indirectResult, mainLightResult + additionalLightSumResult);
     return surfaceData.albedo * rawLightSum + emissionResult;
 }

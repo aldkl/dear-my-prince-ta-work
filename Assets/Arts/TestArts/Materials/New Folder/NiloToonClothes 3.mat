@@ -25,8 +25,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords:
-  - _USEEMISSION_ON
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -137,7 +136,7 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadowMappingAmount: 0.65
-    - _ReceiveShadowMappingPosOffset: 0
+    - _ReceiveShadowMappingPosOffset: -0.6
     - _ReceiveShadows: 1
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
@@ -146,7 +145,7 @@ Material:
     - _SrcBlendAlpha: 1
     - _Surface: 0
     - _UseAlphaClipping: 0
-    - _UseEmission: 1
+    - _UseEmission: 0
     - _UseOcclusion: 0
     - _WorkflowMode: 1
     - _ZWrite: 1

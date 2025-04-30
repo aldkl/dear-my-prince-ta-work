@@ -1,4 +1,4 @@
-Shader "SrokaURPToonLitOutLine"
+Shader "Sroka/TestSrokaURPToonLitOutLine"
 {
     
     Properties
@@ -91,6 +91,7 @@ Shader "SrokaURPToonLitOutLine"
             #include "../Shaders/ShaderLibrary/SrokaURPToonLitOutLine_Shared.hlsl"
             #pragma vertex vert
             #pragma fragment frag
+            
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_SCREEN
