@@ -177,9 +177,6 @@ Shader "Sroka/SrokaURPToon"
 {
     Properties
     {
-        [Header(High Level Setting)]
-        [ToggleUI]_IsFace("Is Face? (face/eye/mouth)", Float) = 0
-
         [Header(Base Color)]
         [MainTexture]_BaseMap("Base Map", 2D) = "white" {}
         [HDR][MainColor]_BaseColor("Base Color", Color) = (1,1,1,1)
@@ -350,7 +347,7 @@ Shader "Sroka/SrokaURPToon"
             // 정의
             // - 이 패스는 단순히 ForwardLitOnly 패스이므로, 특별한 #define이 필요하지 않음
             // (특별한 #define 없음)
-
+            
             // -------------------------------------
             // 포함 파일
             // - 모든 셰이더 로직은 이 .hlsl 안에 작성됨, #include를 작성하기 전에 모든 #define을 작성해야 함을 기억하세요

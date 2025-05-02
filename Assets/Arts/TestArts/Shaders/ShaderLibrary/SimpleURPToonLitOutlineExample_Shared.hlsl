@@ -81,7 +81,9 @@ sampler2D _EmissionMap;
 sampler2D _OcclusionMap;
 sampler2D _OutlineZOffsetMaskTex;
 
+Texture2D _SDFTexture;
 Texture2D _RimLightMask;
+SamplerState sampler_SDFTexture;
 SamplerState sampler_RimLightMask;
 
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
@@ -94,6 +96,8 @@ CBUFFER_START(UnityPerMaterial)
     // 기본 색상
     float4  _BaseMap_ST;
     half4   _BaseColor;
+
+    float    _SDFLerp;
 
     // 알파
     half    _Cutoff;
@@ -155,6 +159,7 @@ struct ToonLightingData
     float4  positionCS;
     half3   viewDirectionWS;
     float4  shadowCoord;
+    float2  uv;
     half shadowArea;
 };
 
@@ -332,6 +337,7 @@ ToonLightingData InitializeLightingData(Varyings input)
     lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);  
     lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
     lightingData.shadowArea = 0;
+    lightingData.uv = input.uv;
     return lightingData;
 }
 
@@ -411,6 +417,7 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
     // 주 광원
     half3 mainLightResult = ShadeSingleLight(surfaceData, lightingData, mainLight, false);
 
+    
     
     //==============================================================================================
     // 모든 추가 광원

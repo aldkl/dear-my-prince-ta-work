@@ -6,6 +6,7 @@
 // #pragma once는 거의 모든 .hlsl에서 안전한 보호 관행입니다(Unity2020 이상 필요).
 // 이렇게 하면 .hlsl 사용자가 다중 포함 충돌 없이 언제 어디서나 이 .hlsl을 포함할 수 있습니다.
 #pragma once
+#include "ShaderLibrary/SrokaEntity.hlsl"
 
 half3 ShadeGI(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 {
@@ -30,7 +31,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
 
     half NoL = dot(N, L);
 
-    half lightAttenuation = 1;
+    
 
     // 포인트 라이트 및 스팟 라이트의 거리 및 각도 페이드(Lighting.hlsl의 GetAdditionalPerObjectLight(...) 참조)
     // Lighting.hlsl -> https://github.com/Unity-Technologies/Graphics/blob/master/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl
@@ -43,13 +44,16 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     // 오클루전
     litOrShadowArea *= surfaceData.occlusion;
 
-    // 얼굴은 일반적으로 NoL 방법을 사용하면 매우 못생기기 때문에 셀셰이드를 무시합니다
-    litOrShadowArea = _IsFace ? lerp(0.5, 1, litOrShadowArea) : litOrShadowArea;
-
+    // 얼굴은 일반적으로 NoL 방법을 사용하면 매우 못생기기 때문에 셀셰이드를 무시합니다 //SDF를 위한 코드 추가
+    //litOrShadowArea = _IsFace ? lerp(0.5, 1, litOrShadowArea) : litOrShadowArea; <- 기존 방식!
+    half3 normalizeL = normalize(L);
+    //#ifdef ENABLE_SDF_SHADOW
+    litOrShadowArea = _IsFace ? SDFShadow(half2(normalizeL.x, normalizeL.z), lightingData.uv) * !isAdditionalLight : litOrShadowArea;
+    
     // 조명의 그림자 맵
     litOrShadowArea *= lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
-    lightingData.shadowArea = litOrShadowArea;
-
+    //lightingData.shadowArea = litOrShadowArea; TODO: 넘기는 방법 생각 해봐야해!
+    
     
     half3 litOrShadowColor = lerp(_ShadowMapColor, 1, litOrShadowArea);
 
@@ -57,6 +61,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
 
     // 과도한 밝기를 방지하기 위해 light.color를 saturate()
     // 추가 조명은 가산적이므로 강도 감소
+    //return litOrShadowArea * (isAdditionalLight ? _AdditionalLightIntensity : 1);
     return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1);
 }
 
@@ -68,34 +73,12 @@ half3 ShadeEmission(ToonSurfaceData surfaceData, ToonLightingData lightingData)
     return emissionResult;
 }
 
-
-half3 ShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata)
-{
-    // RimLight
-    float3 normalVS = TransformWorldToViewNormal(rimlightdata.normalWS, true);
-    half rimLightMask = SAMPLE_TEXTURE2D(_RimLightMask, sampler_RimLightMask, rimlightdata.uv).r;
-    float2 screenUV = rimlightdata.positionNDC.xy / rimlightdata.positionNDC.w;
-    float depth = SampleSceneDepth(screenUV);
-    float linearEyeDepth = LinearEyeDepth(depth, _ZBufferParams) * 0.1f;
-    
-    float3 offsetVS = float3(rimlightdata.positionVS.xy + normalVS.xy * _RimLightOffset, rimlightdata.positionVS.z);
-    float4 offsetCS = TransformWViewToHClip(offsetVS);
-    float4 offsetVP = TransformHClipToViewPortPos(offsetCS);
-    float offsetDepth = SampleSceneDepth(offsetVP);
-    float offsetLinearEyeDepth = LinearEyeDepth(offsetDepth, _ZBufferParams) * 0.1f;
-    
-    float rimLightRange = step(_RimLightThreshold, offsetLinearEyeDepth - linearEyeDepth);
-    float fresnel = 1 - saturate(dot(rimlightdata.normalWS, rimlightdata.viewWS));
-    float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * rimlightdata.rimShadowArea;
-    half3 result = surfaceData.albedo * rimLight * _RimLightColor;
-    return result;
-}
-
 half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half3 additionalLightSumResult, half3 emissionResult, half3 rimlightResult, ToonSurfaceData surfaceData, ToonLightingData lightingData)
 {
     // [여기에 무엇이든 작성할 수 있습니다. 이것은 단지 간단한 튜토리얼 방법입니다]
     
     half3 rawLightSum = max(indirectResult, mainLightResult + additionalLightSumResult);
     
+    //return mainLightResult;
     return surfaceData.albedo * rawLightSum + emissionResult + rimlightResult;
 }

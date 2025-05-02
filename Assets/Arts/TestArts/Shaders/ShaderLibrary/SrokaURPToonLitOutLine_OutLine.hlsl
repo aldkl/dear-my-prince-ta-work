@@ -34,7 +34,7 @@ Varyings vert(Attributes input)
 
     float4 scaledScreenParams = GetScaledScreenParams();
     float scaleX = abs(scaledScreenParams.x / scaledScreenParams.y);
-    float clampW = clamp(1 / output.positionCS.w, 0.5, 1); 
+    float clampW = clamp(1 / output.positionCS.w, 0.5, 1);
 
     float3 normalCS = TransformWorldToHClipDir(normalInput.tangentWS);
     output.positionCS.xy = output.positionCS.xy + normalCS.xy * _OutlineWidth * clampW / scaleX * input.vertexColor.r;

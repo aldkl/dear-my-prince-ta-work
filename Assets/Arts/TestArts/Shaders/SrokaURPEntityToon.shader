@@ -179,10 +179,15 @@ Shader"Sroka/SrokaURPEntityToon"
     {
         [Header(High Level Setting)]
         [ToggleUI]_IsFace("Is Face? (face/eye/mouth)", Float) = 0
-
+        
         [Header(Base Color)]
         [MainTexture]_BaseMap("Base Map", 2D) = "white" {}
         [HDR][MainColor]_BaseColor("Base Color", Color) = (1,1,1,1)
+        
+        [Header(SDF)]
+        [Toggle(ENABLE_SDF_SHADOW)] _EnableSDFShadow ("SDF 그림자 사용", Float) = 1
+        _SDFTexture("SDF Texture", 2D) = "white" {}
+        _SDFLerp("lerp ", Range(0.0, 0.5)) = 0.2
 
         [Header(Alpha Clipping)]
         [Toggle(_UseAlphaClipping)]_UseAlphaClipping("Enable?", Float) = 0
@@ -218,6 +223,7 @@ Shader"Sroka/SrokaURPEntityToon"
         _AdditionalLightIntensity("Light Intensity", Range(0,1)) = 0.25
         
         [Header(RimLight)]
+        [Toggle(ENABLE_RIM_LIGHT)] _EnableRimLight ("림라이트 사용", Float) = 1
         _RimLightOffset ("RimLight Offset", Range(0, 0.01)) = 0.005
         _RimLightThreshold ("RimLight Threshold", Range(0.01, 1)) = 0.5
         _RimLightIntensity ("RimLight Intensity", Range(0, 10)) = 0.5
@@ -239,6 +245,9 @@ Shader"Sroka/SrokaURPEntityToon"
         _OutlineZOffsetMaskRemapStart("    RemapStart", Range(0,1)) = 0
         _OutlineZOffsetMaskRemapEnd("    RemapEnd", Range(0,1)) = 1
     }
+    
+    CustomEditor "EntityShaderGUI"
+    
     SubShader
     {
         Tags
@@ -336,6 +345,9 @@ Shader"Sroka/SrokaURPEntityToon"
             #pragma multi_compile _ _FORWARD_PLUS
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
+            //Entity 코드
+            #pragma shader_feature_local ENABLE_SDF_SHADOW
+            #pragma shader_feature_local ENABLE_RIM_LIGHT
             // -------------------------------------
             // Unity 정의 키워드
             #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
