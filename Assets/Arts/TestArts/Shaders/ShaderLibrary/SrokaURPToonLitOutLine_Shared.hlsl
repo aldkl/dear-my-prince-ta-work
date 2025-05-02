@@ -10,8 +10,8 @@
 
 
 #include "./CharacterToonInput.hlsl"
-#include "./CharacterToonMacro.hlsl"
 #include "./SrokaOutLineUtil.hlsl"
+#include "./NiloInvLerpRemap.hlsl"
 
 
 // note:
@@ -62,76 +62,6 @@ Varyings vert(Attributes input)
     return output;
 }
 
-/* 닐로툰 -> 나중에 이거로 수정할것
-sampler2D _BaseMap; 
-sampler2D _EmissionMap;
-sampler2D _OcclusionMap;
-sampler2D _OutlineZOffsetMaskTex;
-
-CBUFFER_START(UnityPerMaterial)
-    
-    // high level settings
-    float   _IsFace;
-
-// base color
-float4  _BaseMap_ST;
-half4   _BaseColor;
-
-// alpha
-half    _Cutoff;
-
-// emission
-float   _UseEmission;
-half3   _EmissionColor;
-half    _EmissionMulByBaseColor;
-half3   _EmissionMapChannelMask;
-
-// occlusion
-float   _UseOcclusion;
-half    _OcclusionStrength;
-half4   _OcclusionMapChannelMask;
-half    _OcclusionRemapStart;
-half    _OcclusionRemapEnd;
-
-// lighting
-half3   _IndirectLightMinColor;
-half    _CelShadeMidPoint;
-half    _CelShadeSoftness;
-
-// shadow mapping
-half    _ReceiveShadowMappingAmount;
-float   _ReceiveShadowMappingPosOffset;
-half3   _ShadowMapColor;
-
-// outline
-float   _OutlineWidth;
-half3   _OutlineColor;
-float   _OutlineZOffset;
-float   _OutlineZOffsetMaskRemapStart;
-float   _OutlineZOffsetMaskRemapEnd;
-
-CBUFFER_END
-
-//a special uniform for applyShadowBiasFixToHClipPos() only, it is not a per material uniform, 
-//so it is fine to write it outside our UnityPerMaterial CBUFFER
-float3 _LightDirection;
-
-struct ToonSurfaceData
-{
-    half3   albedo;
-    half    alpha;
-    half3   emission;
-    half    occlusion;
-};
-struct ToonLightingData
-{
-    half3   normalWS;
-    float3  positionWS;
-    half3   viewDirectionWS;
-    float4  shadowCoord;
-};
-*/
-
 float4 frag(Varyings input) : SV_TARGET
 {
     // Debug
@@ -171,12 +101,12 @@ float4 frag(Varyings input) : SV_TARGET
     inputData.positionWS = input.positionWS;
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS.xy);
     #ifdef _ADDITIONAL_LIGHTS
-    uint pixelLightCount = GetAdditionalLightsCount();
-    LIGHT_LOOP_BEGIN(pixelLightCount)
-    Light additionalLight = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
-    additionalLightColor += additionalLight.color * additionalLight.distanceAttenuation;
-    additionalLightAttenuation += additionalLight.shadowAttenuation * additionalLight.distanceAttenuation * ao;
-    LIGHT_LOOP_END
+        uint pixelLightCount = GetAdditionalLightsCount();
+        LIGHT_LOOP_BEGIN(pixelLightCount)
+            Light additionalLight = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
+            additionalLightColor += additionalLight.color * additionalLight.distanceAttenuation;
+            additionalLightAttenuation += additionalLight.shadowAttenuation * additionalLight.distanceAttenuation * ao;
+        LIGHT_LOOP_END
     #endif
     
 

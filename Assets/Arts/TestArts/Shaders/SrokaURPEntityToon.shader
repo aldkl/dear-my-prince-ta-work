@@ -173,7 +173,7 @@ https://www.jetbrains.com/rider/
 For details, see this Rider document about "Unity Shader Context picker in the status bar":
 https://github.com/JetBrains/resharper-unity/wiki/Switching-code-analysis-context-for-hlsl-cginc-files-in-Rider
 */
-Shader "Sroka/SrokaURPToon"
+Shader"Sroka/SrokaURPEntityToon"
 {
     Properties
     {
@@ -218,8 +218,8 @@ Shader "Sroka/SrokaURPToon"
         _AdditionalLightIntensity("Light Intensity", Range(0,1)) = 0.25
         
         [Header(RimLight)]
-        _RimLightOffset ("RimLight Offset", Range(0, 0.005)) = 0.5
-        _RimLightThreshold ("RimLight Threshold", Range(0.01, 0.1)) = 0.5
+        _RimLightOffset ("RimLight Offset", Range(0, 0.01)) = 0.005
+        _RimLightThreshold ("RimLight Threshold", Range(0.01, 1)) = 0.5
         _RimLightIntensity ("RimLight Intensity", Range(0, 10)) = 0.5
         _RimLightMask ("RimLight Mask", 2D) = "white" {}
         _RimLightColor ("RimLight Color", Color) = (1, 1, 1, 1)
@@ -361,7 +361,7 @@ Shader "Sroka/SrokaURPToon"
             // -------------------------------------
             // 포함 파일
             // - 모든 셰이더 로직은 이 .hlsl 안에 작성됨, #include를 작성하기 전에 모든 #define을 작성해야 함을 기억하세요
-            #include "SimpleURPToonLitOutlineExample_Shared.hlsl"
+            #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
             ENDHLSL
         }
 
@@ -454,7 +454,7 @@ Shader "Sroka/SrokaURPToon"
             // -------------------------------------
             // 포함 파일
             // - 모든 셰이더 로직은 이 .hlsl 안에 작성됨, #include를 작성하기 전에 모든 #define을 작성해야 함을 기억하세요
-            #include "SimpleURPToonLitOutlineExample_Shared.hlsl"
+            #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
             ENDHLSL
         }
 
@@ -508,7 +508,7 @@ Shader "Sroka/SrokaURPToon"
             // -------------------------------------
             // Includes
             // - all shader logic written inside this .hlsl, remember to write all #define BEFORE writing #include
-            #include "SimpleURPToonLitOutlineExample_Shared.hlsl"
+            #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
             ENDHLSL
         }
 
@@ -562,7 +562,7 @@ Shader "Sroka/SrokaURPToon"
             // -------------------------------------
             // Includes
             // - all shader logic written inside this .hlsl, remember to write all #define BEFORE writing #include
-            #include "SimpleURPToonLitOutlineExample_Shared.hlsl"
+            #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
             ENDHLSL
         }
 
@@ -618,7 +618,7 @@ Shader "Sroka/SrokaURPToon"
             // -------------------------------------
             // Includes
             // - all shader logic written inside this .hlsl, remember to write all #define BEFORE writing #include
-            #include "SimpleURPToonLitOutlineExample_Shared.hlsl"
+            #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
             ENDHLSL
         }
 

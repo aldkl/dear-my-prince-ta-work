@@ -44,11 +44,13 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     litOrShadowArea *= surfaceData.occlusion;
 
     // 얼굴은 일반적으로 NoL 방법을 사용하면 매우 못생기기 때문에 셀셰이드를 무시합니다
-    litOrShadowArea = _IsFace? lerp(0.5, 1, litOrShadowArea) : litOrShadowArea;
+    litOrShadowArea = _IsFace ? lerp(0.5, 1, litOrShadowArea) : litOrShadowArea;
 
     // 조명의 그림자 맵
     litOrShadowArea *= lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
+    lightingData.shadowArea = litOrShadowArea;
 
+    
     half3 litOrShadowColor = lerp(_ShadowMapColor, 1, litOrShadowArea);
 
     half3 lightAttenuationRGB = litOrShadowColor * distanceAttenuation;
@@ -58,36 +60,42 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1);
 }
 
+
+
 half3 ShadeEmission(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 {
     half3 emissionResult = lerp(surfaceData.emission, surfaceData.emission * surfaceData.albedo, _EmissionMulByBaseColor); // 선택적으로 알베도 곱하기
     return emissionResult;
 }
 
+
 half3 ShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata)
 {
-    /*// RimLight
+    // RimLight
+    float3 normalVS = TransformWorldToViewNormal(rimlightdata.normalWS, true);
     half rimLightMask = SAMPLE_TEXTURE2D(_RimLightMask, sampler_RimLightMask, rimlightdata.uv).r;
     float2 screenUV = rimlightdata.positionNDC.xy / rimlightdata.positionNDC.w;
     float depth = SampleSceneDepth(screenUV);
-    float linearEyeDepth = LinearEyeDepth(depth, _ZBufferParams);
+    float linearEyeDepth = LinearEyeDepth(depth, _ZBufferParams) * 0.1f;
+    
     float3 offsetVS = float3(rimlightdata.positionVS.xy + normalVS.xy * _RimLightOffset, rimlightdata.positionVS.z);
     float4 offsetCS = TransformWViewToHClip(offsetVS);
     float4 offsetVP = TransformHClipToViewPortPos(offsetCS);
     float offsetDepth = SampleSceneDepth(offsetVP);
-    float offsetLinearEyeDepth = LinearEyeDepth(offsetDepth, _ZBufferParams);
+    float offsetLinearEyeDepth = LinearEyeDepth(offsetDepth, _ZBufferParams) * 0.1f;
     
     float rimLightRange = step(_RimLightThreshold, offsetLinearEyeDepth - linearEyeDepth);
-    float fresnel = 1 - saturate(dot(normalWS, viewWS));
-    float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * mainLightShadow;
-    
-    return emissionResult;*/
+    float fresnel = 1 - saturate(dot(rimlightdata.normalWS, rimlightdata.viewWS));
+    float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * rimlightdata.rimShadowArea;
+    half3 result = surfaceData.albedo * rimLight * _RimLightColor;
+    return result;
 }
 
-half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half3 additionalLightSumResult, half3 emissionResult, ToonSurfaceData surfaceData, ToonLightingData lightingData)
+half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half3 additionalLightSumResult, half3 emissionResult, half3 rimlightResult, ToonSurfaceData surfaceData, ToonLightingData lightingData)
 {
     // [여기에 무엇이든 작성할 수 있습니다. 이것은 단지 간단한 튜토리얼 방법입니다]
     
     half3 rawLightSum = max(indirectResult, mainLightResult + additionalLightSumResult);
-    return surfaceData.albedo * rawLightSum + emissionResult;
+    
+    return surfaceData.albedo * rawLightSum + emissionResult + rimlightResult;
 }

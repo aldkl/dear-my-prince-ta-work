@@ -20,6 +20,7 @@
 // lit 셰이더를 만드는 경우 이것을 포함하세요. 조명 셰이더 변수,
 // 조명 및 그림자 함수를 포함합니다.
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
 // 재질 셰이더 변수는 SRP 또는 URP 셰이더 라이브러리에 정의되어 있지 않습니다.
 // 이는 _BaseColor, _BaseMap, _BaseMap_ST 및 셰이더의 Properties 섹션의 모든 변수가
@@ -60,8 +61,9 @@ struct Varyings
     float2 uv                       : TEXCOORD0;
     float4 positionWSAndFogFactor   : TEXCOORD1; // xyz: positionWS, w: 버텍스 안개 요소
     half3 normalWS                  : TEXCOORD2;
+    float4 positionNDC              : TEXCOORD3;
+    float3 positionVS               : TEXCOORD4;
     float4 positionCS               : SV_POSITION;
-    float3 positionNDC              : TEXCOORD3;
 
     // GPU 인스턴싱 및 Single Pass 스테레오 렌더링(VR)을 지원하기 위해 다음 섹션을 추가합니다
     UNITY_VERTEX_INPUT_INSTANCE_ID  // PSSL이 아닌 경우, 다음과 같습니다 -> uint instanceID : SV_InstanceID;
@@ -78,7 +80,9 @@ sampler2D _BaseMap;
 sampler2D _EmissionMap;
 sampler2D _OcclusionMap;
 sampler2D _OutlineZOffsetMaskTex;
-sampler2D _RimLightMask;
+
+Texture2D _RimLightMask;
+SamplerState sampler_RimLightMask;
 
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
 // 참조 -> https://blogs.unity3d.com/2019/02/28/srp-batcher-speed-up-your-rendering/
@@ -148,17 +152,22 @@ struct ToonLightingData
 {
     half3   normalWS;
     float3  positionWS;
-    float3  positionCS;
-    float3  positionNDC;
+    float4  positionCS;
     half3   viewDirectionWS;
     float4  shadowCoord;
+    half shadowArea;
 };
 
 struct RimLightData
 {
+    half3   normalWS;
     float3  positionWS;
-    float3  positionCS;
-    float3  positionNDC;
+    float4  positionCS;
+    float3  positionVS;
+    float3  viewWS;
+    float4  positionNDC;
+    float2  uv;
+    half rimShadowArea;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -167,7 +176,7 @@ struct RimLightData
 
 float3 TransformPositionWSToOutlinePositionWS(float3 positionWS, float positionVS_Z, float3 normalWS)
 {
-    // 자신만의 방법으로 대체할 수 있습니다! 여기서는 튜토리얼을 위해 간단한 월드 공간 방법을 작성하겠습니다. 이것이 최선의 방법은 아닙니다!
+    //TODO: 자신만의 방법으로 대체할 수 있습니다! 여기서는 튜토리얼을 위해 간단한 월드 공간 방법을 작성하겠습니다. 이것이 최선의 방법은 아닙니다!
     float outlineExpandAmount = _OutlineWidth * GetOutlineCameraFovAndDistanceFixMultiplier(positionVS_Z);
 
     #if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED) || defined(UNITY_STEREO_DOUBLE_WIDE_ENABLED)
@@ -220,6 +229,9 @@ Varyings VertexShaderWork(Attributes input)
     float4 positionCS = TransformWorldToHClip(positionWS);
     output.positionCS = positionCS;
     
+    output.positionNDC = vertexInput.positionNDC;
+    output.positionVS = vertexInput.positionVS;
+    
 #ifdef ToonShaderIsOutline
     // [ZOffset 마스크 텍스처 읽기]
     // 래스터화 전에는 ddx 및 ddy를 알 수 없기 때문에 버텍스 셰이더에서 tex2D()를 사용할 수 없습니다,
@@ -252,7 +264,7 @@ Varyings VertexShaderWork(Attributes input)
     output.positionCS = positionCS;
 #endif
     //--------------------------------------------------------------------------------------
-    output.positionNDC = positionCS.xyz / positionCS.w;
+
     
     return output;
 }
@@ -317,11 +329,26 @@ ToonLightingData InitializeLightingData(Varyings input)
     ToonLightingData lightingData;
     lightingData.positionWS = input.positionWSAndFogFactor.xyz;
     lightingData.positionCS = input.positionCS;
-    lightingData.positionNDC = input.positionNDC;
     lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);  
     lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
-
+    lightingData.shadowArea = 0;
     return lightingData;
+}
+
+RimLightData InitializeRimLightData(Varyings input)
+{
+    RimLightData rimLightData;
+    rimLightData.positionWS = input.positionWSAndFogFactor.xyz;
+    rimLightData.positionCS = input.positionCS;
+    rimLightData.positionVS = input.positionVS;
+    rimLightData.positionNDC = input.positionNDC;
+    rimLightData.normalWS = normalize(input.normalWS);
+    rimLightData.uv = input.uv;
+    rimLightData.rimShadowArea = 1;
+    // View
+    rimLightData.viewWS = GetWorldSpaceNormalizeViewDir(rimLightData.positionWS);
+    return rimLightData;
+    
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -334,7 +361,7 @@ ToonLightingData InitializeLightingData(Varyings input)
 
 // 이 함수는 조명 로직을 포함하지 않으며, 단지 조명 결과 데이터를 전달할 뿐입니다
 // 이 함수에서 수행하는 작업은 "그림자 매핑 깊이 테스트 positionWS 오프셋 수행"입니다
-half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData)
+half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData, RimLightData rimlightData)
 {
     // 간접 조명
     half3 indirectResult = ShadeGI(surfaceData, lightingData);
@@ -389,19 +416,7 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData)
     // 모든 추가 광원
 
     half3 additionalLightSumResult = 0;
-    /*int additionalLightsCount = GetAdditionalLightsCount();
-    for (int i = 0; i < additionalLightsCount; ++i)
-    {
-        // GetMainLight()와 유사하지만 for 루프 인덱스를 사용합니다. 객체별 빛 인덱스를 찾아내고
-        // 그에 따라 빛 버퍼를 샘플링하여 Light 구조체를 초기화합니다.
-        // ADDITIONAL_LIGHT_CALCULATE_SHADOWS가 정의된 경우 그림자도 계산합니다.
-        int perObjectLightIndex = GetPerObjectLightIndex(i);
-        Light light = GetAdditionalPerObjectLight(perObjectLightIndex, lightingData.positionWS); // 조명에는 원래 positionWS를 사용
-        light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS); // 그림자 테스트에는 오프셋된 positionWS를 사용
 
-        // 추가 광원 셰이딩에 사용되는 다른 함수입니다.
-        additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
-    }*/
 #ifdef _ADDITIONAL_LIGHTS
     // 렌더링되는 객체에 영향을 미치는 빛의 양을 반환합니다.
     // 이러한 빛은 URP의 포워드 렌더러에서 객체별로 컬링됩니다.
@@ -422,7 +437,12 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData)
     // 발광
     half3 emissionResult = ShadeEmission(surfaceData, lightingData);
 
-    return CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult, surfaceData, lightingData);
+    
+    //rimlightData.rimShadowArea = lightingData.shadowArea;
+    half3 RimlightResult = ShadeRimLight(surfaceData, rimlightData);
+
+
+    return CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult, RimlightResult, surfaceData, lightingData);
 }
 
 half3 ConvertSurfaceColorToOutlineColor(half3 originalSurfaceColor)
@@ -458,9 +478,10 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
 
     // ToonLightingData 구조체 채우기:
     ToonLightingData lightingData = InitializeLightingData(input);
+    RimLightData rimlightData = InitializeRimLightData(input);
  
     // 모든 조명 계산 적용
-    half3 color = ShadeAllLights(surfaceData, lightingData);
+    half3 color = ShadeAllLights(surfaceData, lightingData, rimlightData);
 
 #ifdef ToonShaderIsOutline
     color = ConvertSurfaceColorToOutlineColor(color);
