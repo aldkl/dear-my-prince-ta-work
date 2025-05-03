@@ -228,7 +228,7 @@ Shader"Sroka/SrokaURPEntityToon"
         _RimLightThreshold ("RimLight Threshold", Range(0.01, 1)) = 0.5
         _RimLightIntensity ("RimLight Intensity", Range(0, 10)) = 0.5
         _RimLightMask ("RimLight Mask", 2D) = "white" {}
-        _RimLightColor ("RimLight Color", Color) = (1, 1, 1, 1)
+        [HDR]_RimLightColor ("RimLight Color", Color) = (1, 1, 1, 1)
         
         [Header(Shadow Mapping)]
         _ReceiveShadowMappingAmount("Strength", Range(0,1)) = 0.65

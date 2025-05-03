@@ -417,8 +417,9 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
     // 주 광원
     half3 mainLightResult = ShadeSingleLight(surfaceData, lightingData, mainLight, false);
 
+    half3 RimlightResult = LightDirectionShadeRimLight(surfaceData, rimlightData, mainLight);
     
-    
+    half3 litResult = mainLightResult + RimlightResult;
     //==============================================================================================
     // 모든 추가 광원
 
@@ -443,11 +444,7 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
 
     // 발광
     half3 emissionResult = ShadeEmission(surfaceData, lightingData);
-
     
-    //rimlightData.rimShadowArea = lightingData.shadowArea;
-    half3 RimlightResult = ShadeRimLight(surfaceData, rimlightData);
-
 
     return CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult, RimlightResult, surfaceData, lightingData);
 }

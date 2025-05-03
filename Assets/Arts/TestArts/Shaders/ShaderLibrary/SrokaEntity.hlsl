@@ -49,7 +49,7 @@ half SDFShadow(half2 lightVector, half2 uv)
 * @param rimlightdata - 림라이트 계산에 필요한 데이터 구조체
 * @return 계산된 림라이트 색상 값
 */
-half3 ShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata)
+half3 CameraShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata)
 {
     // View Space에서의 노말 벡터 계산
     float3 normalVS = TransformWorldToViewNormal(rimlightdata.normalWS, true);
@@ -85,6 +85,32 @@ half3 ShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata)
     // 림라이트 색상 계산 (알베도 * 림라이트 강도 * 림라이트 색상)
     half3 result = surfaceData.albedo * rimLight * _RimLightColor;
     
+    return result;
+}
+
+
+half3 LightDirectionShadeRimLight(ToonSurfaceData surfaceData, RimLightData rimlightdata, Light mainLight)
+{
+    float3 normalVS = TransformWorldToViewNormal(rimlightdata.normalWS, true);
+    half rimLightMask = SAMPLE_TEXTURE2D(_RimLightMask, sampler_RimLightMask, rimlightdata.uv).r;
+    float2 screenUV = rimlightdata.positionNDC.xy / rimlightdata.positionNDC.w;
+    float depth = SampleSceneDepth(screenUV);
+    float linearEyeDepth = LinearEyeDepth(depth, _ZBufferParams) * 0.1f;
+
+    // Light 방향에서 offset
+    float3 lightDirVS = normalize(mul((float3x3)UNITY_MATRIX_V, mainLight.direction));
+    float3 offsetVS = rimlightdata.positionVS + lightDirVS * _RimLightOffset;
+
+    float4 offsetCS = TransformWViewToHClip(offsetVS);
+    float4 offsetVP = TransformHClipToViewPortPos(offsetCS);
+    float offsetDepth = SampleSceneDepth(offsetVP);
+    float offsetLinearEyeDepth = LinearEyeDepth(offsetDepth, _ZBufferParams) * 0.1f;
+
+    float rimLightRange = step(_RimLightThreshold, offsetLinearEyeDepth - linearEyeDepth);
+    float fresnel = 1 - saturate(dot(rimlightdata.normalWS, rimlightdata.viewWS));
+    float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * mainLight.shadowAttenuation;
+    half3 result = surfaceData.albedo * rimLight * _RimLightColor;
+
     return result;
 }
 #endif
