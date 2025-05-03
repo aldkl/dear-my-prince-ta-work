@@ -24,7 +24,9 @@ Material:
   m_Shader: {fileID: 4800000, guid: 3a29a6fefc5f91049bc331f5d514731b, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - ENABLE_RIM_LIGHT
+  - ENABLE_SDF_SHADOW
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -85,6 +87,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SDFTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -123,6 +129,8 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EmissionMulByBaseColor: 0
+    - _EnableRimLight: 1
+    - _EnableSDFShadow: 1
     - _EnvironmentReflections: 1
     - _GlossMapScale: 1
     - _Glossiness: 0.14142135
@@ -147,6 +155,7 @@ Material:
     - _RimLightIntensity: 0.5
     - _RimLightOffset: 0.005
     - _RimLightThreshold: 0.5
+    - _SDFLerp: 0.2
     - _ShadowSmooth: 0.038
     - _ShadowStrength: 0.5
     - _ShadowThreshold1: 0.25
