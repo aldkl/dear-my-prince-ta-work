@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "CameraSetting", menuName = "Camera/Camera Setting Preset")]
+[CreateAssetMenu(fileName = "CameraSetting", menuName = "ScriptableObjects/Camera Setting Preset")]
 public class CameraSettings : ScriptableObject
 {
     [System.Serializable]
