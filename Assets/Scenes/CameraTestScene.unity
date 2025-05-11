@@ -5200,8 +5200,9 @@ GameObject:
   m_Component:
   - component: {fileID: 74789435}
   - component: {fileID: 74789436}
+  - component: {fileID: 74789437}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: Camera Manager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5234,9 +5235,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61a3389c566d42f4a2942ade2eda78bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  virtualCamera: {fileID: 0}
-  defaultSettings: {fileID: 0}
+  virtualCamera: {fileID: 1070198468}
+  defaultSettings: {fileID: 11400000, guid: c72ee676f71c72c4ba493413b69a1ed8, type: 2}
   targetGroup: {fileID: 1333520570}
+  composer: {fileID: 0}
+--- !u!114 &74789437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 74789434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5569c9a77418446a9c31fcc54c0ccf07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  presets:
+  - presetName: Jump
+    preset: {fileID: 11400000, guid: ecc63607434def040b004b81ba768a38, type: 2}
+    transitionDuration: 1
+  defaultPresetName: CameraSetting
+  onPresetChanged:
+    m_PersistentCalls:
+      m_Calls:
+      - {m_Target: {fileID: 0}, m_TargetAssemblyTypeName: , m_MethodName: , m_Mode: 0, m_Arguments: {m_ObjectArgument: {fileID: 0}, m_ObjectArgumentAssemblyTypeName: , m_IntArgument: 0, m_FloatArgument: 0, m_StringArgument: , m_BoolArgument: 0}, m_CallState: 2}
+    m_CallsDirty: 1
+  cameraManager: {fileID: 0}
+  currentPresetName: 
 --- !u!1001 &76228429
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27691,6 +27717,113 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4824323072242528886, guid: b27651697d0950944b129ce82cef9027, type: 3}
   m_PrefabInstance: {fileID: 491323540}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &373412964
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 373412967}
+  - component: {fileID: 373412966}
+  - component: {fileID: 373412965}
+  m_Layer: 0
+  m_Name: CinemachineCamera
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &373412965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 373412964}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  CameraDistance: 10
+  DeadZoneDepth: 0
+  Composition:
+    ScreenPosition: {x: 0, y: 0}
+    DeadZone:
+      Enabled: 1
+      Size: {x: 0.15696175, y: 0.2}
+    HardLimits:
+      Enabled: 1
+      Size: {x: 0.33924013, y: 0.8}
+      Offset: {x: 0, y: 0}
+  CenterOnActivate: 1
+  TargetOffset: {x: 0, y: 0, z: 0}
+  Damping: {x: 1, y: 1, z: 1}
+  Lookahead:
+    Enabled: 0
+    Time: 0
+    Smoothing: 0
+    IgnoreY: 0
+--- !u!114 &373412966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 373412964}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 1
+    m_Value: 1
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 1322843430}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 10
+    NearClipPlane: 0.1
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
+--- !u!4 &373412967
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 373412964}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.06958237, y: 0, z: 0, w: 0.99757624}
+  m_LocalPosition: {x: 109.75, y: 2.7054741, z: -6.403166}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 7.98, y: 0, z: 0}
 --- !u!1001 &375845396
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -80473,7 +80606,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1070198469}
   - component: {fileID: 1070198468}
-  - component: {fileID: 1070198467}
+  - component: {fileID: 1070198470}
   - component: {fileID: 1070198466}
   - component: {fileID: 1070198465}
   - component: {fileID: 1070198462}
@@ -80537,37 +80670,6 @@ MonoBehaviour:
   zoomSpeed: 1
   minDistance: 1
   maxDistance: 10
---- !u!114 &1070198467
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1070198461}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  CameraDistance: 8.64
-  DeadZoneDepth: 0.3
-  Composition:
-    ScreenPosition: {x: -0.007291641, y: 0.18194474}
-    DeadZone:
-      Enabled: 1
-      Size: {x: 0.07, y: 0.27}
-    HardLimits:
-      Enabled: 1
-      Size: {x: 0.2, y: 0.3}
-      Offset: {x: 0, y: -1}
-  CenterOnActivate: 1
-  TargetOffset: {x: 0, y: 1.41, z: 0}
-  Damping: {x: 1.3, y: 1.3, z: 1.3}
-  Lookahead:
-    Enabled: 0
-    Time: 0
-    Smoothing: 0
-    IgnoreY: 0
 --- !u!114 &1070198468
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -80581,7 +80683,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Priority:
-    Enabled: 1
+    Enabled: 0
     m_Value: 1
   OutputChannel: 1
   StandbyUpdate: 2
@@ -80620,12 +80722,43 @@ Transform:
   m_GameObject: {fileID: 1070198461}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0056024087, y: -0, z: -0, w: 0.9999843}
-  m_LocalPosition: {x: 109.87956, y: 4.4486117, z: -5.175631}
+  m_LocalPosition: {x: 109.75, y: 3.7956667, z: -5.1683145}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: -0.642, y: 0, z: 0}
+--- !u!114 &1070198470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1070198461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  CameraDistance: 8.64
+  DeadZoneDepth: 0.3
+  Composition:
+    ScreenPosition: {x: 0, y: 0.1717596}
+    DeadZone:
+      Enabled: 1
+      Size: {x: 0, y: 0.1383331}
+    HardLimits:
+      Enabled: 1
+      Size: {x: 0.2481012, y: 0.1892591}
+      Offset: {x: 0, y: -1}
+  CenterOnActivate: 1
+  TargetOffset: {x: 0, y: 0.86, z: 0}
+  Damping: {x: 1, y: 1, z: 1}
+  Lookahead:
+    Enabled: 1
+    Time: 0.394
+    Smoothing: 2.3
+    IgnoreY: 0
 --- !u!1001 &1072444929
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -153437,7 +153570,7 @@ Transform:
   m_GameObject: {fileID: 2054231668}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0056024087, y: 0, z: 0, w: 0.9999843}
-  m_LocalPosition: {x: 109.87956, y: 4.4486117, z: -5.175631}
+  m_LocalPosition: {x: 109.75, y: 3.7956667, z: -5.1683145}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -165605,3 +165738,4 @@ SceneRoots:
   - {fileID: 1165806410}
   - {fileID: 1750431024}
   - {fileID: 692280578}
+  - {fileID: 373412967}

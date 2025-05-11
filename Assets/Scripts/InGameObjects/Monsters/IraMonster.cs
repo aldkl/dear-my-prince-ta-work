@@ -18,10 +18,24 @@ public class IraMonster : MonsterBase
     private bool isAttacking = false;
     private Renderer[] allRenderers;
 
-
+    public override void Init()
+    {
+        base.Init();
+        SetAnimEvents();
+    }
+    
     private void Awake()
     {
         allRenderers = GetComponentsInChildren<Renderer>();
+    }
+
+    private void SetAnimEvents()
+    {
+        // Die_L 애니메이션 이벤트 등록
+        AnimationEventManager.Instance.RegisterEvent(animator, "Die_L", AniEventDieDissove, 1.067f);
+
+        // Die_R 애니메이션 이벤트 등록
+        AnimationEventManager.Instance.RegisterEvent(animator, "Die_R", AniEventDieDissove, 1.067f);
     }
 
     public void Update()
@@ -56,7 +70,7 @@ public class IraMonster : MonsterBase
             if (direction.magnitude > 0.3f)
             {
                 // 이동 애니메이션 재생
-                animator.SetBool("bIsRun", true);
+                AnimationUtil.SetBool(animator, ParamHash.BIsRun, true);
 
                 var dir = targetPosition - transform.position;
                 var finalDir = new Vector3(dir.x, 0, dir.z);
@@ -66,20 +80,20 @@ public class IraMonster : MonsterBase
             else
             {
                 // 목표에 도달하면 이동 애니메이션 중지
-                animator.SetBool("bIsRun", false);
+                AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
             }
         }
         else
         {
             // 추적 중이 아니면 이동 애니메이션 중지
-            animator.SetBool("bIsRun", false);
+            AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
         }
     }
 
     // 피격 구현
     public override void Hit(int damage, int stunDamage)
     {
-		animator.SetTrigger("tHit");
+        AnimationUtil.SetTrigger(animator, ParamHash.THit);
 		TakeDamage(damage, stunDamage);
 		// 히트 이펙트 재생
 		//if (hitEffect != null)
@@ -104,10 +118,10 @@ public class IraMonster : MonsterBase
         DevLog.Log(LastAttackType);
         isDieing = true;
 
-        animator.SetTrigger("tDie");
-        animator.SetBool("bIsDie", true);
-        animator.ResetTrigger("tHit");
-        animator.ResetTrigger("tGroggy");
+        AnimationUtil.SetTrigger(animator, ParamHash.TDie);
+        AnimationUtil.SetBool(animator, ParamHash.BIsDie, true);
+        AnimationUtil.ResetTrigger(animator, ParamHash.THit);
+        AnimationUtil.ResetTrigger(animator, ParamHash.TGroggy);
 
         hpBar.gameObject.SetActive(false);
         stunBar.gameObject.SetActive(false);
@@ -118,6 +132,12 @@ public class IraMonster : MonsterBase
             GetComponent<BehaviorGraphAgent>().enabled = false;
             return;
         }
+    }
+
+    public override void StartCatch()
+    {
+        base.StartCatch();
+        ResetStunDuration(5f);
     }
 
     public override void AniEventDieDissove()
@@ -147,9 +167,9 @@ public class IraMonster : MonsterBase
     private async UniTaskVoid AttackAsync(int attackType)
     {
         isAttacking = true;
-        animator.SetBool("bIsAttack", true);
-        animator.SetBool("bIsRun", false);
-        animator.SetInteger("iAttackType", attackType);
+        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
+        AnimationUtil.SetInt(animator, ParamHash.IAttackType, attackType);
 
         var cancellationToken = this.GetCancellationTokenOnDestroy();
 
@@ -167,7 +187,7 @@ public class IraMonster : MonsterBase
             if (this && gameObject)
             {
                 isAttacking = false;
-                animator.SetBool("bIsAttack", false);
+                AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
             }
         }
     }
@@ -192,9 +212,8 @@ public class IraMonster : MonsterBase
     {
         if (isStunned)
             return;
-        
-        animator.SetBool("bIsGroggy", true);
-        animator.SetTrigger("tGroggy");
+        AnimationUtil.SetBool(animator, ParamHash.BIsGroggy, true);
+        AnimationUtil.SetTrigger(animator, ParamHash.TGroggy);
         Debug.Log("AADS");
         stunCancellationTokenSource = new CancellationTokenSource();
         StunAsync(duration, stunCancellationTokenSource.Token).Forget();
@@ -252,7 +271,7 @@ public class IraMonster : MonsterBase
         if (!cancellationToken.IsCancellationRequested)
         {
             if(animator)
-                animator.SetBool("bIsGroggy", false);
+                AnimationUtil.SetBool(animator, ParamHash.BIsGroggy, false);
             isStunned = false;
             CurrentStunPoint = MaxStun;
             if(stunBar)
@@ -300,13 +319,14 @@ public class IraMonster : MonsterBase
 
     public override void SetAniTrigger(string trigger)
     {
+        
     }
 
     public override void SetStateIdle()
     {
-        animator.SetBool("bIsRun", false);
-        animator.SetBool("bIsAttack", false);
-        animator.SetInteger("bLeftTrue", 0);
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
+        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
+        AnimationUtil.SetInt(animator, ParamHash.BLeftTrue, 0);
     }
 
     private void SetMaterialPropertyForAll(string propertyName, float value)
@@ -324,7 +344,7 @@ public class IraMonster : MonsterBase
     private bool ReturnRoutine()
     {
         // 이동 애니메이션 시작
-        animator.SetBool("bIsRun", true);
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, true);
 
         // 원래 위치까지의 방향 계산
         Vector3 dir = originalPosition - transform.position;
@@ -340,7 +360,7 @@ public class IraMonster : MonsterBase
         }
 
         // 이동 애니메이션 종료
-        animator.SetBool("bIsRun", false);
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
         return false;
     }
 }

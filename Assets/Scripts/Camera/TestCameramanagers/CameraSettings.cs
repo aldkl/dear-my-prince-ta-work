@@ -7,17 +7,19 @@ public class CameraSettings : ScriptableObject
     public class PositionComposerSettings
     {
         [Header("Framing")]
-        [Range(0f, 1f)] public float deadZoneWidth = 0.1f;
-        [Range(0f, 1f)] public float deadZoneHeight = 0.1f;
-        [Range(0f, 2f)] public float softZoneWidth = 0.8f;
-        [Range(0f, 2f)] public float softZoneHeight = 0.5f;
+        [Range(0f, 1f)] public float hardLimitsWidth = 0.2f;
+        [Range(0f, 1f)] public float hardLimitsHeight = 0.3f;
+        [Range(0f, 2f)] public float deadZoneWidth = 0.07f;
+        [Range(0f, 2f)] public float deadZoneHeight = 0.27f;
+        
+        [Header("Target Tracking")]
+        public Vector3 targetOffset;
         
         [Header("Composition")]
         [Range(-0.5f, 0.5f)] public float biasX = 0f;
         [Range(-0.5f, 0.5f)] public float biasY = 0f;
         public bool centerOnActivate = true;
         
-        // Damping 제거 - Cinemachine 3.x에서는 다르게 처리됨
     }
     
     [System.Serializable]
