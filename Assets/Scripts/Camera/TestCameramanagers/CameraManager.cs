@@ -1,19 +1,25 @@
-using System;
+/*using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Unity.Cinemachine;
 using DG.Tweening;
 
+/// <summary>
+/// 카메라 설정과 효과를 관리하는 싱글톤 매니저 클래스
+/// </summary>
 public class CameraManager : MonoBehaviourSingleton<CameraManager>
 {
-    [SerializeField] private CinemachineVirtualCamera virtualCamera;
-    [SerializeField] private CameraSettings defaultSettings;
-    [SerializeField] private CinemachineTargetGroup targetGroup;
+    [SerializeField] private CinemachineCamera virtualCamera;     // 시네머신 가상 카메라
+    [SerializeField] private CameraSettings defaultSettings;      // 기본 카메라 설정
+    [SerializeField] private CinemachineTargetGroup targetGroup;  // 여러 타겟을 그룹화하는 시네머신 컴포넌트
     
-    private CinemachineComposer composer;
-    private Dictionary<Transform, CinemachineTargetGroup.Target> targetDict = new Dictionary<Transform, CinemachineTargetGroup.Target>();
-    private List<Tweener> activeTweeners = new List<Tweener>();
+    private CinemachinePositionComposer composer;  // 카메라 구도를 제어하는 시네머신 컴포넌트
+    private Dictionary<Transform, CinemachineTargetGroup.Target> targetDict = new Dictionary<Transform, CinemachineTargetGroup.Target>();  // 타겟 참조 관리 딕셔너리
+    private List<Tweener> activeTweeners = new List<Tweener>();   // 활성화된 트윈 애니메이션 목록
     
+    /// <summary>
+    /// 싱글톤 초기화 메서드
+    /// </summary>
     public override void Init()
     {
         InitializeComponents();
@@ -24,22 +30,25 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 카메라 관련 컴포넌트 초기화
+    /// </summary>
     private void InitializeComponents()
     {
         if (virtualCamera == null)
         {
-            virtualCamera = FindObjectOfType<CinemachineVirtualCamera>();
+            virtualCamera = FindObjectOfType<CinemachineCamera>();
             if (virtualCamera == null)
             {
-                Debug.LogError("No CinemachineVirtualCamera found in the scene!");
+                Debug.LogError("씬에서 CinemachineVirtualCamera를 찾을 수 없습니다!");
                 return;
             }
         }
         
-        composer = virtualCamera.GetCinemachineComponent<CinemachineComposer>();
+        composer = virtualCamera.gameObject.GetComponent<CinemachinePositionComposer>();
         if (composer == null)
         {
-            Debug.LogError("Virtual Camera doesn't have a Composer component!");
+            Debug.LogError("가상 카메라에 Composer 컴포넌트가 없습니다!");
             return;
         }
         
@@ -58,13 +67,19 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 카메라 추적 타겟 추가
+    /// </summary>
+    /// <param name="target">추가할 대상 트랜스폼</param>
+    /// <param name="weight">타겟 가중치 (-1은 기본값 사용)</param>
+    /// <param name="radius">타겟 반경 (-1은 기본값 사용)</param>
     public void AddTarget(Transform target, float weight = -1, float radius = -1)
     {
         if (target == null) return;
         
         if (targetDict.ContainsKey(target))
         {
-            Debug.Log($"Target {target.name} already exists in the group");
+            Debug.Log($"타겟 {target.name}은(는) 이미 그룹에 존재합니다");
             return;
         }
         
@@ -86,6 +101,10 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         targetGroup.m_Targets = targets.ToArray();
     }
     
+    /// <summary>
+    /// 카메라 추적 타겟 제거
+    /// </summary>
+    /// <param name="target">제거할 대상 트랜스폼</param>
     public void RemoveTarget(Transform target)
     {
         if (target == null || !targetDict.ContainsKey(target)) return;
@@ -118,6 +137,12 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         targetDict.Remove(target);
     }
     
+    /// <summary>
+    /// 타겟의 가중치 업데이트
+    /// </summary>
+    /// <param name="target">업데이트할 타겟</param>
+    /// <param name="weight">새 가중치 값</param>
+    /// <param name="duration">전환 시간 (0 이하는 즉시 적용)</param>
     public void UpdateTargetWeight(Transform target, float weight, float duration = 0)
     {
         if (target == null || !targetDict.ContainsKey(target)) return;
@@ -147,6 +172,11 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 하나의 타겟만 활성화하고 나머지는 비활성화
+    /// </summary>
+    /// <param name="target">단독으로 활성화할 타겟</param>
+    /// <param name="duration">전환 시간</param>
     public void SetSoloTarget(Transform target, float duration = 0.5f)
     {
         if (target == null) return;
@@ -164,6 +194,9 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 타겟 그룹 설정 업데이트
+    /// </summary>
     private void UpdateTargetGroup()
     {
         List<CinemachineTargetGroup.Target> targets = new List<CinemachineTargetGroup.Target>();
@@ -174,6 +207,11 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         targetGroup.m_Targets = targets.ToArray();
     }
     
+    /// <summary>
+    /// 카메라 설정 적용
+    /// </summary>
+    /// <param name="settings">적용할 카메라 설정</param>
+    /// <param name="duration">전환 시간 (-1은 설정 내 기본값 사용)</param>
     public void ApplySettings(CameraSettings settings, float duration = -1)
     {
         if (settings == null || composer == null) return;
@@ -194,11 +232,15 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// Composer 설정을 즉시 적용
+    /// </summary>
+    /// <param name="settings">적용할 설정</param>
     private void ApplyComposerSettingsImmediate(CameraSettings.PositionComposerSettings settings)
     {
-        composer.m_DeadZoneWidth = settings.deadZoneWidth;
-        composer.m_DeadZoneHeight = settings.deadZoneHeight;
-        composer.m_SoftZoneWidth = settings.softZoneWidth;
+        composer.DeadZoneWidth = settings.hardLimitsWidth;
+        composer.m_DeadZoneHeight = settings.hardLimitsHeight;
+        composer.m_SoftZoneWidth = settings.DeadZoneWidth;
         composer.m_SoftZoneHeight = settings.softZoneHeight;
         composer.m_BiasX = settings.biasX;
         composer.m_BiasY = settings.biasY;
@@ -207,6 +249,12 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         // Cinemachine 3.x에서는 별도의 Damping 속성이 없으므로 이 부분을 제거
     }
     
+    /// <summary>
+    /// Composer 설정을 부드럽게 전환하여 적용
+    /// </summary>
+    /// <param name="settings">적용할 설정</param>
+    /// <param name="duration">전환 시간</param>
+    /// <param name="curve">전환 애니메이션 커브</param>
     private void ApplyComposerSettingsSmooth(CameraSettings.PositionComposerSettings settings, float duration, AnimationCurve curve)
     {
         AddTweener(DOTween.To(() => composer.m_DeadZoneWidth, x => composer.m_DeadZoneWidth = x, 
@@ -230,6 +278,13 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         // Cinemachine 3.x에서는 별도의 Damping 속성이 없으므로 이 부분을 제거
     }
     
+    /// <summary>
+    /// 데드존 설정
+    /// </summary>
+    /// <param name="width">가로 크기</param>
+    /// <param name="height">세로 크기</param>
+    /// <param name="duration">전환 시간</param>
+    /// <param name="curve">전환 애니메이션 커브</param>
     public void SetDeadZone(float width, float height, float duration = -1, AnimationCurve curve = null)
     {
         if (composer == null) return;
@@ -257,6 +312,13 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 소프트존 설정
+    /// </summary>
+    /// <param name="width">가로 크기</param>
+    /// <param name="height">세로 크기</param>
+    /// <param name="duration">전환 시간</param>
+    /// <param name="curve">전환 애니메이션 커브</param>
     public void SetSoftZone(float width, float height, float duration = -1, AnimationCurve curve = null)
     {
         if (composer == null) return;
@@ -284,6 +346,13 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 화면 바이어스(편향) 설정
+    /// </summary>
+    /// <param name="biasX">X축 바이어스</param>
+    /// <param name="biasY">Y축 바이어스</param>
+    /// <param name="duration">전환 시간</param>
+    /// <param name="curve">전환 애니메이션 커브</param>
     public void SetBias(float biasX, float biasY, float duration = -1, AnimationCurve curve = null)
     {
         if (composer == null) return;
@@ -313,6 +382,10 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     
     // Damping 관련 메서드 제거
     
+    /// <summary>
+    /// 현재 카메라 설정 가져오기
+    /// </summary>
+    /// <returns>현재 카메라 설정</returns>
     public CameraSettings GetCurrentSettings()
     {
         if (composer == null) return null;
@@ -338,12 +411,20 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         return currentSettings;
     }
     
+    /// <summary>
+    /// 트윈 애니메이션 추가 및 관리
+    /// </summary>
+    /// <param name="tweener">추가할 트윈 애니메이션</param>
     private void AddTweener(Tweener tweener)
     {
         activeTweeners.Add(tweener);
         tweener.OnComplete(() => activeTweeners.Remove(tweener));
     }
     
+    /// <summary>
+    /// 특정 속성에 영향을 주는 모든 트윈 애니메이션 중지
+    /// </summary>
+    /// <param name="propertyName">중지할 속성 이름</param>
     private void StopTweensAffecting(string propertyName)
     {
         foreach (var tweener in activeTweeners.ToArray())
@@ -356,6 +437,9 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
     
+    /// <summary>
+    /// 모든 트윈 애니메이션 중지
+    /// </summary>
     private void StopAllTweens()
     {
         foreach (var tweener in activeTweeners)
@@ -364,4 +448,4 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
         activeTweeners.Clear();
     }
-}
+}*/
