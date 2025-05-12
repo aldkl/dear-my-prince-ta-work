@@ -1,4 +1,4 @@
-/*using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Unity.Cinemachine;
@@ -11,11 +11,17 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 {
     [SerializeField] private CinemachineCamera virtualCamera;     // 시네머신 가상 카메라
     [SerializeField] private CameraSettings defaultSettings;      // 기본 카메라 설정
-    [SerializeField] private CinemachineTargetGroup targetGroup;  // 여러 타겟을 그룹화하는 시네머신 컴포넌트
     
+    private CinemachineTargetGroup targetGroup;  // 여러 타겟을 그룹화하는 시네머신 컴포넌트
     private CinemachinePositionComposer composer;  // 카메라 구도를 제어하는 시네머신 컴포넌트
+    private CinemachineConfiner3D confiner;
     private Dictionary<Transform, CinemachineTargetGroup.Target> targetDict = new Dictionary<Transform, CinemachineTargetGroup.Target>();  // 타겟 참조 관리 딕셔너리
     private List<Tweener> activeTweeners = new List<Tweener>();   // 활성화된 트윈 애니메이션 목록
+    
+    
+    
+    
+    
     
     /// <summary>
     /// 싱글톤 초기화 메서드
@@ -24,6 +30,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     {
         InitializeComponents();
         
+        Debug.Log("TESTRSTSEST" + composer);
         if (defaultSettings != null)
         {
             ApplySettings(defaultSettings);
@@ -44,27 +51,22 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
                 return;
             }
         }
-        
+
+        Debug.Log("TESTRSTSEST" + composer);
         composer = virtualCamera.gameObject.GetComponent<CinemachinePositionComposer>();
         if (composer == null)
         {
             Debug.LogError("가상 카메라에 Composer 컴포넌트가 없습니다!");
             return;
         }
-        
-        if (targetGroup == null)
+        confiner = virtualCamera.gameObject.GetComponent<CinemachineConfiner3D>();
+        if (confiner == null)
         {
-            targetGroup = FindObjectOfType<CinemachineTargetGroup>();
-            if (targetGroup == null)
-            {
-                GameObject targetGroupObj = new GameObject("CM Target Group");
-                targetGroup = targetGroupObj.AddComponent<CinemachineTargetGroup>();
-                DontDestroyOnLoad(targetGroupObj);
-            }
-            
-            virtualCamera.Follow = targetGroup.transform;
-            virtualCamera.LookAt = targetGroup.transform;
+            Debug.LogError("가상 카메라에 confiner 컴포넌트가 없습니다!");
+            return;
         }
+
+        targetGroup = GetComponent<CinemachineTargetGroup>();
     }
     
     /// <summary>
@@ -238,15 +240,28 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     /// <param name="settings">적용할 설정</param>
     private void ApplyComposerSettingsImmediate(CameraSettings.PositionComposerSettings settings)
     {
-        composer.DeadZoneWidth = settings.hardLimitsWidth;
-        composer.m_DeadZoneHeight = settings.hardLimitsHeight;
-        composer.m_SoftZoneWidth = settings.DeadZoneWidth;
-        composer.m_SoftZoneHeight = settings.softZoneHeight;
-        composer.m_BiasX = settings.biasX;
-        composer.m_BiasY = settings.biasY;
-        composer.m_CenterOnActivate = settings.centerOnActivate;
+        // 하드 리밋 설정
+        composer.Composition.HardLimits.Enabled = true;
+        composer.Composition.HardLimits.Size = new Vector2(
+            settings.hardLimitsWidth,
+            settings.hardLimitsHeight
+        );
         
-        // Cinemachine 3.x에서는 별도의 Damping 속성이 없으므로 이 부분을 제거
+        // 데드존 설정
+        composer.Composition.DeadZone.Enabled = true;
+        composer.Composition.DeadZone.Size = new Vector2(
+            settings.deadZoneWidth,
+            settings.deadZoneHeight
+        );
+        
+        // 스크린 포지션(바이어스) 설정
+        composer.Composition.ScreenPosition = new Vector2(
+            settings.biasX,
+            settings.biasY
+        );
+        
+        composer.TargetOffset = settings.targetOffset;
+        composer.CenterOnActivate = settings.centerOnActivate;
     }
     
     /// <summary>
@@ -257,26 +272,115 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     /// <param name="curve">전환 애니메이션 커브</param>
     private void ApplyComposerSettingsSmooth(CameraSettings.PositionComposerSettings settings, float duration, AnimationCurve curve)
     {
-        AddTweener(DOTween.To(() => composer.m_DeadZoneWidth, x => composer.m_DeadZoneWidth = x, 
-            settings.deadZoneWidth, duration).SetEase(curve));
-            
-        AddTweener(DOTween.To(() => composer.m_DeadZoneHeight, x => composer.m_DeadZoneHeight = x, 
-            settings.deadZoneHeight, duration).SetEase(curve));
-            
-        AddTweener(DOTween.To(() => composer.m_SoftZoneWidth, x => composer.m_SoftZoneWidth = x, 
-            settings.softZoneWidth, duration).SetEase(curve));
-            
-        AddTweener(DOTween.To(() => composer.m_SoftZoneHeight, x => composer.m_SoftZoneHeight = x, 
-            settings.softZoneHeight, duration).SetEase(curve));
-            
-        AddTweener(DOTween.To(() => composer.m_BiasX, x => composer.m_BiasX = x, 
-            settings.biasX, duration).SetEase(curve));
-            
-        AddTweener(DOTween.To(() => composer.m_BiasY, x => composer.m_BiasY = x, 
-            settings.biasY, duration).SetEase(curve));
-            
-        // Cinemachine 3.x에서는 별도의 Damping 속성이 없으므로 이 부분을 제거
+        // 현재 설정 가져오기
+        Vector2 currentDeadZoneSize = composer.Composition.DeadZone.Size;
+        Vector2 currentScreenPosition = composer.Composition.ScreenPosition;
+        
+        // 데드존 너비/높이 트윈
+        AddTweener(DOTween.To(
+            () => currentDeadZoneSize.x, 
+            width => {
+                var deadZone = composer.Composition.DeadZone;
+                deadZone.Enabled = true;
+                deadZone.Size = new Vector2(width, composer.Composition.DeadZone.Size.y);
+            },
+            settings.deadZoneWidth, 
+            duration
+        ).SetEase(curve));
+        
+        AddTweener(DOTween.To(
+            () => currentDeadZoneSize.y, 
+            height => {
+                var deadZone = composer.Composition.DeadZone;
+                deadZone.Enabled = true;
+                deadZone.Size = new Vector2(composer.Composition.DeadZone.Size.x, height);
+            },
+            settings.deadZoneHeight, 
+            duration
+        ).SetEase(curve));
+        
+        // 스크린 포지션(바이어스) X/Y 트윈
+        AddTweener(DOTween.To(
+            () => currentScreenPosition.x, 
+            biasX => {
+                composer.Composition.ScreenPosition = new Vector2(
+                    biasX, 
+                    composer.Composition.ScreenPosition.y
+                );
+            },
+            settings.biasX, 
+            duration
+        ).SetEase(curve));
+        
+        AddTweener(DOTween.To(
+            () => currentScreenPosition.y, 
+            biasY => {
+                composer.Composition.ScreenPosition = new Vector2(
+                    composer.Composition.ScreenPosition.x,
+                    biasY
+                );
+            },
+            settings.biasY, 
+            duration
+        ).SetEase(curve));
+        
+        // 하드 리밋 너비/높이 트윈
+        Vector2 currentHardLimitsSize = composer.Composition.HardLimits.Size;
+        
+        AddTweener(DOTween.To(
+            () => currentHardLimitsSize.x, 
+            width => {
+                var hardLimits = composer.Composition.HardLimits;
+                hardLimits.Enabled = true;
+                hardLimits.Size = new Vector2(width, composer.Composition.HardLimits.Size.y);
+            },
+            settings.hardLimitsWidth, 
+            duration
+        ).SetEase(curve));
+        
+        AddTweener(DOTween.To(
+            () => currentHardLimitsSize.y, 
+            height => {
+                var hardLimits = composer.Composition.HardLimits;
+                hardLimits.Enabled = true;
+                hardLimits.Size = new Vector2(composer.Composition.HardLimits.Size.x, height);
+            },
+            settings.hardLimitsHeight, 
+            duration
+        ).SetEase(curve));
+        
+        // 타겟 오프셋 트윈
+        AddTweener(DOTween.To(
+            () => composer.TargetOffset,
+            offset => composer.TargetOffset = offset,
+            settings.targetOffset,
+            duration
+        ).SetEase(curve));
     }
+    //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+    public void SetConfinerBox(BoxCollider box)
+    {
+        confiner.BoundingVolume = box;
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     
     /// <summary>
     /// 데드존 설정
@@ -299,21 +403,35 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         
         if (actualDuration <= 0)
         {
-            composer.m_DeadZoneWidth = width;
-            composer.m_DeadZoneHeight = height;
+            composer.Composition.DeadZone.Enabled = true;
+            composer.Composition.DeadZone.Size = new Vector2(width, height);
         }
         else
         {
-            AddTweener(DOTween.To(() => composer.m_DeadZoneWidth, x => composer.m_DeadZoneWidth = x, 
+            Vector2 currentSize = composer.Composition.DeadZone.Size;
+            
+            AddTweener(DOTween.To(
+                () => currentSize.x, 
+                w => {
+                    var deadZone = composer.Composition.DeadZone;
+                    deadZone.Enabled = true;
+                    deadZone.Size = new Vector2(w, deadZone.Size.y);
+                }, 
                 width, actualDuration).SetEase(actualCurve));
                 
-            AddTweener(DOTween.To(() => composer.m_DeadZoneHeight, x => composer.m_DeadZoneHeight = x, 
+            AddTweener(DOTween.To(
+                () => currentSize.y, 
+                h => {
+                    var deadZone = composer.Composition.DeadZone;
+                    deadZone.Enabled = true; 
+                    deadZone.Size = new Vector2(deadZone.Size.x, h);
+                }, 
                 height, actualDuration).SetEase(actualCurve));
         }
     }
     
     /// <summary>
-    /// 소프트존 설정
+    /// 소프트존 설정 (새 Cinemachine 버전에서는 소프트존이 별도로 없어서 하드 리밋으로 대체)
     /// </summary>
     /// <param name="width">가로 크기</param>
     /// <param name="height">세로 크기</param>
@@ -333,15 +451,29 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         
         if (actualDuration <= 0)
         {
-            composer.m_SoftZoneWidth = width;
-            composer.m_SoftZoneHeight = height;
+            composer.Composition.HardLimits.Enabled = true;
+            composer.Composition.HardLimits.Size = new Vector2(width, height);
         }
         else
         {
-            AddTweener(DOTween.To(() => composer.m_SoftZoneWidth, x => composer.m_SoftZoneWidth = x, 
+            Vector2 currentSize = composer.Composition.HardLimits.Size;
+            
+            AddTweener(DOTween.To(
+                () => currentSize.x, 
+                w => {
+                    var hardLimits = composer.Composition.HardLimits;
+                    hardLimits.Enabled = true;
+                    hardLimits.Size = new Vector2(w, hardLimits.Size.y);
+                }, 
                 width, actualDuration).SetEase(actualCurve));
                 
-            AddTweener(DOTween.To(() => composer.m_SoftZoneHeight, x => composer.m_SoftZoneHeight = x, 
+            AddTweener(DOTween.To(
+                () => currentSize.y, 
+                h => {
+                    var hardLimits = composer.Composition.HardLimits;
+                    hardLimits.Enabled = true;
+                    hardLimits.Size = new Vector2(hardLimits.Size.x, h);
+                }, 
                 height, actualDuration).SetEase(actualCurve));
         }
     }
@@ -367,20 +499,33 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         
         if (actualDuration <= 0)
         {
-            composer.m_BiasX = biasX;
-            composer.m_BiasY = biasY;
+            composer.Composition.ScreenPosition = new Vector2(biasX, biasY);
         }
         else
         {
-            AddTweener(DOTween.To(() => composer.m_BiasX, x => composer.m_BiasX = x, 
+            Vector2 currentScreenPosition = composer.Composition.ScreenPosition;
+            
+            AddTweener(DOTween.To(
+                () => currentScreenPosition.x, 
+                x => {
+                    composer.Composition.ScreenPosition = new Vector2(
+                        x, 
+                        composer.Composition.ScreenPosition.y
+                    );
+                }, 
                 biasX, actualDuration).SetEase(actualCurve));
                 
-            AddTweener(DOTween.To(() => composer.m_BiasY, x => composer.m_BiasY = x, 
+            AddTweener(DOTween.To(
+                () => currentScreenPosition.y, 
+                y => {
+                    composer.Composition.ScreenPosition = new Vector2(
+                        composer.Composition.ScreenPosition.x,
+                        y
+                    );
+                }, 
                 biasY, actualDuration).SetEase(actualCurve));
         }
     }
-    
-    // Damping 관련 메서드 제거
     
     /// <summary>
     /// 현재 카메라 설정 가져오기
@@ -392,14 +537,20 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         
         CameraSettings currentSettings = ScriptableObject.CreateInstance<CameraSettings>();
         
-        currentSettings.composerSettings.deadZoneWidth = composer.m_DeadZoneWidth;
-        currentSettings.composerSettings.deadZoneHeight = composer.m_DeadZoneHeight;
-        currentSettings.composerSettings.softZoneWidth = composer.m_SoftZoneWidth;
-        currentSettings.composerSettings.softZoneHeight = composer.m_SoftZoneHeight;
-        currentSettings.composerSettings.biasX = composer.m_BiasX;
-        currentSettings.composerSettings.biasY = composer.m_BiasY;
-        currentSettings.composerSettings.centerOnActivate = composer.m_CenterOnActivate;
-        // Damping 속성 제거
+        // 새 Cinemachine 버전의 필드들에서 값을 가져옴
+        Vector2 deadZoneSize = composer.Composition.DeadZone.Size;
+        Vector2 hardLimitsSize = composer.Composition.HardLimits.Size;
+        Vector2 screenPosition = composer.Composition.ScreenPosition;
+        
+        currentSettings.composerSettings.deadZoneWidth = deadZoneSize.x;
+        currentSettings.composerSettings.deadZoneHeight = deadZoneSize.y;
+        currentSettings.composerSettings.hardLimitsWidth = hardLimitsSize.x;
+        currentSettings.composerSettings.hardLimitsHeight = hardLimitsSize.y;
+        
+        currentSettings.composerSettings.biasX = screenPosition.x;
+        currentSettings.composerSettings.biasY = screenPosition.y;
+        currentSettings.composerSettings.targetOffset = composer.TargetOffset;
+        currentSettings.composerSettings.centerOnActivate = composer.CenterOnActivate;
         
         if (defaultSettings != null)
         {
@@ -448,4 +599,4 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
         activeTweeners.Clear();
     }
-}*/
+}
