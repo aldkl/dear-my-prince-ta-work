@@ -1,4 +1,4 @@
-/*using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -151,4 +151,4 @@ public class CameraPresetSwitcher : MonoBehaviour
     {
         presets.RemoveAll(p => p.presetName == presetName);
     }
-}*/
+}
