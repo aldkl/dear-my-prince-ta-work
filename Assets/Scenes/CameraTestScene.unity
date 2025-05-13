@@ -5237,8 +5237,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   virtualCamera: {fileID: 1070198468}
   defaultSettings: {fileID: 11400000, guid: c72ee676f71c72c4ba493413b69a1ed8, type: 2}
-  targetGroup: {fileID: 1333520570}
-  composer: {fileID: 0}
 --- !u!114 &74789437
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5259,10 +5257,18 @@ MonoBehaviour:
   onPresetChanged:
     m_PersistentCalls:
       m_Calls:
-      - {m_Target: {fileID: 0}, m_TargetAssemblyTypeName: , m_MethodName: , m_Mode: 0, m_Arguments: {m_ObjectArgument: {fileID: 0}, m_ObjectArgumentAssemblyTypeName: , m_IntArgument: 0, m_FloatArgument: 0, m_StringArgument: , m_BoolArgument: 0}, m_CallState: 2}
-    m_CallsDirty: 1
-  cameraManager: {fileID: 0}
-  currentPresetName: 
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: 
+        m_MethodName: 
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1001 &76228429
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -80722,7 +80728,7 @@ Transform:
   m_GameObject: {fileID: 1070198461}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0056024087, y: -0, z: -0, w: 0.9999843}
-  m_LocalPosition: {x: 109.75, y: 3.7956667, z: -5.1683145}
+  m_LocalPosition: {x: 109.75, y: 3.9640694, z: -6.070262}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -80740,7 +80746,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  CameraDistance: 8.64
+  CameraDistance: 9.540004
   DeadZoneDepth: 0.3
   Composition:
     ScreenPosition: {x: 0, y: 0.1717596}
@@ -104515,58 +104521,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 986b64fbffc85ac4f9726eb11a76019c, type: 3}
---- !u!1 &1333520569
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1333520571}
-  - component: {fileID: 1333520570}
-  m_Layer: 0
-  m_Name: Target Group
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1333520570
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1333520569}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e5eb80d8e62d9d145bb50fb783c0f731, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  PositionMode: 0
-  RotationMode: 1
-  UpdateMethod: 2
-  Targets:
-  - Object: {fileID: 1322843430}
-    Weight: 1
-    Radius: 1
-  m_LegacyTargets: []
---- !u!4 &1333520571
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1333520569}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.70710665, z: 0, w: 0.7071069}
-  m_LocalPosition: {x: 109.75, y: 1.3171997, z: 3.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1335409768
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -153570,7 +153524,7 @@ Transform:
   m_GameObject: {fileID: 2054231668}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0056024087, y: 0, z: 0, w: 0.9999843}
-  m_LocalPosition: {x: 109.75, y: 3.7956667, z: -5.1683145}
+  m_LocalPosition: {x: 109.75, y: 3.9640694, z: -6.070262}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -165732,7 +165686,6 @@ SceneRoots:
   - {fileID: 2010598046}
   - {fileID: 191613339}
   - {fileID: 1495874076}
-  - {fileID: 1333520571}
   - {fileID: 74789435}
   - {fileID: 733791153}
   - {fileID: 1165806410}

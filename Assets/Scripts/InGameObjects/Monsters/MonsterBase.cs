@@ -14,6 +14,7 @@ public enum LastAttackType
 // 몬스터의 기본 상태를 관리하는 추상 클래스
 public abstract class MonsterBase : MonoBehaviour
 {
+
     // 몬스터 관련 컴포넌트
     protected MonsterFSM monsterFSM;
     protected CatchableMonster catchableMonster;
@@ -32,18 +33,20 @@ public abstract class MonsterBase : MonoBehaviour
 	[SerializeField] protected HPBar hpBar;
 	[SerializeField] protected StunBar stunBar;
 	[SerializeField] protected GroundDetector groundDetector;
+    [SerializeField] protected float detectionRange = 5f;
+    [SerializeField] protected float attackRange = 1f;
     private int maxHealth;
     private int maxStunPoint;
-    
     
     protected SurprisingState currentSurprisingState;
     protected Vector3 originalPosition;
     protected Vector3 targetPosition;
     protected bool isStunned = false;
     private int currentHealth;
-    private int currentStunPoint;
+    protected int currentStunPoint;
     //protected bool isCatching = false;
     protected bool isChasing = false;
+    protected bool isReturning = false;
     protected bool isDieing = false;
     
     
@@ -72,7 +75,7 @@ public abstract class MonsterBase : MonoBehaviour
         currentStunPoint = maxStunPoint;
         hpBar.SetHP(GetHealthPercentage());
 		stunBar.SetStunPoint(GetStunPointPercentage());
-		animator.SetBool("bIsGrounded", true);
+        AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, true);
     }
 
     private void OnEnable()
@@ -106,6 +109,11 @@ public abstract class MonsterBase : MonoBehaviour
     {
         get { return isChasing; }
         set { isChasing = value; }
+    }
+    public bool IsReturning
+    {
+        get { return isReturning; }
+        set { isReturning = value; }
     }
     public bool IsDieing
     {
@@ -142,6 +150,12 @@ public abstract class MonsterBase : MonoBehaviour
 		get { return isLookLeft; }
 		set { isLookLeft = value; }
 	}
+    
+    public float DetectionRange
+    {
+        get { return detectionRange; }
+        set { detectionRange = value; }
+    }
 
 	public float AttackSpeed { get; set; }
     public float AttackRange { get; set; }
@@ -149,8 +163,7 @@ public abstract class MonsterBase : MonoBehaviour
 
     public void AniLeftRightChange()
     {
-        
-        animator.SetFloat("bLeftTrue", isLookLeft ? 1 : 0);
+        AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, isLookLeft ? 1f : 0f);
     }
     
     // 체력 관련 메서드
@@ -176,14 +189,6 @@ public abstract class MonsterBase : MonoBehaviour
             stunBar.SetStunPoint(GetStunPointPercentage());
         }
         
-        //  스턴 포인트가 0 이하면 스턴
-        if (currentStunPoint <= 0)
-        {
-            currentStunPoint = 0;
-            Stun(3);
-            stunBar.SetStunPoint(0);
-        }    
-
         // 체력이 0 이하면 사망
         if (currentHealth <= 0)
         {
@@ -199,11 +204,11 @@ public abstract class MonsterBase : MonoBehaviour
 		if (isGrounded)
 		{
 			Debug.LogWarning("asd");
-			animator.SetBool("bIsGrounded", true);
+            AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, true);
 		}
 		else
 		{
-			animator.SetBool("bIsGrounded", false);
+            AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, false);
 		}
 	}
 	public void SetTargetPosition(Vector3 position)
@@ -219,13 +224,23 @@ public abstract class MonsterBase : MonoBehaviour
         return currentStunPoint / (float)maxStunPoint;
     }
 
-    public void StartCatch()
+    public void CallAddCameraMngAddTarget()
     {
-        animator.SetBool("bIsCatch", true);
+        CameraManager.Instance.AddTarget(transform, 1, 1);
+    } 
+    public void CallDelCameraMngAddTarget()
+    {
+        CameraManager.Instance.RemoveTarget(transform);
+    }
+    
+    public virtual void StartCatch()
+    {
+        AnimationUtil.SetBool(animator, ParamHash.BIsCatch, true);
         isCatching = true;
-    }    public void EndCatch()
+    }
+    public virtual void EndCatch()
     {
-        animator.SetBool("bIsCatch", false);
+        AnimationUtil.SetBool(animator, ParamHash.BIsCatch, false);
         isCatching = false;
     }
     
@@ -241,7 +256,11 @@ public abstract class MonsterBase : MonoBehaviour
     
     // 기절 상태로 만드는 함수
     public abstract void Stun(float duration);
-    
+    public abstract bool CheckPlayerInDetectionRange();
+    public abstract bool CheckPlayerInAttackRange();
+    public abstract bool CheckIsInSpawnPosition();
+
+    public abstract void LookSide(Vector3 isLeft);
     // 지정된 방향으로 회전하는 함수
     public abstract void RotateTo(Vector3 targetDirection);
     public abstract void SetAniTrigger(string trigger);
@@ -250,4 +269,9 @@ public abstract class MonsterBase : MonoBehaviour
     
     // 원래 위치로 돌아가는 함수
     public abstract bool ReturnToOriginalPosition();
+
+    public virtual void Patrol()
+    {
+        DevLog.Log("Patrolling");
+    }
 }

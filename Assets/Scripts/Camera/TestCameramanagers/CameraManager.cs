@@ -33,7 +33,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         Debug.Log("TESTRSTSEST" + composer);
         if (defaultSettings != null)
         {
-            ApplySettings(defaultSettings);
+            ApplySettings(defaultSettings); 
         }
     }
     
@@ -209,6 +209,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         targetGroup.m_Targets = targets.ToArray();
     }
     
+    //---------------------------------------------------------------------------------------------------
     /// <summary>
     /// 카메라 설정 적용
     /// </summary>
