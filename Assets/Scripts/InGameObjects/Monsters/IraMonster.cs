@@ -42,6 +42,22 @@ public class IraMonster : MonsterBase
     {
         if(IsStun)
             GoToPlayerZ();
+
+        CheckCameraInclude();
+
+    }
+
+    public override void CheckCameraInclude()
+    {
+        if (GetDistanceToPlayer(BattleController.Instance.Player.transform.position) <= cameraRange)
+        {
+            SetCameraMngAddTarget(true);
+        }
+        else
+        {
+            SetCameraMngAddTarget(false);
+        }
+        
     }
 
     private void GoToPlayerZ()
@@ -54,14 +70,23 @@ public class IraMonster : MonsterBase
     private void FixedUpdate()
     {
         Move();
+        ReturnToOriginalPosition();
     }
 
-
+    public static bool IsDirectionLeft(Vector3 dir)
+    {
+        // 방향 벡터를 정규화
+        dir = dir.normalized;
+    
+        // X 성분이 음수면 왼쪽 (월드 기준)
+        return dir.x < 0;
+    }
+    
     public override void Move()
     {
+        targetPosition = BattleController.Instance.Player.gameObject.transform.position;
         // 추적 상태일 때만 이동 처리
-        if (!IsCatching && isChasing && !isAttacking && !isStunned && !isDieing &&
-            currentSurprisingState == SurprisingState.SurprisedEnough && groundDetector.IsGrounded)
+        if (!IsCatching && !isAttacking && IsChasing && !isStunned && !isDieing && groundDetector.IsGrounded)
         {
             // 목표 방향 계산 (Y축은 유지)
             Vector3 direction = targetPosition - transform.position;
@@ -72,10 +97,9 @@ public class IraMonster : MonsterBase
                 // 이동 애니메이션 재생
                 AnimationUtil.SetBool(animator, ParamHash.BIsRun, true);
 
-                var dir = targetPosition - transform.position;
-                var finalDir = new Vector3(dir.x, 0, dir.z);
                 // 타겟 방향으로 이동
-                rb.linearVelocity = finalDir.magnitude > 0.5f ? finalDir.normalized * moveSpeed : Vector3.zero;
+                rb.linearVelocity = direction.magnitude > 0.5f ? direction.normalized * moveSpeed : Vector3.zero;
+                LookSide(direction);
             }
             else
             {
@@ -112,11 +136,13 @@ public class IraMonster : MonsterBase
     // 사망 구현
     public override void Die()
     {
+        if (IsDieing)
+            return;
         // 사망 이펙트 재생
         if (deathEffect != null)
             deathEffect.Play();
         DevLog.Log(LastAttackType);
-        isDieing = true;
+        IsDieing = true;
 
         AnimationUtil.SetTrigger(animator, ParamHash.TDie);
         AnimationUtil.SetBool(animator, ParamHash.BIsDie, true);
@@ -160,7 +186,9 @@ public class IraMonster : MonsterBase
     {
         if (isStunned || isAttacking)
             return;
-
+        
+        var dir = BattleController.Instance.Player.transform.position - transform.position;
+        LookSide(dir.normalized);;
         AttackAsync(attackType).Forget();
     }
 
@@ -212,11 +240,50 @@ public class IraMonster : MonsterBase
     {
         if (isStunned)
             return;
+        
+        currentStunPoint = 0;
+        stunBar.SetStunPoint(0);
         AnimationUtil.SetBool(animator, ParamHash.BIsGroggy, true);
         AnimationUtil.SetTrigger(animator, ParamHash.TGroggy);
         Debug.Log("AADS");
         stunCancellationTokenSource = new CancellationTokenSource();
         StunAsync(duration, stunCancellationTokenSource.Token).Forget();
+    }
+
+    public override float GetDistanceToPlayer(Vector3 checkpos)
+    {
+        var monsterPos = transform.position;
+        float distance = Vector3.Distance(checkpos, monsterPos);
+        return distance;
+    }
+
+    public override bool CheckPlayerInDetectionRange()
+    {
+        return GetDistanceToPlayer(BattleController.Instance.Player.transform.position) <= detectionRange;
+    }
+    
+    public override bool CheckPlayerInAttackRange()
+    {
+        return GetDistanceToPlayer(BattleController.Instance.Player.transform.position) <= attackRange;
+    }
+
+    public override bool CheckIsInSpawnPosition()
+    {
+
+        return GetDistanceToPlayer(originalPosition) <= 1;
+        
+    }
+
+    public override void LookSide(Vector3 dir)
+    {
+        var isLeft = IsDirectionLeft(dir);
+        float yRotation = isLeft ? -90f : 90f;
+            
+        // 오일러 각으로 회전 설정
+        Vector3 newRotation = new Vector3(0f, yRotation, 0f);
+        transform.eulerAngles = newRotation;
+        isLookLeft = isLeft;
+        AniLeftRightChange();
     }
 
     // 스턴 시간 초기화 메서드
@@ -307,8 +374,13 @@ public class IraMonster : MonsterBase
     // 원래 위치로 돌아가는 기능 구현
     public override bool ReturnToOriginalPosition()
     {
-        if (isStunned || !groundDetector.IsGrounded || isDieing)
+        if (isStunned || !groundDetector.IsGrounded || isDieing || !IsReturning)
+        {
+            // 이동 애니메이션 종료
+            if(!isChasing)
+                AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
             return false;
+        }
 
         var res = ReturnRoutine();
         if (res)
@@ -351,6 +423,7 @@ public class IraMonster : MonsterBase
 
 
         var finalDir = new Vector3(dir.x, 0, dir.z);
+        LookSide(finalDir);
         var result = finalDir.magnitude > 0.5;
         if (result)
         {
@@ -359,8 +432,6 @@ public class IraMonster : MonsterBase
             return true;
         }
 
-        // 이동 애니메이션 종료
-        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
         return false;
     }
 }

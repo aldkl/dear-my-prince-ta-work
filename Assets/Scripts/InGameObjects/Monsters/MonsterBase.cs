@@ -1,6 +1,12 @@
 using UnityEngine;
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks.Triggers;
 using LogSystem;
+using Unity.Mathematics;
+using Unity.VisualScripting;
+using CancellationTokenSource = System.Threading.CancellationTokenSource;
 
 public enum LastAttackType
 {
@@ -35,6 +41,7 @@ public abstract class MonsterBase : MonoBehaviour
 	[SerializeField] protected GroundDetector groundDetector;
     [SerializeField] protected float detectionRange = 5f;
     [SerializeField] protected float attackRange = 1f;
+    [SerializeField] protected float cameraRange = 6f;
     private int maxHealth;
     private int maxStunPoint;
     
@@ -160,6 +167,9 @@ public abstract class MonsterBase : MonoBehaviour
 	public float AttackSpeed { get; set; }
     public float AttackRange { get; set; }
 
+    
+    
+    
 
     public void AniLeftRightChange()
     {
@@ -224,13 +234,18 @@ public abstract class MonsterBase : MonoBehaviour
         return currentStunPoint / (float)maxStunPoint;
     }
 
-    public void CallAddCameraMngAddTarget()
+
+    public void SetCameraMngAddTarget(bool isAdd)
     {
-        CameraManager.Instance.AddTarget(transform, 1, 1);
-    } 
-    public void CallDelCameraMngAddTarget()
-    {
-        CameraManager.Instance.RemoveTarget(transform);
+        if (isAdd)
+        {
+            CameraManager.Instance.AddTarget(transform, 0, 1, 0.5f);
+            
+        }
+        else
+        {
+            CameraManager.Instance.RemoveTarget(transform, 1f);
+        }
     }
     
     public virtual void StartCatch()
@@ -274,4 +289,7 @@ public abstract class MonsterBase : MonoBehaviour
     {
         DevLog.Log("Patrolling");
     }
+
+    public abstract float GetDistanceToPlayer(Vector3 Checkpos);
+    public abstract void CheckCameraInclude();
 }

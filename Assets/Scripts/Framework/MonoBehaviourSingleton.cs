@@ -25,7 +25,6 @@ public class MonoBehaviourSingleton<T> : MonoBehaviour, IInitializer where T : M
 #if UNITY_EDITOR
                     EditorApplication.playModeStateChanged += Reset;
 #endif
-                    _instance.Init();
                 }
             }
 
@@ -43,6 +42,7 @@ public class MonoBehaviourSingleton<T> : MonoBehaviour, IInitializer where T : M
     }
 #endif
 
+    
     public virtual void Init() { }
 
     protected virtual void Awake()
@@ -50,6 +50,7 @@ public class MonoBehaviourSingleton<T> : MonoBehaviour, IInitializer where T : M
         if (_instance == null)
         {
             _instance = this as T;
+            Init();
             DontDestroyOnLoad(gameObject); // 씬 전환 시 파괴되지 않도록 설정
         }
         else if (_instance != this)

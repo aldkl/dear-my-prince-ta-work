@@ -519,10 +519,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0038c16c34866b4f9e25c9c0dc0f7e6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Graph: {fileID: 8468432970127492291, guid: 5a647f0d124ea044ba344144a0d28acc, type: 2}
+  m_Graph: {fileID: 8468432970127492291, guid: a2f993040dc5ab74288da2df6264f7a0, type: 2}
   m_BlackboardVariableOverridesList:
   - rid: 3139989294154252366
-  - rid: 6075894249050079299
   - rid: 3435452743310639524
   m_IsInitialised: 0
   m_IsStarted: 0
@@ -544,15 +543,7 @@ MonoBehaviour:
           m_Value0: 10163702792607413903
           m_Value1: 8539001391694844629
         Name: SelfMonsterBase
-        m_Value: {fileID: 0}
-    - rid: 6075894249050079299
-      type: {class: 'BlackboardVariable`1[[UnityEngine.Transform, UnityEngine.CoreModule]]', ns: Unity.Behavior, asm: Unity.Behavior}
-      data:
-        GUID:
-          m_Value0: 4802189545482305457
-          m_Value1: 12402940522796101146
-        Name: Target
-        m_Value: {fileID: 0}
+        m_Value: {fileID: 8905105529805303508}
 --- !u!114 &3643403169934766317
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -588,6 +579,9 @@ MonoBehaviour:
   hpBar: {fileID: 0}
   stunBar: {fileID: 0}
   groundDetector: {fileID: 0}
+  detectionRange: 9
+  attackRange: 1.5
+  cameraRange: 10
   hitEffect: {fileID: -5493568494163649413, guid: 6bcd650c8177f3643bf83d4c6b34278f, type: 3}
   deathEffect: {fileID: 8707315853018605258, guid: ce91665418e407b42aef6d817b2fe55d, type: 3}
   StunEffect: {fileID: 0}

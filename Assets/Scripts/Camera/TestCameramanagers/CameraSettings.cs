@@ -6,18 +6,20 @@ public class CameraSettings : ScriptableObject
     [System.Serializable]
     public class PositionComposerSettings
     {
-        [Header("Framing")]
-        [Range(0f, 1f)] public float hardLimitsWidth = 0.2f;
-        [Range(0f, 1f)] public float hardLimitsHeight = 0.3f;
-        [Range(0f, 2f)] public float deadZoneWidth = 0.07f;
-        [Range(0f, 2f)] public float deadZoneHeight = 0.27f;
+
+        [Header("Camera Position")] 
+        public float cameraDistance = 8f;
+        
+        
+        [Header("Composition")]
+        public Vector2 screenPosition = Vector2.zero;
+        public Vector2 deadZoneSize = Vector2.zero;
+        public Vector2 herdLimitsSize = Vector2.zero;
+        public Vector2 herdLimitsOffset = Vector2.zero;
         
         [Header("Target Tracking")]
         public Vector3 targetOffset;
         
-        [Header("Composition")]
-        [Range(-0.5f, 0.5f)] public float biasX = 0f;
-        [Range(-0.5f, 0.5f)] public float biasY = 0f;
         public bool centerOnActivate = true;
         
     }
@@ -36,6 +38,7 @@ public class CameraSettings : ScriptableObject
     public TransitionSettings transitionSettings = new TransitionSettings();
     
     [Header("Target Settings")]
+    public AnimationCurve targetCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
     public float defaultTargetWeight = 1f;
     public float defaultTargetRadius = 1f;
 }
