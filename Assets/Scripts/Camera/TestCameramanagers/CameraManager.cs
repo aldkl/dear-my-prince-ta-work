@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Unity.Cinemachine;
 using DG.Tweening;
@@ -35,6 +36,8 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             ApplySettings(defaultSettings);
         }
     }
+    
+    
 
     /// <summary>
     /// 카메라 관련 컴포넌트 초기화
@@ -137,65 +140,75 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
     }
 
-    /// <summary>
-    /// 타겟의 가중치 업데이트
-    /// </summary>
-    /// <param name="target">업데이트할 타겟</param>
-    /// <param name="duration">전환 시간 (0 이하는 즉시 적용)</param>
-    /// <param name="weight">새 가중치 값</param>
-    public void UpdateTargetWeight(Transform target, float duration, float weight, bool isEndDel)
+    
+/// <summary>
+/// 타겟의 가중치 업데이트
+/// </summary>
+/// <param name="target">업데이트할 타겟</param>
+/// <param name="duration">전환 시간 (0 이하는 즉시 적용)</param>
+/// <param name="weight">새 가중치 값</param>
+/// <param name="isEndDel">완료 후 삭제 여부</param>
+/// <returns>성공적으로 업데이트 시작했으면 true, 이미 실행 중이면 false</returns>
+public bool UpdateTargetWeight(Transform target, float duration, float weight, bool isEndDel)
+{
+    if (target == null || !targetDict.ContainsKey(target)) return false;
+
+    CinemachineTargetGroup.Target currentTarget = targetDict[target];
+
+    // 즉시 적용 시에는 항상 진행
+    if (duration <= 0)
     {
-        if (target == null || !targetDict.ContainsKey(target)) return;
+        currentTarget.Weight = weight;
+        targetDict[target] = currentTarget;
 
-        CinemachineTargetGroup.Target currentTarget = targetDict[target];
-
-        if (duration <= 0)
+        // 가중치가 0이면 타겟 제거
+        if (weight <= 0.1f && isEndDel)
         {
-            currentTarget.Weight = weight;
-            targetDict[target] = currentTarget;
-
-            // 가중치가 0이면 타겟 제거
-            if (weight <= 0.1f && isEndDel)
-            {
-                targetGroup.Targets.Remove(currentTarget);
-                targetDict.Remove(target);
-            }
+            targetGroup.Targets.Remove(currentTarget);
+            targetDict.Remove(target);
         }
-        else
-        {
-            float startWeight = currentTarget.Weight;
-
-            // 이전에 실행 중인 동일 타겟에 대한 트윈 중지
-            StopTweensAffecting("Target_" + target.GetInstanceID());
-
-            Tweener tweener = DOTween.To(() => startWeight,
-                    w =>
-                    {
-                        if (targetDict.ContainsKey(target))
-                        {
-                            currentTarget.Weight = w;
-                            targetDict[target] = currentTarget;
-                        }
-                    },
-                    weight, duration)
-                .SetEase(defaultSettings != null ? defaultSettings.targetCurve : null)
-                .SetId("Target_" + target.GetInstanceID())
-                .OnComplete(() =>
-                {
-                    Debug.LogError("vsovsosv");
-                    // 가중치가 0이면 타겟 제거
-                    if (weight <= 0.1f && isEndDel)
-                    {
-                        Debug.LogError("ASDASDSA");
-                        CinemachineTargetGroup.Target targetToRemove = targetDict[target];
-                        targetGroup.Targets.Remove(targetToRemove);
-                        targetDict.Remove(target);
-                    }
-                });
-
-            AddTweener(tweener);
-        }
+        return true;
     }
+    else
+    {
+        string targetId = "Target_" + target.GetInstanceID();
+        
+        // 이미 해당 타겟에 대한 트윈이 실행 중이면 새로 시작하지 않음
+        if (IsTweenRunningForTarget(targetId))
+        {
+            return false;
+        }
+
+        float startWeight = currentTarget.Weight;
+
+        Tweener tweener = DOTween.To(() => startWeight,
+                w =>
+                { 
+                    if (targetDict.ContainsKey(target))
+                    {
+                        currentTarget.Weight = w;
+                        targetDict[target] = currentTarget;
+                    }
+                },
+                weight, duration)
+            .SetEase(defaultSettings != null ? defaultSettings.targetCurve : null)
+            .SetId(targetId)
+            .OnComplete(() =>
+            {
+                // 가중치가 0이면 타겟 제거
+                if (weight <= 0.1f && isEndDel)
+                {
+                    CinemachineTargetGroup.Target targetToRemove = targetDict[target];
+                    targetGroup.Targets.Remove(targetToRemove);
+                    targetDict.Remove(target);
+                }
+                DelTweener(targetId);
+            });
+
+        AddTweener(tweener);
+        return true;
+    }
+}
 
     /// <summary>
     /// 하나의 타겟만 활성화하고 나머지는 비활성화
@@ -592,9 +605,19 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     private void AddTweener(Tweener tweener)
     {
         activeTweeners.Add(tweener);
-        tweener.OnComplete(() => activeTweeners.Remove(tweener));
     }
-
+    
+    private void DelTweener(string targetId)
+    {
+        foreach (var tweener in activeTweeners.ToList())
+        {
+            if (tweener.ToString().Contains(targetId))
+            {
+                activeTweeners.Remove(tweener);
+            }
+        }
+    }
+    
     /// <summary>
     /// 특정 속성에 영향을 주는 모든 트윈 애니메이션 중지
     /// </summary>
@@ -610,7 +633,23 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             }
         }
     }
-
+    /// <summary>
+    /// 특정 타겟에 대한 트윈이 실행 중인지 확인
+    /// </summary>
+    /// <param name="targetId">확인할 타겟 ID</param>
+    /// <returns>트윈 실행 중이면 true, 아니면 false</returns>
+    private bool IsTweenRunningForTarget(string targetId)
+    {
+        foreach (var tweener in activeTweeners)
+        {
+            if (tweener.ToString().Contains(targetId) && tweener.IsActive() && !tweener.IsComplete())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    
     /// <summary>
     /// 모든 트윈 애니메이션 중지
     /// </summary>
