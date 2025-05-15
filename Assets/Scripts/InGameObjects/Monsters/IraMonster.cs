@@ -43,7 +43,7 @@ public class IraMonster : MonsterBase
         if(IsStun)
             GoToPlayerZ();
 
-        CheckCameraInclude();
+        //CheckCameraInclude();//누오보 따라가기
 
     }
 
