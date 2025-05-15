@@ -11,15 +11,10 @@ public class CameraConfinersBox : MonoBehaviour
     {
         // 컴포넌트들을 초기화합니다
         myBoxCollider = GetComponent<BoxCollider>();
-        childBoxCollider = GetComponentInChildren<BoxCollider>();
     }
     
     private void Awake()
     {
-        // Awake에서도 초기화합니다
-        if (childBoxCollider == null)
-            childBoxCollider = GetComponentInChildren<BoxCollider>();
-            
         if (myBoxCollider == null)
             myBoxCollider = GetComponent<BoxCollider>();
     }
