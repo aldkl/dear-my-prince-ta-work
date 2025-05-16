@@ -55,25 +55,39 @@ public class CameraConfinersBox : MonoBehaviour
         // 자신의 Box Collider 그리기 (녹색)
         if (myBoxCollider != null)
         {
+            Matrix4x4 originalMatrix = Gizmos.matrix;
+            
             // 녹색 기즈모로 설정
             Gizmos.color = new Color(0f, 1f, 0f, 0.3f); // 반투명 녹색
+            
+            // 현재 오브젝트의 변환 매트릭스를 적용
+            Gizmos.matrix = transform.localToWorldMatrix;
             
             // 자신의 Box Collider의 위치와 크기를 사용하여 기즈모 그리기
             Gizmos.DrawWireCube(myBoxCollider.center, myBoxCollider.size);
             Gizmos.DrawCube(myBoxCollider.center, myBoxCollider.size);
             
+            // 매트릭스 복원
+            Gizmos.matrix = originalMatrix;
         }
         
         // 자식의 Box Collider 그리기 (파란색)
         if (childBoxCollider != null)
         {
+            Matrix4x4 originalMatrix = Gizmos.matrix;
+            
             // 파란색 기즈모로 설정
             Gizmos.color = new Color(0f, 0f, 1f, 0.3f); // 반투명 파란색
+            
+            // 자식 오브젝트의 변환 매트릭스를 적용
+            Gizmos.matrix = childBoxCollider.transform.localToWorldMatrix;
             
             // 자식의 Box Collider의 위치와 크기를 사용하여 기즈모 그리기
             Gizmos.DrawWireCube(childBoxCollider.center, childBoxCollider.size);
             Gizmos.DrawCube(childBoxCollider.center, childBoxCollider.size);
             
+            // 매트릭스 복원
+            Gizmos.matrix = originalMatrix;
         }
     }
 }
