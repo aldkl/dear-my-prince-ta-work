@@ -160693,7 +160693,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 1184219183}
+    TrackingTarget: {fileID: 1322843429}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
@@ -174292,6 +174292,80 @@ Mesh:
     offset: 0
     size: 0
     path: 
+--- !u!1001 &1602648788
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1755754742}
+    m_Modifications:
+    - target: {fileID: 291415633447439012, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -10.72
+      objectReference: {fileID: 0}
+    - target: {fileID: 648211544946763605, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_Size.z
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 648211544946763605, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_IsTrigger
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 34.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 5.41
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 18.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2984076057551963863, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_Name
+      value: ConfinerCheckBox (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+--- !u!4 &1602648789 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+  m_PrefabInstance: {fileID: 1602648788}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1615351159
 GameObject:
   m_ObjectHideFlags: 0
@@ -182484,6 +182558,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1413782352}
+  - {fileID: 1602648789}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!43 &1758889237
@@ -259798,6 +259873,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1755754742}
     m_Modifications:
+    - target: {fileID: 291415633447439012, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -11
+      objectReference: {fileID: 0}
+    - target: {fileID: 648211544946763605, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_Size.z
+      value: 14
+      objectReference: {fileID: 0}
     - target: {fileID: 2944211436646347363, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
       propertyPath: m_LocalPosition.x
       value: 9.08
@@ -259841,6 +259924,10 @@ PrefabInstance:
     - target: {fileID: 2984076057551963863, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
       propertyPath: m_Name
       value: ConfinerCheckBox
+      objectReference: {fileID: 0}
+    - target: {fileID: 4428220793578688158, guid: dc83e8bf5114b7d469c1964597db0732, type: 3}
+      propertyPath: m_Size.z
+      value: 13.7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
