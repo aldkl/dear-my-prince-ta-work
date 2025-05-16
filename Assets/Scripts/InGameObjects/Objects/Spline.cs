@@ -7,20 +7,34 @@ public class Spline : MonoBehaviour
 {
     public SplineZoneCollider FrontZone;
     public SplineZoneCollider BackZone;
-    public SplineContainer splineContainer; // Spline 대신 SplineContainer 사용
+    public SplineContainer splineContainer;
     
     public float duration = 5f; // 전체 경로를 이동하는 데 걸리는 시간
     public bool loop = true; // 반복 여부
+    
+    [Header("Map Section Control")]
+    [SerializeField] private int sectionIndexOffset = 1; // Front: +1, Back: -1로 작동할 오프셋
     
     private float t = 0f;
     private GameObject playerObject; // 스플라인을 따라 이동할 플레이어 객체
     private bool isMoving = false;
     private Coroutine moveCoroutine;
     private SplineZoneCollider activeZone; // 현재 활성화된 존 참조
+    private MapManager mapManager; // 직접 참조용 변수
 
     private void Start()
     {
         // 초기화
+    }
+    
+    // MapManager 참조 가져오기
+    private MapManager GetMapManager()
+    {
+        if (mapManager == null)
+        {
+            mapManager = MapManager.Instance;
+        }
+        return mapManager;
     }
     
     // 스플라인 이동 시작 메서드
@@ -43,20 +57,38 @@ public class Spline : MonoBehaviour
             // 현재 활성화된 존 저장
             activeZone = isForward ? FrontZone : BackZone;
             
-            // 다른 존의 콜라이더도 비활성화
-            if (isForward && BackZone != null)
+            // 맵 매니저 참조 가져오기
+            MapManager mapManager = GetMapManager();
+            
+            // 방향에 따라 맵 섹션 인덱스 이동 (Front: +1, Back: -1)
+            if (isForward)
             {
-                BackZone.DisableCollider();
+                // Front 방향으로 이동 시 섹션 인덱스 증가
+                mapManager.MoveToNextSection(sectionIndexOffset);
+                
+                // Back 존 콜라이더 비활성화
+                if (BackZone != null)
+                {
+                    BackZone.DisableCollider();
+                }
             }
-            else if (!isForward && FrontZone != null)
+            else
             {
-                FrontZone.DisableCollider();
+                // Back 방향으로 이동 시 섹션 인덱스 감소
+                mapManager.MoveToNextSection(-sectionIndexOffset);
+                mapManager.UpdateVisibleSections();
+                // Front 존 콜라이더 비활성화
+                if (FrontZone != null)
+                {
+                    FrontZone.DisableCollider();
+                }
             }
             
             // 코루틴 시작
             moveCoroutine = StartCoroutine(MoveAlongSpline(isForward));
             isMoving = true;
-            playerObject.GetComponentInChildren<Animator>().SetBool("bIsRun", true);
+            var animator = playerObject.GetComponentInChildren<Animator>();
+            AnimationUtil.SetBool(animator, ParamHash.BIsRun, true);
             playerObject.GetComponent<MovementPhysics>().IsSpline = true;
             Debug.Log("스플라인 이동 시작: " + (isForward ? "정방향" : "역방향"));
         }
@@ -72,12 +104,13 @@ public class Spline : MonoBehaviour
         }
         
         isMoving = false;
-        // Debug.Log("스플라인 이동 중단");
-        // playerObject.GetComponentInChildren<Animator>().SetBool("bIsRun", false);
+        
         if(playerObject)
+        {
             playerObject.GetComponent<MovementPhysics>().IsSpline = false;
-        // 콜라이더 다시 활성화
-        EnableAllColliders();
+            var animator = playerObject.GetComponentInChildren<Animator>();
+            AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
+        }
     }
     
     // 스플라인을 따라 이동하는 코루틴
@@ -116,17 +149,20 @@ public class Spline : MonoBehaviour
         Vector3 finalPosition = splineContainer.EvaluatePosition(finalNormalizedTime);
         playerObject.transform.position = finalPosition;
 
+        // 이동이 완료된 후에 플레이어 상태 업데이트
         if (playerObject.GetComponent<GroundDetector>().IsGrounded)
         {
             playerObject.GetComponent<MovementPhysics>().IsSpline = false;
         }
-        playerObject.GetComponentInChildren<Animator>().SetBool("bIsRun", false);
+        
+        var animator = playerObject.GetComponentInChildren<Animator>();
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
+        
         // 이동이 끝났으므로 콜라이더 다시 활성화
         EnableAllColliders();
-        
-        
-        
+        mapManager.UpdateVisibleSections();
         isMoving = false;
+        Debug.Log("스플라인 이동 완료");
     }
     
     // 모든 콜라이더 활성화
@@ -145,7 +181,10 @@ public class Spline : MonoBehaviour
     
     private void OnDisable()
     {
-        // 컴포넌트가 비활성화될 때 이동 중단
-        StopSplineMovement();
+        // 컴포넌트가 비활성화될 때만 이동 중단
+        if (isMoving)
+        {
+            StopSplineMovement();
+        }
     }
 }

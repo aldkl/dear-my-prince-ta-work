@@ -8,9 +8,10 @@ public class SplineZoneCollider : MonoBehaviour
         Front,
         Back
     }
-
+    
     public ZoneType zoneType; // 프론트존인지 백존인지 구분하는 타입
     public Spline splineController; // 제어할 스플라인 컨트롤러 참조
+
 
     private bool playerInZone = false; // 플레이어가 존 안에 있는지 여부
     private MovementInputHandler playerMovementInput; // 플레이어의 입력 처리기 참조
