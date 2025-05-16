@@ -36,7 +36,7 @@ public class MapManager : MonoBehaviour
     [SerializeField] private GameObject mapSectionsRoot; // 맵 섹션들의 최상위 부모 오브젝트
     private Transform[] mapSections; // 맵 섹션 자식들의 Transform 배열
     
-    private int currentSectionIndex = 0; // 현재 활성화된 섹션 인덱스
+    [SerializeField] private int currentSectionIndex = 0; // 현재 활성화된 섹션 인덱스
     
     // 새로운 씬에서 인스턴스 찾기 위한 정적 프로퍼티
     public static MapManager Instance
