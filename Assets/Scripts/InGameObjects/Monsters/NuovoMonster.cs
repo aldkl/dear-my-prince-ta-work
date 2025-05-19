@@ -223,7 +223,17 @@ public class NuovoMonster : MonsterBase
             }
         }
     }
-
+    public override void AniEventAttackAreaStart()
+    {
+        
+        
+    }
+    
+    public override void AniEventAttackAreaEnd()
+    {
+        
+        
+    }
     private void ApplyDamageToPlayer()
     {
         var hitColliders = Physics.OverlapSphere(transform.position, AttackRange);

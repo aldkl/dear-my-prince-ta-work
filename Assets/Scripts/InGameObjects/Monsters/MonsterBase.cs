@@ -55,14 +55,17 @@ public abstract class MonsterBase : MonoBehaviour
     protected bool isChasing = false;
     protected bool isReturning = false;
     protected bool isDieing = false;
-    
-    
+    protected bool isWaiting;
+    private CancellationTokenSource waitCts;
+
+    protected MonsterAttackArea attackArea;
+
     protected internal LastAttackType LastAttackType { get; set; } = LastAttackType.None;
 
     // 체력 관련 이벤트
     public event Action OnDeath;
 
-    public virtual void Init()
+    public virtual UniTask Init()
     {
         // 컴포넌트 초기화
         monsterFSM = GetComponent<MonsterFSM>();
@@ -74,8 +77,7 @@ public abstract class MonsterBase : MonoBehaviour
         hpBar = GetComponentInChildren<HPBar>();
         stunBar = GetComponentInChildren<StunBar>();
         groundDetector = GetComponentInChildren<GroundDetector>();
-        // 초기 위치 저장
-        originalPosition = transform.position;
+        
         
         // 체력 초기화
         currentHealth = maxHealth;
@@ -83,6 +85,7 @@ public abstract class MonsterBase : MonoBehaviour
         hpBar.SetHP(GetHealthPercentage());
 		stunBar.SetStunPoint(GetStunPointPercentage());
         AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, true);
+        return UniTask.CompletedTask;
     }
 
     private void OnEnable()
@@ -163,13 +166,22 @@ public abstract class MonsterBase : MonoBehaviour
         get { return detectionRange; }
         set { detectionRange = value; }
     }
+    
+    public bool IsWaiting
+    {
+        get { return isWaiting; }
+        set { isWaiting = value; }
+    }
+    
+    public Vector3 OriginalPosition
+    {
+        get { return originalPosition; }
+        set { originalPosition = value; }
+    }
 
-	public float AttackSpeed { get; set; }
+    public float AttackSpeed { get; set; }
+    public float AttackDelayTime { get; set; }
     public float AttackRange { get; set; }
-
-    
-    
-    
 
     public void AniLeftRightChange()
     {
@@ -181,7 +193,53 @@ public abstract class MonsterBase : MonoBehaviour
     {
         return currentHealth > 0;
     }
-    
+
+    /// <summary>
+    /// 지정된 시간(초) 동안 대기하는 비동기 메서드입니다.
+    /// 이미 대기 중인 경우 기존 대기를 취소하고 새로운 대기를 시작합니다.
+    /// </summary>
+    /// <param name="sec">대기할 시간(초)</param>
+    /// <returns>대기가 정상적으로 완료되면 true, 취소되면 false를 반환합니다</returns>
+    public async UniTask<bool> WaitForSeconds(float sec)
+    {
+        // 이미 대기 중이라면 기존 대기 취소
+        if (isWaiting && waitCts != null)
+        {
+            waitCts.Cancel();
+            waitCts.Dispose();
+        }
+        
+        // 새로운 CancellationTokenSource 생성
+        waitCts = new CancellationTokenSource();
+        
+        // 게임오브젝트 파괴 시 자동 취소를 위한 토큰 생성
+        var destroyToken = this.GetCancellationTokenOnDestroy();
+        
+        // 두 토큰을 연결해 하나라도 취소되면 작업이 취소되도록 함
+        var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(waitCts.Token, destroyToken);
+        
+        isWaiting = true;
+        
+        try
+        {
+            await UniTask.Delay(
+                TimeSpan.FromSeconds(sec),
+                ignoreTimeScale: false,
+                delayTiming: PlayerLoopTiming.Update,
+                cancellationToken: linkedCts.Token);
+            
+            return true; // 정상적으로 완료됨
+        }
+        catch (OperationCanceledException)
+        {
+            return false; // 작업이 취소됨
+        }
+        finally
+        {
+            linkedCts.Dispose();
+            isWaiting = false;
+        }
+    }
     
     public void TakeDamage(int damage, int stunDamage)
     {
@@ -191,6 +249,7 @@ public abstract class MonsterBase : MonoBehaviour
             return;
         }
         DevLog.Log(this.damage+" damage");
+        
         currentHealth -= damage;
         hpBar.SetHP(GetHealthPercentage());
         if (!isStunned)
@@ -227,11 +286,11 @@ public abstract class MonsterBase : MonoBehaviour
     }
     public float GetHealthPercentage()
     {
-        return currentHealth / (float)maxHealth;
+        return currentHealth / (float)maxHealth * 100;
     }
     public float GetStunPointPercentage()
     {
-        return currentStunPoint / (float)maxStunPoint;
+        return currentStunPoint / (float)maxStunPoint * 100;
     }
 
 
@@ -287,9 +346,10 @@ public abstract class MonsterBase : MonoBehaviour
 
     public virtual void Patrol()
     {
-        DevLog.Log("Patrolling");
     }
 
     public abstract float GetDistanceToPlayer(Vector3 Checkpos);
     public abstract void CheckCameraInclude();
+    public abstract void AniEventAttackAreaStart();
+    public abstract void AniEventAttackAreaEnd();
 }

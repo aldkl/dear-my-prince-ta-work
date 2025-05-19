@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using Unity.Behavior;
 using UnityEngine;
 
@@ -6,15 +7,23 @@ public enum SpawnType
 {
     Normal,
     Boss,
+    Player,
 }
-public interface ISpawner<SpawnData, SpawnTarget> 
-    where SpawnData : class, new() where SpawnTarget : class, new()
+// 공통 인터페이스
+public interface IBaseSpawner
 {
-    public SpawnType SpawnType { get; set;}
-    public IDataRepository<SpawnData> SpawnDataRepository { get; }
-    public IDataRepository<SpawnTarget> SpawnTargetRepository { get; }
-    public void Spawn(string spawnId);
-    public string GetSpawnerId();
+    SpawnType SpawnType { get; }
+    UniTask<GameObject> Spawn(string spawnId);
+    string GetSpawnerId();
+}
+
+// 기존 인터페이스는 이를 확장
+public interface ISpawner<TSpawnData, TSpawnTarget> : IBaseSpawner
+    where TSpawnData : class, new() 
+    where TSpawnTarget : class, new()
+{
+    IDataRepository<TSpawnData> SpawnDataRepository { get; }
+    IDataRepository<TSpawnTarget> SpawnTargetRepository { get; }
 }
 
 public class SpawnData : ILoadableResource, IDependentData
@@ -38,12 +47,14 @@ public class MonsterSpawner : MonoBehaviour, ISpawner<SpawnData, MonsterData>
     private string spawnId;
     [SerializeField] private bool useUniqueSpawnId;
     [SerializeField] string uniqueSpawnId;
+    [SerializeField] private Transform returnPosition;
+    [SerializeField] private Transform patrolPos1;
+    [SerializeField] private Transform patrolPos2;
     private string SpawnId => spawnId ?? gameObject.GetInstanceID().ToString();
     public SpawnType SpawnType { get; set; } = SpawnType.Normal;
     public IDataRepository<SpawnData> SpawnDataRepository => DataManager.Instance.GetRepository<SpawnData>();
     public IDataRepository<MonsterData> SpawnTargetRepository => DataManager.Instance.GetRepository<MonsterData>();
-
-    public async void Spawn(string spawnId)
+    public async UniTask<GameObject> Spawn(string spawnId)
     {
         var spawnData = SpawnDataRepository.Find(data => data.Id == spawnId);
         var spawnTarget = SpawnTargetRepository.Find(data => data.Mob_Code == spawnData.MonsterData_Id);
@@ -55,12 +66,15 @@ public class MonsterSpawner : MonoBehaviour, ISpawner<SpawnData, MonsterData>
             monsterBase.MaxStun = spawnTarget.Mob_StunPoint;
             monsterBase.MoveSpeed = spawnTarget.Mob_MoveSpeed;
             monsterBase.AttackSpeed = spawnTarget.Mob_AttackSpeed / 100f;
+            monsterBase.AttackDelayTime = spawnTarget.Mob_AttackDelayTime;
             monsterBase.AttackRange = 1.2f;
+            monsterBase.AttackRange = 1.2f;
+            monsterBase.OriginalPosition = returnPosition.position;
             //,..
 
-            monsterBase.Init();
+            await monsterBase.Init();
         }
-        
+        return goInst;
     }
 
     public string GetSpawnerId()
@@ -83,6 +97,7 @@ public class MonsterData
     public float Mob_StunTime { get; set; }
     public float Mob_CatchTime { get; set; }
     public float Mob_AttackSpeed { get; set; }
+    public float Mob_AttackDelayTime { get; set; }
     public float Mob_MoveSpeed { get; set; }
     public int Mob_ObjectBaseDmg { get; set; }
     public int Mob_ObjectBaseDmg2 { get; set; }

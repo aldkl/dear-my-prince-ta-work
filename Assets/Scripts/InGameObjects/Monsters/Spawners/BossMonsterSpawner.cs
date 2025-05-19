@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 public class BossSpawner : MonoBehaviour, ISpawner<BossSpawnData,MonsterData>
@@ -9,7 +10,7 @@ public class BossSpawner : MonoBehaviour, ISpawner<BossSpawnData,MonsterData>
     public IDataRepository<BossSpawnData> SpawnDataRepository { get; }
     public IDataRepository<MonsterData> SpawnTargetRepository { get; }
 
-    public async void Spawn(string spawnId)
+    public async UniTask<GameObject> Spawn(string spawnId)
     {
         var spawnData = SpawnDataRepository.Find(data => data.Id == spawnId);
         var spawnTarget = SpawnTargetRepository.Find(data => data.Mob_Code == spawnData.Id);
@@ -20,11 +21,13 @@ public class BossSpawner : MonoBehaviour, ISpawner<BossSpawnData,MonsterData>
             monsterBase.MaxHealth = spawnTarget.Mob_Hp;
             monsterBase.MoveSpeed = spawnTarget.Mob_MoveSpeed;
             monsterBase.AttackSpeed = spawnTarget.Mob_AttackSpeed;
+            monsterBase.AttackDelayTime = spawnTarget.Mob_AttackDelayTime;
             monsterBase.MaxStun = spawnTarget.Mob_StunPoint;
 
             //,..
-            monsterBase.Init();
+            await monsterBase.Init();
         }
+        return goInst;
     }
 
     public string GetSpawnerId()

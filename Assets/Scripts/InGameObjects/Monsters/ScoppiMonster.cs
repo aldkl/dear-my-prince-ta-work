@@ -29,6 +29,30 @@ public class SacoppiMonster : MonsterBase
     private void Awake()
     {
         allRenderers = GetComponentsInChildren<Renderer>();
+        attackArea = GetComponentInChildren<MonsterAttackArea>(true);
+
+
+        if (attackArea)
+        {
+            attackArea.gameObject.SetActive(false);
+            attackArea.PlayerHit += OnPlayerHit;
+        }
+    }
+    private void OnDestroy()
+    {
+        // 이벤트 구독 해제 (메모리 누수 방지)
+        if (attackArea)
+        {
+            attackArea.PlayerHit -= OnPlayerHit;
+        }
+    }
+    private void OnPlayerHit(Collider obj)
+    {
+        var player = obj.GetComponent<Player>();
+        if (player)
+        {Debug.Log("Player Hit ++  " + damage);
+            player.TakeDamage(damage);
+        }
     }
 
     private void SetAnimEvents()
@@ -92,7 +116,6 @@ public class SacoppiMonster : MonsterBase
             // 목표 방향 계산 (Y축은 유지)
             Vector3 direction = targetPosition - transform.position;
             direction.y = 0;
-
             if (direction.magnitude > 0.3f)
             {
                 // 이동 애니메이션 재생
@@ -191,10 +214,55 @@ public class SacoppiMonster : MonsterBase
             return;
         
         var dir = player.transform.position - transform.position;
-        LookSide(dir.normalized);;
+        LookSide(dir.normalized);
+        
         AttackAsync(attackType).Forget();
     }
-
+    
+    
+    /// <summary>
+    /// 공격 시 플레이어 방향으로 X축으로만 포물선을 그리며 이동합니다.
+    /// 거리에 관계없이 항상 같은 크기의 포물선을 그립니다.
+    /// </summary>
+    /// <param name="cancellationToken">작업 취소 토큰</param>
+    /// <returns>이동 완료까지 기다리는 비동기 작업</returns>
+    private async UniTask JumpAttack(CancellationToken cancellationToken)
+    {
+        // 플레이어와의 X축 차이만 계산
+        float directionX = player.transform.position.x - transform.position.x;
+    
+        
+        
+        if (Mathf.Abs(directionX) < 0.1f) return; // 너무 가까우면 이동하지 않음
+    
+        // 방향 정규화 (부호만 유지)
+        float directionSignX = Mathf.Sign(directionX);
+        // 이동 설정값
+        float dashDistance =  5.0f; // 최대 5미터까지 이동
+        float jumpHeight = 0.4f;  // 항상 일정한 높이
+        float jumpDuration = 0.9f;
+    
+        // 시작 위치 저장
+        Vector3 startPosition = transform.position;
+    
+        // 목표 위치는 X축만 변경
+        Vector3 targetPosition = new Vector3(
+            startPosition.x + (directionSignX * dashDistance), 
+            startPosition.y, 
+            startPosition.z
+        );
+        
+        LookSide(targetPosition.normalized);
+        
+        // DOTween의 DOJump를 사용하여 포물선 이동 구현
+        // numJumps 매개변수를 1로 설정하여 단일 포물선 형태로 이동
+        transform.DOJump(targetPosition, jumpHeight, 1, jumpDuration)
+            .SetEase(Ease.OutQuad);
+    
+        // 포물선 이동이 완료될 때까지 대기
+        await UniTask.Delay(TimeSpan.FromSeconds(jumpDuration), cancellationToken: cancellationToken);
+    }
+    
     private async UniTaskVoid AttackAsync(int attackType)
     {
         isAttacking = true;
@@ -206,9 +274,13 @@ public class SacoppiMonster : MonsterBase
 
         try
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
-            ApplyDamageToPlayer();
+            // 공격 시작 시 X축으로만 대시 공격 실행
+        
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
+            await JumpAttack(cancellationToken);
+            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
+        
+            await UniTask.Delay(TimeSpan.FromSeconds(AttackDelayTime), cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -221,6 +293,24 @@ public class SacoppiMonster : MonsterBase
                 isAttacking = false;
                 AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
             }
+        }
+    }
+
+    public override void AniEventAttackAreaStart()
+    {
+        
+        if (attackArea)
+        {
+            attackArea.gameObject.SetActive(true);
+        }
+        
+    }
+    
+    public override void AniEventAttackAreaEnd()
+    {
+        if (attackArea)
+        {
+            attackArea.gameObject.SetActive(false);
         }
     }
 
