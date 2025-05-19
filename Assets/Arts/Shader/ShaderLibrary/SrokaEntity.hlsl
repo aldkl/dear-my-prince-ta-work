@@ -33,7 +33,7 @@ half SDFShadow(half2 lightVector, half2 uv)
     // 최종 그림자 감쇠값 계산
     // FaceShadowRange를 기준으로 _SDFLerp 범위 내에서 부드럽게 변화하는 값 생성
     // _SDFLerp는 그림자 경계의 부드러움을 제어하는 파라미터
-    float lightAttenuation = smoothstep(FaceShadowRange - _SDFLerp, FaceShadowRange + _SDFLerp, FaceShadow);
+    float lightAttenuation = 1 - smoothstep(FaceShadowRange - _SDFLerp, FaceShadowRange + _SDFLerp, FaceShadow);
    
     return lightAttenuation;
 }
