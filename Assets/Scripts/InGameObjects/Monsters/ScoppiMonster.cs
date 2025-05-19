@@ -8,7 +8,7 @@ using LogSystem;
 using Unity.Behavior;
 
 // MonsterBase를 상속받은 Ira 클래스
-public class IraMonster : MonsterBase
+public class SacoppiMonster : MonsterBase
 {
     [SerializeField] private ParticleSystem hitEffect;
     [SerializeField] private ParticleSystem deathEffect;
@@ -16,12 +16,14 @@ public class IraMonster : MonsterBase
 
 
     private bool isAttacking = false;
+    private Player player;
     private Renderer[] allRenderers;
 
-    public override void Init()
+    public override async UniTask Init()
     {
-        base.Init();
+        await base.Init();
         SetAnimEvents();
+        player = await BattleController.Instance.GetPlayer();
     }
     
     private void Awake()
@@ -49,7 +51,7 @@ public class IraMonster : MonsterBase
 
     public override void CheckCameraInclude()
     {
-        if (GetDistanceToPlayer(BattleController.Instance.Player.transform.position) <= cameraRange)
+        if (GetDistanceToPlayer(player.transform.position) <= cameraRange)
         {
             SetCameraMngAddTarget(true);
         }
@@ -62,7 +64,6 @@ public class IraMonster : MonsterBase
 
     private void GoToPlayerZ()
     {
-        var player = BattleController.Instance.Player.gameObject;
         var zPos= player.transform.position.z;
         transform.position = new Vector3(transform.position.x, transform.position.y, Mathf.Lerp(transform.position.z, zPos, Time.deltaTime * 10));
     }
@@ -84,7 +85,7 @@ public class IraMonster : MonsterBase
     
     public override void Move()
     {
-        targetPosition = BattleController.Instance.Player.gameObject.transform.position;
+        targetPosition = player.transform.position;
         // 추적 상태일 때만 이동 처리
         if (!IsCatching && !isAttacking && IsChasing && !isStunned && !isDieing && groundDetector.IsGrounded)
         {
@@ -119,6 +120,8 @@ public class IraMonster : MonsterBase
     {
         AnimationUtil.SetTrigger(animator, ParamHash.THit);
 		TakeDamage(damage, stunDamage);
+        WidgetManager.Instance.TryGetWidget("BattleUI", out var battleUI);
+        ((BattleUI)battleUI).AddMp(10);
 		// 히트 이펙트 재생
 		//if (hitEffect != null)
 		//    hitEffect.Play();
@@ -154,7 +157,7 @@ public class IraMonster : MonsterBase
         ParticleManager.Instance.StopParticle(StunEffect, true);
         if (LastAttackType != LastAttackType.PlayerNormalAttack && LastAttackType != LastAttackType.None)
         {
-            GetComponent<Smash>().KnockOut(BattleController.Instance.Player.transform.position);
+            GetComponent<Smash>().KnockOut(player.transform.position);
             GetComponent<BehaviorGraphAgent>().enabled = false;
             return;
         }
@@ -187,7 +190,7 @@ public class IraMonster : MonsterBase
         if (isStunned || isAttacking)
             return;
         
-        var dir = BattleController.Instance.Player.transform.position - transform.position;
+        var dir = player.transform.position - transform.position;
         LookSide(dir.normalized);;
         AttackAsync(attackType).Forget();
     }
@@ -203,8 +206,9 @@ public class IraMonster : MonsterBase
 
         try
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed), cancellationToken: cancellationToken);
+            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
             ApplyDamageToPlayer();
+            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -228,7 +232,9 @@ public class IraMonster : MonsterBase
         {
             if (hitCollider.CompareTag("Player"))
             {
-                hitCollider.GetComponent<Player>().TakeDamage(damage);
+                var player = hitCollider.GetComponent<Player>();
+                player.GetComponent<MovementInputHandler>().LockAllInputsForDurationAsync(0.85f).Forget();
+                player.TakeDamage(damage);
                 break;
             }
         }
@@ -259,19 +265,17 @@ public class IraMonster : MonsterBase
 
     public override bool CheckPlayerInDetectionRange()
     {
-        return GetDistanceToPlayer(BattleController.Instance.Player.transform.position) <= detectionRange;
+        return GetDistanceToPlayer(player.transform.position) <= detectionRange;
     }
     
     public override bool CheckPlayerInAttackRange()
     {
-        return GetDistanceToPlayer(BattleController.Instance.Player.transform.position) <= attackRange;
+        return GetDistanceToPlayer(player.transform.position) <= attackRange;
     }
 
     public override bool CheckIsInSpawnPosition()
     {
-
-        return GetDistanceToPlayer(originalPosition) <= 1;
-        
+        return GetDistanceToPlayer(OriginalPosition) <= 1;
     }
 
     public override void LookSide(Vector3 dir)
@@ -342,7 +346,7 @@ public class IraMonster : MonsterBase
             isStunned = false;
             CurrentStunPoint = MaxStun;
             if(stunBar)
-               stunBar.SetStunPoint(CurrentStunPoint);
+               stunBar.SetStunPoint(GetStunPointPercentage());
             ParticleManager.Instance.StopParticle(StunEffect);
         }
     }
@@ -419,7 +423,7 @@ public class IraMonster : MonsterBase
         AnimationUtil.SetBool(animator, ParamHash.BIsRun, true);
 
         // 원래 위치까지의 방향 계산
-        Vector3 dir = originalPosition - transform.position;
+        Vector3 dir = OriginalPosition - transform.position;
 
 
         var finalDir = new Vector3(dir.x, 0, dir.z);

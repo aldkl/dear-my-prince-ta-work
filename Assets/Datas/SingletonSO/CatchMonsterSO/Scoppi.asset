@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e70d7e4f9e09c04abe962d2d19cd3bd, type: 3}
+  m_Name: Scoppi
+  m_EditorClassIdentifier: 
+  knockBackType: 3
+  knockBackDistance: 10
+  knockBackDuration: 0.2
+  bounceHeight: 0.5
+  knockBackEase: 3
+  throwDuration: 1
+  throwDrag: 3
+  wallDetectionDistance: 0.1
+  wallContactReleaseTime: 0.5
+  wallReleaseAngleThreshold: 0.1
+  wallEscapeAngleThreshold: 0.2
+  collisionLayer:
+    serializedVersion: 2
+    m_Bits: 264
+  ignoreLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  maxSpeed: 100
+  acceleration: 100
+  dragDamping: 0.8
+  shakingForce: 7
+  wallAvoidanceForce: 0
+  wallSlideDamping: 0.7
+  minDistanceThreshold: 0.01
+  collisionCooldown: 0.2
+  collisionDamage: 5
+  weakPushForce: 4
+  normalPushForce: 7
+  strongPushForce: 10
+  stunDuration: 5
+  stunDragQuantity: 5
+  stunShakeQuantity: 10
+  stunThrowQuantity: 30
+  dragDamageMultiplier: 2
+  shakeDamageMultiplier: 6
+  throwDamageMultiplier: 10
+  velocityDamageMultiplier: 0.1
+  shakeThreshold: 2
+  dragThreshold: 32759
+  knockbackMultiplier: 1
+  knockbackImmunityDuration: 1
+  lightCollisionThreshold: 3
+  mediumCollisionThreshold: 7
+  heavyCollisionThreshold: 12
+  lightDamageMultiplier: 1
+  mediumDamageMultiplier: 1.2
+  heavyDamageMultiplier: 1.5
+  lightStunQuantityMultiplier: 0.8
+  mediumStunQuantityMultiplier: 1
+  heavyStunQuantityMultiplier: 1.2
+  lightKnockbackForce: 1
+  mediumKnockbackForce: 3
+  heavyKnockbackForce: 5

@@ -1056,6 +1056,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   useUniqueSpawnId: 0
   uniqueSpawnId: 
+  returnPosition: {fileID: 0}
+  patrolPos1: {fileID: 0}
+  patrolPos2: {fileID: 0}
 --- !u!4 &118026336
 Transform:
   m_ObjectHideFlags: 0
@@ -4605,6 +4608,7 @@ MonoBehaviour:
   splineContainer: {fileID: 516773307}
   duration: 1.5
   loop: 1
+  sectionIndexOffset: 1
 --- !u!65 &516773310
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4741,13 +4745,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 543899303}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -34.679, y: -0.47729483, z: -1.162}
-  m_LocalScale: {x: 5.3328, y: 1, z: 4.1694}
+  m_LocalRotation: {x: -0, y: 0.70710695, z: -0, w: 0.7071067}
+  m_LocalPosition: {x: -21.24, y: -0.58, z: -9.37}
+  m_LocalScale: {x: 5.3328, y: 1, z: 50.183327}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1001 &588748820
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9391,6 +9395,7 @@ MonoBehaviour:
   catchableLayerMask:
     serializedVersion: 2
     m_Bits: 64
+  SupporterPrefab: {fileID: 0}
 --- !u!114 &1254475145
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9418,7 +9423,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: acc88bbf244baae43bf200aeaeae6694, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mainCamera: {fileID: 2054231670}
   catchFollowSpeed: 80
   wallCheckInterval: 0.02
   mouseDragReleaseThreshold: 2
@@ -10405,7 +10409,7 @@ Transform:
   m_GameObject: {fileID: 1441177266}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -17.15, y: -1.63, z: 19.27}
+  m_LocalPosition: {x: -17.15, y: -1.63, z: 34.67}
   m_LocalScale: {x: 57.85849, y: 3.1479, z: 4.8702545}
   m_ConstrainProportionsScale: 0
   m_Children: []

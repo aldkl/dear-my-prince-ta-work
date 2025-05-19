@@ -135,6 +135,8 @@ Shader "Sroka/ShuffledTexturesShader"
                 // Check if we're near a tile boundary
                 float2 distFromEdge = min(inTileUV, 1.0 - inTileUV);
                 float edgeFactor = min(distFromEdge.x, distFromEdge.y);
+
+                
                 
                 // If we're very close to an edge, use the same texture as neighboring tiles
                 // to avoid seams during texture filtering
@@ -165,9 +167,15 @@ Shader "Sroka/ShuffledTexturesShader"
                     result += tex3 * (textureIndex >= 1.5 && textureIndex < 2.5);
                     result += tex4 * (textureIndex >= 2.5);
                     
+                    
+                    
+                    
+                    
                     return result;
                 }
             }
+
+            
             ENDHLSL
         }
 
@@ -196,6 +204,20 @@ Shader "Sroka/ShuffledTexturesShader"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
+            #pragma multi_compile_fragment _ _LIGHT_LAYERS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ _FORWARD_PLUS
+
+            
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 
