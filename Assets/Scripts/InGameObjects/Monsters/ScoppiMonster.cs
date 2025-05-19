@@ -231,7 +231,10 @@ public class SacoppiMonster : MonsterBase
         // 플레이어와의 X축 차이만 계산
         float directionX = player.transform.position.x - transform.position.x;
     
-        
+                if (isStunned || isDieing)
+        {
+            return;
+        }
         
         if (Mathf.Abs(directionX) < 0.1f) return; // 너무 가까우면 이동하지 않음
     
@@ -258,7 +261,8 @@ public class SacoppiMonster : MonsterBase
         // numJumps 매개변수를 1로 설정하여 단일 포물선 형태로 이동
         transform.DOJump(targetPosition, jumpHeight, 1, jumpDuration)
             .SetEase(Ease.OutQuad);
-    
+
+
         // 포물선 이동이 완료될 때까지 대기
         await UniTask.Delay(TimeSpan.FromSeconds(jumpDuration), cancellationToken: cancellationToken);
     }
@@ -279,7 +283,10 @@ public class SacoppiMonster : MonsterBase
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
             await JumpAttack(cancellationToken);
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
-        
+            if (isStunned || isDieing)
+            {
+                return;
+            }
             await UniTask.Delay(TimeSpan.FromSeconds(AttackDelayTime), cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException)
