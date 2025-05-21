@@ -226,10 +226,10 @@ public class SacoppiMonster : MonsterBase
     /// </summary>
     /// <param name="cancellationToken">작업 취소 토큰</param>
     /// <returns>이동 완료까지 기다리는 비동기 작업</returns>
-    private async UniTask JumpAttack(CancellationToken cancellationToken)
+    private async UniTask JumpAttack(CancellationToken cancellationToken, Vector3 asd)
     {
         // 플레이어와의 X축 차이만 계산
-        float directionX = player.transform.position.x - transform.position.x;
+        float directionX = asd.x - transform.position.x;
     
                 if (isStunned || isDieing)
         {
@@ -279,15 +279,16 @@ public class SacoppiMonster : MonsterBase
         try
         {
             // 공격 시작 시 X축으로만 대시 공격 실행
-        
+            
+            Vector3 startPosition = player.transform.position;
+            
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
-            await JumpAttack(cancellationToken);
+            await JumpAttack(cancellationToken, startPosition);
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
             if (isStunned || isDieing)
             {
                 return;
             }
-            await UniTask.Delay(TimeSpan.FromSeconds(AttackDelayTime), cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException)
         {

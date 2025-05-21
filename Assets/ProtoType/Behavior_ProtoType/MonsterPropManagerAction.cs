@@ -43,14 +43,14 @@ public partial class MonsterPropertyManagerAction : Action
     [SerializeReference] public BlackboardVariable<bool> SetIsDieing;
     [SerializeReference] public BlackboardVariable<bool> IsDieing;
     
+    [SerializeReference] public BlackboardVariable<bool> SetIsWaiting;
+    [SerializeReference] public BlackboardVariable<bool> IsWaiting;
+    
     [SerializeReference] public BlackboardVariable<bool> SetIsLookLeft;
     [SerializeReference] public BlackboardVariable<bool> IsLookLeft;
     
     [SerializeReference] public BlackboardVariable<bool> SetMoveSpeed;
     [SerializeReference] public BlackboardVariable<float> MoveSpeed;
-    
-    [SerializeReference] public BlackboardVariable<bool> SetRotationSpeed;
-    [SerializeReference] public BlackboardVariable<float> RotationSpeed;
     
     [SerializeReference] public BlackboardVariable<bool> SetCurrentHealth;
     [SerializeReference] public BlackboardVariable<int> CurrentHealth;
@@ -58,8 +58,6 @@ public partial class MonsterPropertyManagerAction : Action
     [SerializeReference] public BlackboardVariable<bool> SetCurrentStunPoint;
     [SerializeReference] public BlackboardVariable<int> CurrentStunPoint;
     
-    [SerializeReference] public BlackboardVariable<bool> SetDamage;
-    [SerializeReference] public BlackboardVariable<int> Damage;
     
     [SerializeReference] public BlackboardVariable<bool> SetLastAttackType;
     [SerializeReference] public BlackboardVariable<LastAttackType> LastAttackTypeValue;
@@ -128,6 +126,9 @@ public partial class MonsterPropertyManagerAction : Action
             
         if (LastAttackTypeValue != null)
             LastAttackTypeValue.Value = Monster.Value.LastAttackType;
+        
+        if (IsWaiting != null)
+            IsWaiting.Value = Monster.Value.IsWaiting;
     }
     
     private void SetMonsterProperties()
@@ -158,6 +159,9 @@ public partial class MonsterPropertyManagerAction : Action
             Monster.Value.CurrentStunPoint = CurrentStunPoint.Value;
             
         if (SetLastAttackType != null && SetLastAttackType.Value && LastAttackTypeValue != null)
-            Monster.Value.LastAttackType = LastAttackTypeValue.Value;
+            Monster.Value.LastAttackType = LastAttackTypeValue.Value;  
+        
+        if (SetIsWaiting != null && SetIsWaiting.Value && IsWaiting != null)
+            Monster.Value.IsWaiting = IsWaiting.Value;
     }
 }
