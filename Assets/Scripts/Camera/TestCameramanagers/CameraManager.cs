@@ -12,6 +12,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 {
     [SerializeField] private CinemachineCamera virtualCamera; // 시네머신 가상 카메라
     [SerializeField] private CameraSettings defaultSettings; // 기본 카메라 설정
+    [SerializeField] private CameraSettings currentSettings; // 현재 카메라 설정
 
     private CinemachineTargetGroup targetGroup; // 여러 타겟을 그룹화하는 시네머신 컴포넌트
     private CinemachinePositionComposer composer; // 카메라 구도를 제어하는 시네머신 컴포넌트
@@ -260,8 +261,9 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
 
         StopAllTweens();
 
-        var composerSettings = settings.composerSettings;
-
+        currentSettings = settings;
+        var composerSettings = currentSettings.composerSettings;
+        
         if (actualDuration <= 0)
         {
             ApplyComposerSettingsImmediate(composerSettings);
@@ -280,6 +282,7 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
     {
         // 하드 리밋 설정
         composer.Composition.HardLimits.Enabled = true;
+        composer.CameraDistance = settings.cameraDistance;
         composer.Composition.HardLimits.Size = settings.herdLimitsSize;
         composer.Composition.HardLimits.Offset = settings.herdLimitsOffset;
 
@@ -307,6 +310,17 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
         Vector2 currentDeadZoneSize = composer.Composition.DeadZone.Size;
         Vector2 currentScreenPosition = composer.Composition.ScreenPosition;
 
+        // 현재 카메라 거리 가져오기
+        float currentCameraDistance = composer.CameraDistance;
+
+        // 카메라 거리만 애니메이션
+        AddTweener(DOTween.To(
+            () => currentCameraDistance,
+            distance => composer.CameraDistance = distance,
+            settings.cameraDistance,
+            duration
+        ).SetEase(curve));
+        
         // 데드존 너비/높이 트윈
         AddTweener(DOTween.To(
             () => currentDeadZoneSize.x,
@@ -580,6 +594,8 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
         Vector2 hardLimitsSize = composer.Composition.HardLimits.Size;
         Vector2 screenPosition = composer.Composition.ScreenPosition;
 
+        currentSettings.composerSettings.cameraDistance = composer.CameraDistance;
+        
         currentSettings.composerSettings.deadZoneSize = deadZoneSize;
         currentSettings.composerSettings.herdLimitsSize = hardLimitsSize;
 
