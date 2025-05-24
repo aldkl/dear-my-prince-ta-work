@@ -125,6 +125,10 @@ public class AttackSystem : MonoBehaviour
         // 일반 공격 입력 처리
         if (inputHandler.AttackRequested)
         {
+            if (dashSystem.IsDashing || movementPhysics.IsSpline)
+            {
+                return;
+            }
             // 현재 공격 중이고 콤보 가능 시간 내에 있다면
             if (isAttacking && isCanCombo && currentComboCount < maxComboCount)
             {
@@ -140,11 +144,6 @@ public class AttackSystem : MonoBehaviour
             else if (canJumpAttack && !groundDetector.IsGrounded && jumpSystem.CurrentJumpCount > 0 && !isJumpAttacking)
             {
                 StartJumpAttack();
-            }
-            // 대시 중 공격 요청 시 대시 공격 수행
-            else if (canDashAttack && dashSystem.IsDashing && !isDashAttacking)
-            {
-                StartDashAttack();
             }
         }
 
@@ -256,19 +255,19 @@ public class AttackSystem : MonoBehaviour
         {
             transform.LookAt(transform.position + Vector3.left);
             movementPhysics.IsRight = false;
-            animator.SetFloat("bLeftTrue", 1);
+            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, 1.0f);
         }
         else
         {
             transform.LookAt(transform.position + Vector3.right);
             movementPhysics.IsRight = true;
-            animator.SetFloat("bLeftTrue", 0);
+            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, 0.0f);
         }
 
 
         // 콤보 카운트 및 애니메이션 파라미터 설정
         currentComboCount = (currentComboCount % maxComboCount + 1);
-        animator.SetInteger("ComboCount", currentComboCount);
+        AnimationUtil.SetInt(animator, ParamHash.ComboCount, currentComboCount);
         
         // 콤보 카운트에 따른 공격 로그
 
@@ -278,7 +277,7 @@ public class AttackSystem : MonoBehaviour
         rb.linearVelocity = Vector3.zero;
 
         // 어택 상태 설정 (애니메이션 등에 사용)
-        animator.SetBool("bIsAttack", true);
+        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
 
         // 이벤트 발생
         OnAttackStart?.Invoke();
@@ -307,8 +306,8 @@ public class AttackSystem : MonoBehaviour
         lastJumpAttackType = (lastJumpAttackType == 1) ? 2 : 1; // 번갈아가며 사용하는 방식
 
         // 애니메이션 파라미터 설정
-        animator.SetBool("bIsJumpAttack", true);
-        animator.SetInteger("JumpAttackType", lastJumpAttackType);
+        AnimationUtil.SetBool(animator, ParamHash.BIsJumpAttack, true);
+        AnimationUtil.SetInt(animator, ParamHash.JumpAttackType, lastJumpAttackType);
 
         // 수직/수평 속도를 0으로 설정
         rb.linearVelocity = Vector3.zero;
@@ -337,8 +336,7 @@ public class AttackSystem : MonoBehaviour
         lastDashAttackTime = Time.time;
 
         // 애니메이션 파라미터 설정
-        animator.SetBool("bIsDashAttack", true);
-
+        AnimationUtil.SetBool(animator, ParamHash.BIsDashAttack, true);
 
         // 대시 공격 코루틴 시작
         StartCoroutine(DashAttackRoutine());
@@ -380,8 +378,7 @@ public class AttackSystem : MonoBehaviour
         if (isJumpAttacking)
         {
             isJumpAttacking = false;
-            animator.SetBool("bIsJumpAttack", false);
-
+            AnimationUtil.SetBool(animator, ParamHash.BIsJumpAttack, false);
 
             // 이벤트 발생
             OnJumpAttackEnd?.Invoke();
@@ -394,8 +391,7 @@ public class AttackSystem : MonoBehaviour
         if (isDashAttacking)
         {
             isDashAttacking = false;
-            animator.SetBool("bIsDashAttack", false);
-
+            AnimationUtil.SetBool(animator, ParamHash.BIsDashAttack, false);
 
             // 이벤트 발생
             OnDashAttackEnd?.Invoke();
@@ -457,8 +453,8 @@ public class AttackSystem : MonoBehaviour
         if (isAttacking)
         {
             isAttacking = false;
-            animator.SetBool("bIsAttack", false);
-            animator.SetInteger("ComboCount", 0);
+            AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
+            AnimationUtil.SetInt(animator, ParamHash.ComboCount, 0);
             canAttack = true;
             currentComboCount = 0;
             isComboRequested = false;

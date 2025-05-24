@@ -255,7 +255,6 @@ public class SacoppiMonster : MonsterBase
             startPosition.z
         );
         
-        LookSide(targetPosition.normalized);
         
         // DOTween의 DOJump를 사용하여 포물선 이동 구현
         // numJumps 매개변수를 1로 설정하여 단일 포물선 형태로 이동

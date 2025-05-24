@@ -248,6 +248,11 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
     }*/
 
     //---------------------------------------------------------------------------------------------------
+    
+    
+    
+    
+    
     /// <summary>
     /// 카메라 설정 적용
     /// </summary>
@@ -257,7 +262,8 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
     {
         if (settings == null || composer == null) return;
 
-        float actualDuration = duration >= 0 ? duration : settings.transitionSettings.duration;
+        float actualDuration = duration >= 0 ? duration : 
+            (settings.transitionSettings.useTransitionSettings ? settings.transitionSettings.duration : 0.5f);
 
         StopAllTweens();
 
@@ -270,7 +276,9 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
         }
         else
         {
-            ApplyComposerSettingsSmooth(composerSettings, actualDuration, settings.transitionSettings.transitionCurve);
+            AnimationCurve curve = settings.transitionSettings.useTransitionSettings ? 
+                settings.transitionSettings.transitionCurve : AnimationCurve.EaseInOut(0, 0, 1, 1);
+            ApplyComposerSettingsSmooth(composerSettings, actualDuration, curve);
         }
     }
 
@@ -280,21 +288,44 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
     /// <param name="settings">적용할 설정</param>
     private void ApplyComposerSettingsImmediate(CameraSettings.PositionComposerSettings settings)
     {
+        // 카메라 거리 설정
+        if (settings.useCameraDistance)
+        {
+            composer.CameraDistance = settings.cameraDistance;
+        }
+
         // 하드 리밋 설정
-        composer.Composition.HardLimits.Enabled = true;
-        composer.CameraDistance = settings.cameraDistance;
-        composer.Composition.HardLimits.Size = settings.herdLimitsSize;
-        composer.Composition.HardLimits.Offset = settings.herdLimitsOffset;
+        if (settings.useHerdLimits)
+        {
+            composer.Composition.HardLimits.Enabled = true;
+            composer.Composition.HardLimits.Size = settings.herdLimitsSize;
+            composer.Composition.HardLimits.Offset = settings.herdLimitsOffset;
+        }
 
         // 데드존 설정
-        composer.Composition.DeadZone.Enabled = true;
-        composer.Composition.DeadZone.Size = settings.deadZoneSize;
+        if (settings.useDeadZone)
+        {
+            composer.Composition.DeadZone.Enabled = true;
+            composer.Composition.DeadZone.Size = settings.deadZoneSize;
+        }
 
         // 스크린 포지션(바이어스) 설정
-        composer.Composition.ScreenPosition = settings.screenPosition;
+        if (settings.useScreenPosition)
+        {
+            composer.Composition.ScreenPosition = settings.screenPosition;
+        }
 
-        composer.TargetOffset = settings.targetOffset;
-        composer.CenterOnActivate = settings.centerOnActivate;
+        // 타겟 오프셋 설정
+        if (settings.useTargetOffset)
+        {
+            composer.TargetOffset = settings.targetOffset;
+        }
+
+        // 센터 온 액티베이트 설정
+        if (settings.useCenterOnActivate)
+        {
+            composer.CenterOnActivate = settings.centerOnActivate;
+        }
     }
 
     /// <summary>
@@ -303,111 +334,132 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
     /// <param name="settings">적용할 설정</param>
     /// <param name="duration">전환 시간</param>
     /// <param name="curve">전환 애니메이션 커브</param>
-    private void ApplyComposerSettingsSmooth(CameraSettings.PositionComposerSettings settings, float duration,
-        AnimationCurve curve)
+    private void ApplyComposerSettingsSmooth(CameraSettings.PositionComposerSettings settings, float duration, AnimationCurve curve)
     {
-        // 현재 설정 가져오기
-        Vector2 currentDeadZoneSize = composer.Composition.DeadZone.Size;
-        Vector2 currentScreenPosition = composer.Composition.ScreenPosition;
-
-        // 현재 카메라 거리 가져오기
-        float currentCameraDistance = composer.CameraDistance;
-
-        // 카메라 거리만 애니메이션
-        AddTweener(DOTween.To(
-            () => currentCameraDistance,
-            distance => composer.CameraDistance = distance,
-            settings.cameraDistance,
-            duration
-        ).SetEase(curve));
+        // 카메라 거리 애니메이션
+        if (settings.useCameraDistance)
+        {
+            float currentCameraDistance = composer.CameraDistance;
+            AddTweener(DOTween.To(
+                () => currentCameraDistance,
+                distance => composer.CameraDistance = distance,
+                settings.cameraDistance,
+                duration
+            ).SetEase(curve));
+        }
         
-        // 데드존 너비/높이 트윈
-        AddTweener(DOTween.To(
-            () => currentDeadZoneSize.x,
-            width =>
-            {
-                var deadZone = composer.Composition.DeadZone;
-                deadZone.Enabled = true;
-                deadZone.Size = new Vector2(width, composer.Composition.DeadZone.Size.y);
-            },
-            settings.deadZoneSize.x,
-            duration
-        ).SetEase(curve));
+        // 데드존 크기 애니메이션
+        if (settings.useDeadZone)
+        {
+            Vector2 currentDeadZoneSize = composer.Composition.DeadZone.Size;
+            
+            AddTweener(DOTween.To(
+                () => currentDeadZoneSize.x,
+                width =>
+                {
+                    var deadZone = composer.Composition.DeadZone;
+                    deadZone.Enabled = true;
+                    deadZone.Size = new Vector2(width, composer.Composition.DeadZone.Size.y);
+                },
+                settings.deadZoneSize.x,
+                duration
+            ).SetEase(curve));
 
-        AddTweener(DOTween.To(
-            () => currentDeadZoneSize.y,
-            height =>
-            {
-                var deadZone = composer.Composition.DeadZone;
-                deadZone.Enabled = true;
-                deadZone.Size = new Vector2(composer.Composition.DeadZone.Size.x, height);
-            },
-            settings.deadZoneSize.y,
-            duration
-        ).SetEase(curve));
+            AddTweener(DOTween.To(
+                () => currentDeadZoneSize.y,
+                height =>
+                {
+                    var deadZone = composer.Composition.DeadZone;
+                    deadZone.Enabled = true;
+                    deadZone.Size = new Vector2(composer.Composition.DeadZone.Size.x, height);
+                },
+                settings.deadZoneSize.y,
+                duration
+            ).SetEase(curve));
+        }
 
-        // 스크린 포지션(바이어스) X/Y 트윈
-        AddTweener(DOTween.To(
-            () => currentScreenPosition.x,
-            biasX =>
-            {
-                composer.Composition.ScreenPosition = new Vector2(
-                    biasX,
-                    composer.Composition.ScreenPosition.y
-                );
-            },
-            settings.screenPosition.x,
-            duration
-        ).SetEase(curve));
+        // 스크린 포지션(바이어스) 애니메이션
+        if (settings.useScreenPosition)
+        {
+            Vector2 currentScreenPosition = composer.Composition.ScreenPosition;
+            
+            AddTweener(DOTween.To(
+                () => currentScreenPosition.x,
+                biasX =>
+                {
+                    composer.Composition.ScreenPosition = new Vector2(
+                        biasX,
+                        composer.Composition.ScreenPosition.y
+                    );
+                },
+                settings.screenPosition.x,
+                duration
+            ).SetEase(curve));
 
-        AddTweener(DOTween.To(
-            () => currentScreenPosition.y,
-            biasY =>
-            {
-                composer.Composition.ScreenPosition = new Vector2(
-                    composer.Composition.ScreenPosition.x,
-                    biasY
-                );
-            },
-            settings.screenPosition.y,
-            duration
-        ).SetEase(curve));
+            AddTweener(DOTween.To(
+                () => currentScreenPosition.y,
+                biasY =>
+                {
+                    composer.Composition.ScreenPosition = new Vector2(
+                        composer.Composition.ScreenPosition.x,
+                        biasY
+                    );
+                },
+                settings.screenPosition.y,
+                duration
+            ).SetEase(curve));
+        }
 
-        // 하드 리밋 너비/높이 트윈
-        Vector2 currentHardLimitsSize = composer.Composition.HardLimits.Size;
+        // 하드 리밋 크기 애니메이션
+        if (settings.useHerdLimits)
+        {
+            Vector2 currentHardLimitsSize = composer.Composition.HardLimits.Size;
 
-        AddTweener(DOTween.To(
-            () => currentHardLimitsSize.x,
-            width =>
-            {
-                var hardLimits = composer.Composition.HardLimits;
-                hardLimits.Enabled = true;
-                hardLimits.Size = new Vector2(width, composer.Composition.HardLimits.Size.y);
-            },
-            settings.herdLimitsSize.x,
-            duration
-        ).SetEase(curve));
+            AddTweener(DOTween.To(
+                () => currentHardLimitsSize.x,
+                width =>
+                {
+                    var hardLimits = composer.Composition.HardLimits;
+                    hardLimits.Enabled = true;
+                    hardLimits.Size = new Vector2(width, composer.Composition.HardLimits.Size.y);
+                },
+                settings.herdLimitsSize.x,
+                duration
+            ).SetEase(curve));
 
-        AddTweener(DOTween.To(
-            () => currentHardLimitsSize.y,
-            height =>
-            {
-                var hardLimits = composer.Composition.HardLimits;
-                hardLimits.Enabled = true;
-                hardLimits.Size = new Vector2(composer.Composition.HardLimits.Size.x, height);
-            },
-            settings.herdLimitsSize.y,
-            duration
-        ).SetEase(curve));
+            AddTweener(DOTween.To(
+                () => currentHardLimitsSize.y,
+                height =>
+                {
+                    var hardLimits = composer.Composition.HardLimits;
+                    hardLimits.Enabled = true;
+                    hardLimits.Size = new Vector2(composer.Composition.HardLimits.Size.x, height);
+                },
+                settings.herdLimitsSize.y,
+                duration
+            ).SetEase(curve));
+        }
 
-        // 타겟 오프셋 트윈
-        AddTweener(DOTween.To(
-            () => composer.TargetOffset,
-            offset => composer.TargetOffset = offset,
-            settings.targetOffset,
-            duration
-        ).SetEase(curve));
+        // 타겟 오프셋 애니메이션
+        if (settings.useTargetOffset)
+        {
+            AddTweener(DOTween.To(
+                () => composer.TargetOffset,
+                offset => composer.TargetOffset = offset,
+                settings.targetOffset,
+                duration
+            ).SetEase(curve));
+        }
+
+        // 센터 온 액티베이트는 즉시 적용 (애니메이션 불필요)
+        if (settings.useCenterOnActivate)
+        {
+            composer.CenterOnActivate = settings.centerOnActivate;
+        }
     }
+    
+    
+    
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -579,6 +631,11 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
         }
     }
 
+    public CameraSettings GetReCurrentSettings()
+    {
+        return currentSettings;
+    }
+
     /// <summary>
     /// 현재 카메라 설정 가져오기
     /// </summary>
@@ -587,31 +644,59 @@ public bool UpdateTargetWeight(Transform target, float duration, float weight, b
     {
         if (composer == null) return null;
 
-        CameraSettings currentSettings = ScriptableObject.CreateInstance<CameraSettings>();
+        CameraSettings AAcurrentSettings = ScriptableObject.CreateInstance<CameraSettings>();
 
         // 새 Cinemachine 버전의 필드들에서 값을 가져옴
         Vector2 deadZoneSize = composer.Composition.DeadZone.Size;
         Vector2 hardLimitsSize = composer.Composition.HardLimits.Size;
         Vector2 screenPosition = composer.Composition.ScreenPosition;
 
-        currentSettings.composerSettings.cameraDistance = composer.CameraDistance;
+        // Composer Settings - 모든 bool 플래그를 true로 설정하고 현재 값들을 저장
+        AAcurrentSettings.composerSettings.useCameraDistance = true;
+        AAcurrentSettings.composerSettings.cameraDistance = composer.CameraDistance;
         
-        currentSettings.composerSettings.deadZoneSize = deadZoneSize;
-        currentSettings.composerSettings.herdLimitsSize = hardLimitsSize;
+        AAcurrentSettings.composerSettings.useScreenPosition = true;
+        AAcurrentSettings.composerSettings.screenPosition = screenPosition;
+        
+        AAcurrentSettings.composerSettings.useDeadZone = true;
+        AAcurrentSettings.composerSettings.deadZoneSize = deadZoneSize;
+        
+        AAcurrentSettings.composerSettings.useHerdLimits = true;
+        AAcurrentSettings.composerSettings.herdLimitsSize = hardLimitsSize;
+        AAcurrentSettings.composerSettings.herdLimitsOffset = composer.Composition.HardLimits.Offset;
+        
+        AAcurrentSettings.composerSettings.useTargetOffset = true;
+        AAcurrentSettings.composerSettings.targetOffset = composer.TargetOffset;
+        
+        AAcurrentSettings.composerSettings.useCenterOnActivate = true;
+        AAcurrentSettings.composerSettings.centerOnActivate = composer.CenterOnActivate;
 
-        currentSettings.composerSettings.screenPosition = screenPosition;
-        currentSettings.composerSettings.targetOffset = composer.TargetOffset;
-        currentSettings.composerSettings.centerOnActivate = composer.CenterOnActivate;
-
+        // 기본 설정에서 전환 설정과 타겟 설정을 가져옴 (있는 경우)
         if (defaultSettings != null)
         {
-            currentSettings.transitionSettings = defaultSettings.transitionSettings;
-            currentSettings.targetCurve = defaultSettings.targetCurve;
-            currentSettings.defaultTargetWeight = defaultSettings.defaultTargetWeight;
-            currentSettings.defaultTargetRadius = defaultSettings.defaultTargetRadius;
+            AAcurrentSettings.transitionSettings.useTransitionSettings = true;
+            AAcurrentSettings.transitionSettings.transitionCurve = defaultSettings.transitionSettings.transitionCurve;
+            AAcurrentSettings.transitionSettings.duration = defaultSettings.transitionSettings.duration;
+            
+            AAcurrentSettings.useTargetSettings = true;
+            AAcurrentSettings.targetCurve = defaultSettings.targetCurve;
+            AAcurrentSettings.defaultTargetWeight = defaultSettings.defaultTargetWeight;
+            AAcurrentSettings.defaultTargetRadius = defaultSettings.defaultTargetRadius;
+        }
+        else
+        {
+            // 기본값으로 설정
+            AAcurrentSettings.transitionSettings.useTransitionSettings = true;
+            AAcurrentSettings.transitionSettings.transitionCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
+            AAcurrentSettings.transitionSettings.duration = 0.5f;
+            
+            AAcurrentSettings.useTargetSettings = true;
+            AAcurrentSettings.targetCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
+            AAcurrentSettings.defaultTargetWeight = 1f;
+            AAcurrentSettings.defaultTargetRadius = 1f;
         }
 
-        return currentSettings;
+        return AAcurrentSettings;
     }
 
     /// <summary>

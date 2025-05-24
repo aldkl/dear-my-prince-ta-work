@@ -5,6 +5,7 @@ using System;
 // 대시 시스템 전용 클래스
 public class DashSystem : MonoBehaviour
 {
+
     [Header("Dash Settings")]
     [SerializeField] private float dashSpeed = 15f;           // 대시 최대 속도
     [SerializeField] private float dashDuration = 0.3f;       // 대시 가속 지속 시간
@@ -15,7 +16,7 @@ public class DashSystem : MonoBehaviour
     private bool isDashing = false;
     private bool isDecelerating = false;
     private bool canDash = true;
-    private bool isAirDash = false;
+    private bool canAirDash = true;
     private Vector3 dashDirection;
     private float currentDashSpeed;
     private float dashDecayStartTime;
@@ -41,7 +42,7 @@ public class DashSystem : MonoBehaviour
     public bool IsDashing => isDashing || isDashAttackReady;  // 대시 중 또는 대시 공격 준비 상태
     public bool IsDecelerating => isDecelerating;
     public bool CanDash => canDash;
-    public bool IsAirDash => isAirDash;
+    public bool CanAirDash => canAirDash;
     public Vector3 DashDirection => dashDirection;
     public bool IsDashAttackReady => isDashAttackReady;
     
@@ -67,7 +68,7 @@ public class DashSystem : MonoBehaviour
     private void Update()
     {
         // 대시 입력 처리
-        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && !isAirDash && !movementPhysics.IsSpline)
+        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && canAirDash && !movementPhysics.IsSpline && !attackSystem.IsAttacking)
         {
             StartDash();
         }
@@ -141,16 +142,15 @@ public class DashSystem : MonoBehaviour
         currentDashSpeed = dashSpeed;
         if (!groundDetector.IsGrounded)
         {
-            isAirDash = true;
+            canAirDash = false;
         }
         
         // 대시 상태 설정 (애니메이션 등에 사용)
-        animator.SetBool("bIsDash", true);
+        AnimationUtil.SetBool(animator, ParamHash.BIsDash, true);
+        AnimationUtil.SetBool(animator, ParamHash.BJumpUp, false);
+        AnimationUtil.SetBool(animator, ParamHash.BJumpDown, false);
+        AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);
         
-        
-        animator.SetBool("bJumpUp", false);
-        animator.SetBool("bJumpDown", false);
-        animator.SetBool("bJumpLanding", false);
         // 이벤트 발생
         OnDashStart?.Invoke();
         if (attackSystem.IsAttacking)
@@ -166,7 +166,7 @@ public class DashSystem : MonoBehaviour
     {
         isDecelerating = false;
         
-        animator.SetBool("bIsDash", false);
+        AnimationUtil.SetBool(animator, ParamHash.BIsDash, false);
         // 이벤트 발생
         OnDashEnd?.Invoke();
     }
@@ -236,7 +236,7 @@ public class DashSystem : MonoBehaviour
             Debug.Log("대시 공격 준비 상태 종료");
             
             // 애니메이션 상태 업데이트
-            animator.SetBool("bIsDash", false);
+            AnimationUtil.SetBool(animator, ParamHash.BIsDash, false);
             
             // 이벤트 발생
             OnDashEnd?.Invoke();
@@ -259,6 +259,6 @@ public class DashSystem : MonoBehaviour
 
     public void AirDashOn()
     {
-        isAirDash = false;
+        canAirDash = true;
     }
 }

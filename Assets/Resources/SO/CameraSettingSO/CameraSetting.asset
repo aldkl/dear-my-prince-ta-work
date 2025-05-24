@@ -13,32 +13,39 @@ MonoBehaviour:
   m_Name: CameraSetting
   m_EditorClassIdentifier: 
   composerSettings:
+    useCameraDistance: 1
     cameraDistance: 8.64
+    useScreenPosition: 1
     screenPosition: {x: 0, y: 0.1717596}
+    useDeadZone: 1
     deadZoneSize: {x: 0, y: 0.1383331}
+    useHerdLimits: 1
     herdLimitsSize: {x: 0.2481012, y: 0.1892591}
     herdLimitsOffset: {x: 0, y: -1}
+    useTargetOffset: 1
     targetOffset: {x: 0, y: 0.86, z: 0}
+    useCenterOnActivate: 1
     centerOnActivate: 1
   transitionSettings:
+    useTransitionSettings: 1
     transitionCurve:
       serializedVersion: 2
       m_Curve:
       - serializedVersion: 3
         time: 0
         value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
+        inSlope: 1
+        outSlope: 1
+        tangentMode: 34
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 1
         value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
+        inSlope: 1
+        outSlope: 1
+        tangentMode: 34
         weightedMode: 0
         inWeight: 0
         outWeight: 0
@@ -46,6 +53,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
     duration: 0.5
+  useTargetSettings: 1
   targetCurve:
     serializedVersion: 2
     m_Curve:

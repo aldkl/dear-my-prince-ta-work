@@ -17,7 +17,7 @@ public class CameraSettingsChangeBox : MonoBehaviour
         if (other.CompareTag("Player") && !hasEntered)
         {
             hasEntered = true;
-            previousSettings = CameraManager.Instance.GetCurrentSettings(); // 현재 설정 저장
+            previousSettings = CameraManager.Instance.GetReCurrentSettings(); // 현재 설정 저장
             CameraManager.Instance.ApplySettings(newSettings);
         }
     }

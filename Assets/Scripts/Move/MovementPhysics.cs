@@ -240,15 +240,15 @@ public class MovementPhysics : MonoBehaviour
         if (IsRight && inputHandler.MovementDirection.x < 0)
         {
             IsRight = false;
-            animator.SetFloat("bLeftTrue", IsRight ? 0 : 1);
+            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
         }
         else if (!IsRight && inputHandler.MovementDirection.x > 0)
         {
             IsRight = true;
-            animator.SetFloat("bLeftTrue", IsRight ? 0 : 1);
+            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
         }
         
-        animator.SetBool("bIsRun", isMoving);
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, isMoving);
         
         // 달리기와 대시 상태 업데이트
         //StateTriggerList.Instance.SetRunning(isMoving && groundDetector.IsGrounded && !isDashingOrDecelerating);
@@ -285,7 +285,7 @@ public class MovementPhysics : MonoBehaviour
     // 지면 상태 변경 이벤트 처리
     private void HandleGroundStateChanged(bool isGrounded)
     {
-        if (isGrounded && dashSystem.IsAirDash)
+        if (isGrounded && !dashSystem.CanAirDash)
         {
             dashSystem.AirDashOn();
         }
