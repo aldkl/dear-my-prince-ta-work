@@ -936,6 +936,7 @@ GameObject:
   - component: {fileID: 8760664318909038446}
   - component: {fileID: 8841916325506915150}
   - component: {fileID: 7733778513949842654}
+  - component: {fileID: 5057670672242793985}
   m_Layer: 6
   m_Name: Scoppi
   m_TagString: Monster
@@ -1150,6 +1151,19 @@ MonoBehaviour:
   hitEffect: {fileID: 0}
   deathEffect: {fileID: 0}
   StunEffect: {fileID: 0}
+--- !u!114 &5057670672242793985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7458129758375467858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c5aa0ab36534db1b8a2da34868c9342, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  IsAttacking: 0
 --- !u!1 &8036575346452435163
 GameObject:
   m_ObjectHideFlags: 0
