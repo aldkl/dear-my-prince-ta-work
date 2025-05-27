@@ -243,7 +243,6 @@ public class NuovoMonster : MonsterBase
             if (hitCollider.CompareTag("Player"))
             {
                 var player = hitCollider.GetComponent<Player>();
-                player.GetComponent<MovementInputHandler>().LockAllInputsForDurationAsync(0.85f).Forget();
                 player.TakeDamage(damage);
                 break;
             }

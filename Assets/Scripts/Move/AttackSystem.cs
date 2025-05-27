@@ -62,7 +62,7 @@ public class AttackSystem : MonoBehaviour
     public event Action OnDashAttackEnd;
 
     // 프로퍼티
-    public bool IsAttacking => isAttacking || isJumpAttacking || isDashAttacking;
+    public bool IsAttacking => isAttacking || isJumpAttacking;
     public bool CanAttack => canAttack && !isJumpAttacking && !isDashAttacking;
     public bool CanJumpAttack => canJumpAttack && !isAttacking && !isDashAttacking;
     public bool CanDashAttack => canDashAttack && !isAttacking && !isJumpAttacking;
@@ -308,7 +308,7 @@ public class AttackSystem : MonoBehaviour
         // 애니메이션 파라미터 설정
         AnimationUtil.SetBool(animator, ParamHash.BIsJumpAttack, true);
         AnimationUtil.SetInt(animator, ParamHash.JumpAttackType, lastJumpAttackType);
-
+        
         // 수직/수평 속도를 0으로 설정
         rb.linearVelocity = Vector3.zero;
 

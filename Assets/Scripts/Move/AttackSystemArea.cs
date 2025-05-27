@@ -56,60 +56,6 @@ public class AttackSystemArea : MonoBehaviour
         
         // 필수 컴포넌트 확인
         ValidateComponents();
-        SetAnimationInfo();
-    }
-
-    private void SetAnimationInfo()
-    {
-        //// Attack_1_L 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_L", AniEventAttackComboStart, 0.000f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_L", AniEventAttackStart, 0.167f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_L", AniEventAttackArea, 0.233f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_L", AniEventAttackComboEnd, 0.333f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_L", AniEventAttackComboNext, 0.367f);
-        //
-        // // Attack_1_R 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_R", AniEventAttackComboStart, 0.000f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_R", AniEventAttackStart, 0.167f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_R", AniEventAttackArea, 0.233f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_R", AniEventAttackComboEnd, 0.333f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_1_R", AniEventAttackComboNext, 0.367f);
-        //
-        // // Attack_2_L 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_L", AniEventAttackComboStart, 0.000f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_L", AniEventAttackStart, 0.100f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_L", AniEventAttackArea, 0.133f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_L", AniEventAttackComboEnd, 0.183f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_L", AniEventAttackComboNext, 0.217f);
-        //
-        // // Attack_2_R 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_R", AniEventAttackComboStart, 0.000f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_R", AniEventAttackStart, 0.100f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_R", AniEventAttackArea, 0.133f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_R", AniEventAttackComboEnd, 0.183f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_2_R", AniEventAttackComboNext, 0.217f);
-        //
-        // // Attack_3_L 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_L", AniEventAttackComboStart, 0.000f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_L", AniEventAttackStart, 0.217f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_L", AniEventAttackArea, 0.267f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_L", AniEventAttackComboEnd, 0.300f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_L", AniEventAttackComboNext, 0.317f);
-        //
-        // // Attack_3_R 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_R", AniEventAttackComboStart, 0.000f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_R", AniEventAttackStart, 0.217f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_R", AniEventAttackArea, 0.267f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_R", AniEventAttackComboEnd, 0.300f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_3_R", AniEventAttackComboNext, 0.317f);
-        //
-        // // Attack_4_L 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_4_L", AniEventAttackStart, 0.533f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_4_L", AniEventAttackArea, 0.600f);
-        //
-        // // Attack_4_R 애니메이션 이벤트 등록
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_4_R", AniEventAttackStart, 0.533f);
-        // AnimationEventManager.Instance.RegisterEvent(animator, "Attack_4_R", AniEventAttackArea, 0.600f);
     }
 
     private void OnDisable()
@@ -259,17 +205,6 @@ public class AttackSystemArea : MonoBehaviour
             rotationOffset = Quaternion.Euler(0, 90, 0);
         }
 
-        var particle = particleTransformData.particles[safeCount + addL];
-        if (safeCount != 3)
-            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.2f,
-                particle.rotation, transform, changeRotation: true).Forget();
-        else
-        {
-            ParticleManager.Instance.PlayParticleWithDelayAsync("character_sword", particle.position, 0.6f,
-                particle.rotation, transform, changeRotation: true).Forget();
-            ParticleManager.Instance.PlayParticleWithDelayAsync("slash_point_eff", position, 0.1f,
-                rotationOffset, transform, changeRotation: true).Forget();
-        }
     }
 
 
