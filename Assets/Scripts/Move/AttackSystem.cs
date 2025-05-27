@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections;
 using System;
 using System.Collections.Generic;
+using AnimationEventSystem;
 using Cysharp.Threading.Tasks;
 
 public class AttackSystem : MonoBehaviour
@@ -97,6 +98,11 @@ public class AttackSystem : MonoBehaviour
         ValidateComponents();
     }
 
+    [AnimationBoolEvent("PlayerController_IsAttacking")]
+    public void OnAttack()
+    {
+        Debug.Log("ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss");        
+    }
     public void SetData(CharacterData data)
     {
         normalAttackDmg.Add(data.Char_Atk1);

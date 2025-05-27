@@ -1148,6 +1148,9 @@ public class AnimationVariableEditor : EditorWindow
     /// <summary>
     ///     bool 타입 커브 추가
     /// </summary>
+    /// <summary>
+    ///     bool 타입 커브 추가 (상수 보간 적용)
+    /// </summary>
     private void AddBoolCurve(AnimationFrameData frameData, Type componentType)
     {
         var value = (bool)frameData.value;
@@ -1155,7 +1158,22 @@ public class AnimationVariableEditor : EditorWindow
         var curve = AnimationUtility.GetEditorCurve(selectedClip, binding) ?? new AnimationCurve();
 
         var keyframe = new Keyframe(frameData.time, value ? 1f : 0f);
+    
+        // bool 타입은 상수 보간을 사용하여 값이 변하지 않도록 설정
+        keyframe.inTangent = float.PositiveInfinity;
+        keyframe.outTangent = float.PositiveInfinity;
+    
         curve.AddKey(keyframe);
+    
+        // 커브의 모든 키프레임에 상수 보간 적용
+        for (int i = 0; i < curve.keys.Length; i++)
+        {
+            var keys = curve.keys;
+            keys[i].inTangent = float.PositiveInfinity;
+            keys[i].outTangent = float.PositiveInfinity;
+            curve.keys = keys;
+        }
+    
         AnimationUtility.SetEditorCurve(selectedClip, binding, curve);
     }
 

@@ -2,6 +2,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Threading;
+using AnimationEventSystem;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using LogSystem;
@@ -19,6 +20,12 @@ public class NuovoMonster : MonsterBase
     private Player player;
     private Renderer[] allRenderers;
 
+    [AnimationBoolEvent("NuovoController_IsAttacking")]
+    public void OnAttack()
+    {
+        Debug.Log("ggggggggggggggggggggggggggggggggggggggg");
+    }
+    
     public override async UniTask Init()
     {
         await base.Init();
@@ -85,6 +92,8 @@ public class NuovoMonster : MonsterBase
     
     public override void Move()
     {
+        if(!player)
+            return;
         targetPosition = player.transform.position;
         // 추적 상태일 때만 이동 처리
         if (!IsCatching && !isAttacking && IsChasing && !isStunned && !isDieing && groundDetector.IsGrounded)
@@ -387,7 +396,7 @@ public class NuovoMonster : MonsterBase
     // 원래 위치로 돌아가는 기능 구현
     public override bool ReturnToOriginalPosition()
     {
-        if (isStunned || !groundDetector.IsGrounded || isDieing || !IsReturning)
+        if (isStunned || !groundDetector || !groundDetector.IsGrounded || isDieing || !IsReturning)
         {
             // 이동 애니메이션 종료
             if(!isChasing)
