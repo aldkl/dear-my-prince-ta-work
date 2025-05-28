@@ -9,7 +9,6 @@ public class CameraSettingsChangeBox : MonoBehaviour
     [Header("박스에서 나갈 때 기존 설정으로 복원할지 여부")]
     [SerializeField] private bool restoreOnExit = true;
 
-    private CameraSettings previousSettings;
     private bool hasEntered = false;
 
     private void OnTriggerEnter(Collider other)
@@ -17,7 +16,6 @@ public class CameraSettingsChangeBox : MonoBehaviour
         if (other.CompareTag("Player") && !hasEntered)
         {
             hasEntered = true;
-            previousSettings = CameraManager.Instance.GetReCurrentSettings(); // 현재 설정 저장
             CameraManager.Instance.ApplySettings(newSettings);
         }
     }
@@ -28,9 +26,9 @@ public class CameraSettingsChangeBox : MonoBehaviour
         {
             hasEntered = false;
 
-            if (restoreOnExit && previousSettings != null)
+            if (restoreOnExit)
             {
-                CameraManager.Instance.ApplySettings(previousSettings);
+                CameraManager.Instance.ApplySettings(CameraManager.Instance.GetPreviousSetting());
             }
         }
     }

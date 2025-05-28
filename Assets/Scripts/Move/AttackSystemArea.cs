@@ -20,7 +20,7 @@ public class AttackSystemArea : MonoBehaviour
     [SerializeField]
     private ParticleTransformData particleTransformData;
 
-    [Header("Attack Statement Variables")] 
+    [Header("Attack Statement Variables")]
     public bool isAttacking = false;
     
     [Serializable]

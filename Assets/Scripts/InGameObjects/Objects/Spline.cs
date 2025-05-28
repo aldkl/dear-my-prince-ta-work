@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Splines;
 
@@ -24,9 +26,15 @@ public class Spline : MonoBehaviour
 
     private void Start()
     {
-        // 초기화
+        GetPlayerAsync().Forget();
     }
-    
+
+    private async UniTask GetPlayerAsync()
+    {
+        var player = await BattleController.Instance.GetPlayer();
+        playerObject = player.gameObject;
+    }
+
     // MapManager 참조 가져오기
     private MapManager GetMapManager()
     {
@@ -47,7 +55,6 @@ public class Spline : MonoBehaviour
         }
         
         // 플레이어 찾기
-        playerObject = BattleController.Instance.Player.gameObject;
         
         if (playerObject != null && splineContainer != null)
         {
@@ -84,6 +91,7 @@ public class Spline : MonoBehaviour
                 }
             }
             
+            CameraManager.Instance.ApplySettings(CameraManager.Instance.zsplineSetting);
             // 코루틴 시작
             moveCoroutine = StartCoroutine(MoveAlongSpline(isForward));
             isMoving = true;
@@ -162,7 +170,10 @@ public class Spline : MonoBehaviour
         EnableAllColliders();
         mapManager.UpdateVisibleSections();
         isMoving = false;
-        Debug.Log("스플라인 이동 완료");
+        
+        CameraManager.Instance.ApplySettings(CameraManager.Instance.GetPreviousSetting());
+        
+        ///Debug.Log("스플라인 이동 완료");
     }
     
     // 모든 콜라이더 활성화
