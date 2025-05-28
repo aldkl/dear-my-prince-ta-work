@@ -2,6 +2,7 @@
 using UnityEditor;
 #endif
 using System;
+using LogSystem;
 using UnityEngine;
 
 public class MonoBehaviourSingleton<T> : MonoBehaviour, IInitializer where T : MonoBehaviour, IInitializer
@@ -55,7 +56,12 @@ public class MonoBehaviourSingleton<T> : MonoBehaviour, IInitializer where T : M
         }
         else if (_instance != this)
         {
-            Destroy(gameObject); // 중복 인스턴스가 생성된 경우 제거
+            DevLog.LogError(gameObject.name + " is destroyed");
+            //valid 하지 않으면 삭제
+            if (_instance.gameObject.scene.IsValid() == false)
+                _instance = this as T;
+            else
+                Destroy(gameObject); // 중복 인스턴스가 생성된 경우 제거
         }
     }
 }
