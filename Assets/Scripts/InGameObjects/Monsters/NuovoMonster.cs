@@ -190,7 +190,8 @@ public class NuovoMonster : MonsterBase
         }
 
         // 일정 시간 후 오브젝트 파괴
-        Destroy(gameObject, 2.0f);
+        // 몬스터 스크립트나 다른 곳에서
+        DelayUtils.DelaySeconds(2.0f,()=>MonsterPoolManager.Instance.ReturnToPool(this.gameObject));
     }
 
     // 공격 패턴 구현

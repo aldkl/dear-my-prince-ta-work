@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using LogSystem;
 using Unity.Behavior;
 using UnityEngine;
 
@@ -42,24 +43,53 @@ public class SpawnData : ILoadableResource, IDependentData
         return true;
     }
 }
-public class MonsterSpawner : MonoBehaviour, ISpawner<SpawnData, MonsterData>
+
+/// <summary>
+/// 풀링을 사용하는 MonsterSpawner
+/// </summary>
+public class MonsterSpawner : MonoBehaviour, IBaseSpawner
 {
-    private string spawnId;
-    [SerializeField] private bool useUniqueSpawnId;
-    [SerializeField] string uniqueSpawnId;
+    [SerializeField] private string spawnerId;
     [SerializeField] private Transform returnPosition;
-    [SerializeField] private Transform patrolPos1;
-    [SerializeField] private Transform patrolPos2;
-    private string SpawnId => spawnId ?? gameObject.GetInstanceID().ToString();
+    
     public SpawnType SpawnType { get; set; } = SpawnType.Normal;
+    
     public IDataRepository<SpawnData> SpawnDataRepository => DataManager.Instance.GetRepository<SpawnData>();
     public IDataRepository<MonsterData> SpawnTargetRepository => DataManager.Instance.GetRepository<MonsterData>();
+
+    private void Start()
+    {
+        PreloadMyPools().Forget();
+    }
+
+    /// <summary>
+    /// 이 스포너가 사용할 풀들을 미리 생성합니다.
+    /// </summary>
+    private async UniTask PreloadMyPools()
+    {
+        try
+        {
+            var allSpawnData = SpawnDataRepository.GetAll();
+            int preloadCount = MonsterPoolManager.Instance.GetDefaultPreloadCount(SpawnType);
+            
+            foreach (var spawnData in allSpawnData)
+            {
+                await MonsterPoolManager.Instance.PreloadPool(spawnData.GetPath(), preloadCount);
+            }
+        }
+        catch (Exception ex)
+        {
+            DevLog.LogWarning($"Failed to preload pools in {gameObject.name}: {ex.Message}");
+        }
+    }
+
     public async UniTask<GameObject> Spawn(string spawnId)
     {
         var spawnData = SpawnDataRepository.Find(data => data.Id == spawnId);
         var spawnTarget = SpawnTargetRepository.Find(data => data.Mob_Code == spawnData.MonsterData_Id);
-        var go = await DataManager.Instance.GetLoader().LoadAsync<GameObject>(spawnData.GetPath());
-        var goInst = Instantiate(go, transform);
+        
+        var goInst = await MonsterPoolManager.Instance.GetPooledMonster(spawnData.GetPath(), transform);
+        
         if (goInst.TryGetComponent<MonsterBase>(out var monsterBase))
         {
             monsterBase.MaxHealth = spawnTarget.Mob_Hp;
@@ -68,19 +98,21 @@ public class MonsterSpawner : MonoBehaviour, ISpawner<SpawnData, MonsterData>
             monsterBase.AttackSpeed = spawnTarget.Mob_AttackSpeed / 100f;
             monsterBase.AttackDelayTime = spawnTarget.Mob_AttackDelayTime;
             monsterBase.AttackRange = 1.2f;
-            monsterBase.AttackRange = 1.2f;
             monsterBase.OriginalPosition = returnPosition.position;
-            //,..
 
             await monsterBase.Init();
         }
+        
         return goInst;
     }
 
     public string GetSpawnerId()
     {
-        return useUniqueSpawnId ? uniqueSpawnId : gameObject.name;
+        return string.IsNullOrEmpty(spawnerId) ? gameObject.name : spawnerId;
     }
+
+    public Transform GetTransform() => transform;
+    public Transform GetReturnPosition() => returnPosition;
 }
 
 [Serializable]

@@ -1,21 +1,50 @@
 using System;
 using Cysharp.Threading.Tasks;
+using LogSystem;
 using UnityEngine;
 
-public class BossSpawner : MonoBehaviour, ISpawner<BossSpawnData,MonsterData>
+public class BossSpawner : MonoBehaviour, IBaseSpawner
 {
-    [SerializeField] string spawnerId;
-    public SpawnType SpawnType { get; set; }
+    [SerializeField] private string spawnerId;
+    
+    public SpawnType SpawnType { get; set; } = SpawnType.Boss;
 
-    public IDataRepository<BossSpawnData> SpawnDataRepository { get; }
-    public IDataRepository<MonsterData> SpawnTargetRepository { get; }
+    public IDataRepository<BossSpawnData> SpawnDataRepository => DataManager.Instance.GetRepository<BossSpawnData>();
+    public IDataRepository<MonsterData> SpawnTargetRepository => DataManager.Instance.GetRepository<MonsterData>();
+
+    private void Start()
+    {
+        PreloadMyPools().Forget();
+    }
+
+    /// <summary>
+    /// 보스 풀을 1개씩 미리 생성합니다.
+    /// </summary>
+    private async UniTask PreloadMyPools()
+    {
+        try
+        {
+            var allSpawnData = SpawnDataRepository.GetAll();
+            int preloadCount = MonsterPoolManager.Instance.GetDefaultPreloadCount(SpawnType);
+            
+            foreach (var spawnData in allSpawnData)
+            {
+                await MonsterPoolManager.Instance.PreloadPool(spawnData.GetPath(), preloadCount);
+            }
+        }
+        catch (Exception ex)
+        {
+            DevLog.LogWarning($"Failed to preload boss pools in {gameObject.name}: {ex.Message}");
+        }
+    }
 
     public async UniTask<GameObject> Spawn(string spawnId)
     {
         var spawnData = SpawnDataRepository.Find(data => data.Id == spawnId);
         var spawnTarget = SpawnTargetRepository.Find(data => data.Mob_Code == spawnData.Id);
-        var go = await DataManager.Instance.GetLoader().LoadAsync<GameObject>(spawnData.GetPath());
-        var goInst = Instantiate(go);
+        
+        var goInst = await MonsterPoolManager.Instance.GetPooledMonster(spawnData.GetPath(), transform);
+        
         if (goInst.TryGetComponent<MonsterBase>(out var monsterBase))
         {
             monsterBase.MaxHealth = spawnTarget.Mob_Hp;
@@ -24,9 +53,9 @@ public class BossSpawner : MonoBehaviour, ISpawner<BossSpawnData,MonsterData>
             monsterBase.AttackDelayTime = spawnTarget.Mob_AttackDelayTime;
             monsterBase.MaxStun = spawnTarget.Mob_StunPoint;
 
-            //,..
             await monsterBase.Init();
         }
+        
         return goInst;
     }
 
@@ -34,8 +63,10 @@ public class BossSpawner : MonoBehaviour, ISpawner<BossSpawnData,MonsterData>
     {
         return string.IsNullOrEmpty(spawnerId) ? gameObject.name : spawnerId;
     }
-}
 
+    public Transform GetTransform() => transform;
+    public Transform GetReturnPosition() => transform;
+}
 public class BossSpawnData: ILoadableResource
 {
     public string GetPath()
