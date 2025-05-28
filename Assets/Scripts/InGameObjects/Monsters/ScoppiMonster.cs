@@ -230,8 +230,8 @@ public class SacoppiMonster : MonsterBase
     {
         // 플레이어와의 X축 차이만 계산
         float directionX = asd.x - transform.position.x;
-    
-                if (isStunned || isDieing)
+        
+        if (isStunned || isDieing)
         {
             return;
         }
