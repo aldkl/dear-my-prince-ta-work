@@ -67,6 +67,11 @@ public class MovementPhysics : MonoBehaviour
         
     }
 
+    public void ResetMovement()
+    {
+        rb.linearVelocity = new Vector3(0, rb.linearVelocity.y, 0);
+    }
+
     private void OnEnable()
     {
         // 이벤트 구독
@@ -107,16 +112,7 @@ public class MovementPhysics : MonoBehaviour
     
     private void FixedUpdate()
     {
-        if (dashSystem != null && (dashSystem.IsDashing || dashSystem.IsDecelerating))
-        {
-            // 대시 중이면 대시 시스템이 이동 처리
-            dashSystem.ProcessDashMovement(moveSpeed);
-        }
-        else if( attackSystem != null && (attackSystem.IsAttacking))
-        {
-            attackSystem.ProcessAttackMovement();
-        }
-        else if(IsSpline)
+        if(IsSpline)
         {
             
         }
@@ -200,7 +196,7 @@ public class MovementPhysics : MonoBehaviour
         // 이동 방향 가져오기
         Vector3 direction;
         
-        if (dashSystem != null && (dashSystem.IsDashing || dashSystem.IsDecelerating))
+        if (dashSystem != null && (dashSystem.IsDashing))
         {
             // 대시 중이면 대시 시스템에서 방향 가져오기
             direction = dashSystem.GetEffectiveDirection();
@@ -235,7 +231,7 @@ public class MovementPhysics : MonoBehaviour
         
         // 이동 상태 업데이트
         bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
-        bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing || dashSystem.IsDecelerating);
+        bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing);
 
         if (IsRight && inputHandler.MovementDirection.x < 0)
         {

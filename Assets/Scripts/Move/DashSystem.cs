@@ -14,7 +14,6 @@ public class DashSystem : MonoBehaviour
     
     // 대시 상태 변수
     private bool isDashing = false;
-    private bool isDecelerating = false;
     private bool canDash = true;
     private bool canAirDash = true;
     private Vector3 dashDirection;
@@ -30,7 +29,6 @@ public class DashSystem : MonoBehaviour
     private GroundDetector groundDetector;
     private Animator animator;
     private AttackSystem attackSystem;
-    private JumpSystem jumpSystem;
     private MovementPhysics movementPhysics;
     
 
@@ -40,7 +38,7 @@ public class DashSystem : MonoBehaviour
     
     // 프로퍼티
     public bool IsDashing => isDashing || isDashAttackReady;  // 대시 중 또는 대시 공격 준비 상태
-    public bool IsDecelerating => isDecelerating;
+
     public bool CanDash => canDash;
     public bool CanAirDash => canAirDash;
     public Vector3 DashDirection => dashDirection;
@@ -53,57 +51,21 @@ public class DashSystem : MonoBehaviour
         inputHandler = GetComponent<MovementInputHandler>();
         groundDetector = GetComponent<GroundDetector>();
         attackSystem = GetComponent<AttackSystem>();
-        jumpSystem = GetComponent<JumpSystem>();
         movementPhysics = GetComponent<MovementPhysics>();
-        
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
         if (animator == null) Debug.LogWarning("animator 컴포넌트가 없습니다.");
         if (inputHandler == null) Debug.LogWarning("MovementInputHandler 컴포넌트가 없습니다.");
         if (groundDetector == null) Debug.LogWarning("GroundDetector 컴포넌트가 없습니다.");
         if (attackSystem == null) Debug.LogWarning("attackSystem 컴포넌트가 없습니다.");
-        if (jumpSystem == null) Debug.LogWarning("jumpSystem 컴포넌트가 없습니다.");
         if (movementPhysics == null) Debug.LogWarning("movementPhysics 컴포넌트가 없습니다.");
     }
     
     private void Update()
     {
         // 대시 입력 처리
-        if (inputHandler.DashRequested && canDash && !isDashing && !isDecelerating && canAirDash && !movementPhysics.IsSpline && !attackSystem.IsAttacking)
+        if (inputHandler.DashRequested && canDash && !isDashing && canAirDash && !movementPhysics.IsSpline)
         {
             StartDash();
-        }
-    }
-    
-    public void ProcessDashMovement(float normalMoveSpeed)
-    {
-        if (isDashing)
-        {
-            // 대시 중에는 대시 방향으로 빠르게 이동
-            rb.linearVelocity = dashDirection * currentDashSpeed;
-        }
-        else if (isDecelerating)
-        {
-            // 감속 단계
-            float timeSinceDecayStart = Time.time - dashDecayStartTime;
-            float decelerationProgress = Mathf.Clamp01(timeSinceDecayStart / dashDecayDuration);
-            
-            // 선형 보간으로 대시 속도에서 일반 이동 속도로 부드럽게 감속
-            float lerpedSpeed = Mathf.Lerp(currentDashSpeed, normalMoveSpeed, decelerationProgress);
-            
-            // 플레이어가 입력한 방향으로 이동 중이라면 부드럽게 전환
-            Vector3 targetDirection = inputHandler.MovementDirection.magnitude > 0.1f 
-                ? inputHandler.MovementDirection 
-                : dashDirection;
-            
-            Vector3 newVelocity = targetDirection * lerpedSpeed;
-            newVelocity.y = rb.linearVelocity.y; // Y축 속도 유지
-            rb.linearVelocity = newVelocity;
-            
-            // 감속이 완료되면 일반 이동으로 전환
-            if (decelerationProgress >= 1.0f)
-            {
-                EndDeceleration();
-            }
         }
     }
     
@@ -113,10 +75,6 @@ public class DashSystem : MonoBehaviour
         if (isDashing)
         {
             return dashDirection;
-        }
-        else if (isDecelerating && inputHandler.MovementDirection.magnitude < 0.1f)
-        {
-            return dashDirection; // 감속 중 입력이 없으면 대시 방향 유지
         }
         
         return inputHandler.MovementDirection;
@@ -138,6 +96,11 @@ public class DashSystem : MonoBehaviour
         
         // 대시 상태 활성화
         isDashing = true;
+        inputHandler.StopGettingMovementInput();
+        inputHandler.StopGettingDashInput();
+        inputHandler.StopGettingAttackInput();        
+        inputHandler.StartGettingJumpInput();
+        movementPhysics.ResetMovement();
         canDash = false;
         currentDashSpeed = dashSpeed;
         if (!groundDetector.IsGrounded)
@@ -161,15 +124,6 @@ public class DashSystem : MonoBehaviour
         StartCoroutine(DashRoutine());
     }
     
-    // 감속 종료
-    private void EndDeceleration()
-    {
-        isDecelerating = false;
-        
-        AnimationUtil.SetBool(animator, ParamHash.BIsDash, false);
-        // 이벤트 발생
-        OnDashEnd?.Invoke();
-    }
     
     // 대시 코루틴
     private IEnumerator DashRoutine()
@@ -178,8 +132,6 @@ public class DashSystem : MonoBehaviour
         yield return new WaitForSeconds(dashDuration);
         
         // 대시 종료, 감속 시작
-        isDashing = false;
-        isDecelerating = true;
         dashDecayStartTime = Time.time;
         
         // 감속이 끝나면 쿨다운 시작 - 감속은 ProcessDashMovement에서 처리됨
@@ -190,16 +142,25 @@ public class DashSystem : MonoBehaviour
         
         // 다시 대시 가능
         canDash = true;
+        
+        AnimationUtil.SetBool(animator, ParamHash.BIsDash, false);
+        
+        // 이벤트 발생
+        isDashing = false;
+        inputHandler.StartGettingMovementInput();
+        inputHandler.StartGettingDashInput();
+        inputHandler.StartGettingAttackInput();
+        inputHandler.StartGettingJumpInput();
+        OnDashEnd?.Invoke();
     }
     
     // 대시 강제 취소 (대시 공격 준비를 위해 수정)
     public void CancelDash()
     {
-        if (isDashing || isDecelerating)
+        if (isDashing)
         {
             // 원래 대시 상태 비활성화
             isDashing = false;
-            isDecelerating = false;
             
             // 대시 공격 준비 상태로 전환
             isDashAttackReady = true;
