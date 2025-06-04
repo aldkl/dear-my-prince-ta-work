@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{e150f530-d52b-4b60-b0a1-5f1607dfb379}">
+		<property name="name">
+			<value>Skill1</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{7bcd640c-4df8-4451-ab5f-2559057294ef}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{7bcd640c-4df8-4451-ab5f-2559057294ef}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Cut_Scene</value>
+			<value>Attack</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

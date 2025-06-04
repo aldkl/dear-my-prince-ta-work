@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{fef679ce-7973-429a-a26d-63e655d69674}">
+		<property name="name">
+			<value>Catch_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{236c2fd0-9554-4d9c-ac34-044ab2b601e3}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{236c2fd0-9554-4d9c-ac34-044ab2b601e3}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>9</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Catch_Statt</value>
+			<value>Catch_Move</value>
+			<value>CatchMagic_Start</value>
+			<value>CatchMagic_Execution</value>
+			<value>Catch_Shaking</value>
+			<value>Catch_Throwing</value>
+			<value>Catch_ThrowingExecution</value>
+			<value>CatchSmash_Start</value>
+			<value>CatchSmash_Execution</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

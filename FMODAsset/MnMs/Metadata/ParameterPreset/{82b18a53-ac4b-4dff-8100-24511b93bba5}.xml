@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{82b18a53-ac4b-4dff-8100-24511b93bba5}">
+		<property name="name">
+			<value>Skill2_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{f691d522-b200-4d04-9391-791d2acee2ba}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{f691d522-b200-4d04-9391-791d2acee2ba}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>3</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>CutScene</value>
+			<value>Hit</value>
+			<value>Cushion Ef</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

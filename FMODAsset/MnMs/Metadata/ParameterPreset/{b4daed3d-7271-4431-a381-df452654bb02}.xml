@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{b4daed3d-7271-4431-a381-df452654bb02}">
+		<property name="name">
+			<value>SaccoAttack1_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{ca9c1bc1-08b7-415a-bece-088eda614e7b}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{ca9c1bc1-08b7-415a-bece-088eda614e7b}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Magic_Circle</value>
+			<value>Projectile</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

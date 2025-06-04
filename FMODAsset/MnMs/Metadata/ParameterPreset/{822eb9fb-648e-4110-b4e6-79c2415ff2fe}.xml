@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{822eb9fb-648e-4110-b4e6-79c2415ff2fe}">
+		<property name="name">
+			<value>GameOverRestart_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{d34fc94e-b124-4abf-8233-e8a15c36e21f}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{d34fc94e-b124-4abf-8233-e8a15c36e21f}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Hover</value>
+			<value>Click</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

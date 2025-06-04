@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{29cf5731-8e1b-49f2-bb7d-f3707f2cc117}">
+		<property name="name">
+			<value>ScoppiAttack1_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{54fa32c0-b801-45a6-8d98-6a03227c9a3b}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{54fa32c0-b801-45a6-8d98-6a03227c9a3b}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>3</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Jump</value>
+			<value>Butt</value>
+			<value>ScratchGround</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

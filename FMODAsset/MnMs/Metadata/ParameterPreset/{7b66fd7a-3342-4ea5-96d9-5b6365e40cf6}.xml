@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{7b66fd7a-3342-4ea5-96d9-5b6365e40cf6}">
+		<property name="name">
+			<value>SubTapUI</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{103e2257-0055-481c-9b91-7099e002c7a8}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{103e2257-0055-481c-9b91-7099e002c7a8}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>SubTap_Hover</value>
+			<value>SubTap_Click</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

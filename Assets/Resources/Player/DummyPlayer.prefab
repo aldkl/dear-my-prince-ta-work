@@ -393,6 +393,8 @@ GameObject:
   - component: {fileID: 49974648831092372}
   - component: {fileID: 6787979689191530590}
   - component: {fileID: 6702566521745737782}
+  - component: {fileID: 4925373420853767365}
+  - component: {fileID: 4320275742193969956}
   m_Layer: 7
   m_Name: DummyPlayer
   m_TagString: Player
@@ -515,14 +517,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e1175f3dffdc504c93fd0fc95aea78d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  raycastDistance: 0.15
-  raycastOriginHeight: 0.1
+  raycastDistance: 1.25
+  raycastOriginHeight: 0.7
+  raycastSpread: 0.4
   groundLayer:
     serializedVersion: 2
     m_Bits: 4360
   platformLayer:
     serializedVersion: 2
     m_Bits: 4096
+  minimumHitsRequired: 1
+  useMultipleRays: 1
 --- !u!114 &8232493531996319958
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -569,7 +574,7 @@ MonoBehaviour:
   dashSpeed: 20
   dashDuration: 0.1
   dashDecayDuration: 0.2
-  dashCooldown: 0.1
+  dashCooldown: 0.4
 --- !u!114 &8628998274838350064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -645,6 +650,62 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91adcb2c77e382844ab783c1cea98ccf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &4925373420853767365
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: baaf104ed13cb6c498d96465f702537b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &4320275742193969956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acaec83597e9f4b2d86d2a9bf8aa80c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _clipStyle: 0
+  _keyRef:
+    Key: 
+    audioStyle: 1
+    keyList: {fileID: 0}
+    useGlobalKeyList: 0
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  _clip:
+    Guid:
+      Data1: 1677767343
+      Data2: 1177207410
+      Data3: -74251334
+      Data4: 1296693782
+    Path: event:/Master/SFX/SFX_PC/SFX_PC_NomalAttack
+  Event: 
+  _mute: 0
+  playOnAwake: 1
+  volume: 1
+  pitch: 1
+  Params: []
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  AllowNonRigidbodyDoppler: 0
+  OverrideAttenuation: 0
+  OverrideMinDistance: 1
+  OverrideMaxDistance: 20
 --- !u!1 &7292023293478334501
 GameObject:
   m_ObjectHideFlags: 0

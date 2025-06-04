@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{f8181c62-9045-4d12-ba13-2f4428db6086}">
+		<property name="name">
+			<value>NomalAttack_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{e1070952-8c3f-4ff3-ac63-3b90daa614b4}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{e1070952-8c3f-4ff3-ac63-3b90daa614b4}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>4</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Attact1</value>
+			<value>Attact2</value>
+			<value>Attact3_4</value>
+			<value>JumpAttact</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

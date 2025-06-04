@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{489bfc09-5408-4f80-9237-fcf26543cff0}">
+		<property name="name">
+			<value>Item_Type</value>
+		</property>
+		<relationship name="folder">
+			<destination>{267b8096-33e2-461b-ba72-85f77e08a603}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{4d5220a1-9693-4158-9241-2f60f70552de}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{4d5220a1-9693-4158-9241-2f60f70552de}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Hover</value>
+			<value>Click</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

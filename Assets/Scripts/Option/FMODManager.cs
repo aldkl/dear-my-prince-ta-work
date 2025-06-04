@@ -83,6 +83,9 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
         SetMusicVolume(settingsManager.MusicVolume.Value);
         SetSFXVolume(settingsManager.SFXVolume.Value);
         SetSFXVolume(settingsManager.SFXVolume.Value);
+        
+        
+        
     }
 
     /// <summary>
