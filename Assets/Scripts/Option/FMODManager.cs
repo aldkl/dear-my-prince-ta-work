@@ -223,6 +223,32 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
     {
         RuntimeManager.PlayOneShot(path, position);
     }
+    
+    /// <summary>
+    /// AudioType에 따른 볼륨을 적용하여 효과음을 재생합니다.
+    /// </summary>
+    /// <param name="path">재생할 이벤트 레퍼런스</param>
+    /// <param name="type">오디오 타입 (볼륨 설정용)</param>
+    /// <param name="position">재생 위치</param>
+    public void PlayOneShot(EventReference path, AudioType type, Vector3 position = default)
+    {
+        try
+        {
+            var instance = RuntimeManager.CreateInstance(path.Guid);
+            instance.set3DAttributes(position.To3DAttributes());
+        
+            // AudioType에 따른 볼륨 적용
+            float volume = GetVolumeByType(type);
+            instance.setVolume(volume);
+        
+            instance.start();
+            instance.release();
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+    }
 
     /// <summary>
     /// 파라미터를 호환하고 인스턴스를 내부에서 만들어서 효과음을 재생하고, 즉시 파괴합니다.
@@ -387,6 +413,26 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
         return DecibelToLinear(dbValue);
     }
 
+    /// <summary>
+    /// AudioType에 따른 현재 볼륨값을 반환합니다.
+    /// </summary>
+    /// <param name="type">오디오 타입</param>
+    /// <returns>해당 타입의 현재 볼륨값</returns>
+    private float GetVolumeByType(AudioType type)
+    {
+        switch (type)
+        {
+            case AudioType.AMB:
+                return GetAMBVolume();
+            case AudioType.BGM:
+                return GetMusicVolume();
+            case AudioType.SFX:
+                return GetSFXVolume();
+            default:
+                return 1.0f;
+        }
+    }
+    
     private void OnDestroy()
     {
         // 설정 매니저 이벤트 구독 해제

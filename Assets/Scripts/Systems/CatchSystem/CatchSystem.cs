@@ -7,10 +7,13 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
     [SerializeField] private LayerMask catchableLayerMask;
     
     private CatchInputHandler inputHandler;
-    private CatchStateManager stateManager;
+    private CatchManager manager;
     private CatchInteractionHandler interactionHandler;
     private Texture2D cursorTex;
 
+    public GameObject SupporterPrefab;
+    private GameObject supporterInstance;
+    private float rendererHalfHeight;
     public event Action OnCatchStarted;
     public event Action OnCatchEnded;
     
@@ -19,10 +22,18 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
         var data = UIDataManager.Instance.FindItemDataById("NormalCursor");
         cursorTex = await DataManager.Instance.GetLoader().LoadAsync<Texture2D>(data.GetPath());
         inputHandler = GetComponent<CatchInputHandler>();
-        stateManager = GetComponent<CatchStateManager>();
+        manager = GetComponent<CatchManager>();
         interactionHandler = GetComponent<CatchInteractionHandler>();
         
-        if (inputHandler == null || stateManager == null || interactionHandler == null)
+        supporterInstance = Instantiate(SupporterPrefab);
+        var supporterRenderer = supporterInstance.GetComponentInChildren<Renderer>();
+        if (supporterRenderer != null)
+        {
+            Bounds bounds = supporterRenderer.bounds;
+            rendererHalfHeight = bounds.size.y * 0.5f;
+        }
+        supporterInstance.SetActive(false);
+        if (inputHandler == null || manager == null || interactionHandler == null)
         {
             Debug.LogError("Required components missing on CatchSystem!");
         }
@@ -34,8 +45,8 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
         inputHandler.OnCatchCancel += CancelCatch;
         inputHandler.OnCatchRelease += ReleaseMonster;
         
-        stateManager.OnCatchStarted += HandleCatchStarted;
-        stateManager.OnCatchEnded += HandleCatchEnded;
+        manager.OnCatchStarted += HandleCatchStarted;
+        manager.OnCatchEnded += HandleCatchEnded;
     }
     
     private void OnDisable()
@@ -44,8 +55,8 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
         inputHandler.OnCatchCancel -= CancelCatch;
         inputHandler.OnCatchRelease -= ReleaseMonster;
         
-        stateManager.OnCatchStarted -= HandleCatchStarted;
-        stateManager.OnCatchEnded -= HandleCatchEnded;
+        manager.OnCatchStarted -= HandleCatchStarted;
+        manager.OnCatchEnded -= HandleCatchEnded;
     }
     
     private void TryToCatchMonster(Vector3 screenPos)
@@ -58,24 +69,48 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
             CatchableMonster monster = hit.collider.GetComponent<CatchableMonster>();
             if (monster != null && monster.CanBeCaught())
             {
-                stateManager.StartCatch(monster);
+            	if (CatchGaugeManager.Instance.UseStack())
+            	{
+            		manager.StartCatch(monster);
+                	supporterInstance.SetActive(true);
+                    FMODManager.Instance.PlayOneShot(FMODUnity.EventReference.Find("event:/Master/SFX/Skill/SFX_PC_Catch"), FMODPlus.AudioType.SFX, transform.position);
+                        
+            	}
             }
         }
+    }
+    void LateUpdate()
+    {
+        if (!manager.CurrentCaughtMonster)
+            return;
+
+        Vector3 mousePos = inputHandler.GetMousePosition();
+        var cam = Camera.main;
+        Vector3 mouseWorldPos = cam.ScreenToWorldPoint(new Vector3(
+            mousePos.x,
+            mousePos.y,
+            cam.WorldToScreenPoint(manager.CurrentCaughtMonster.transform.position).z
+        ));
+        supporterInstance.transform.LookAt(mousePos);
+
+        // 캐싱된 값 사용
+        mouseWorldPos.y -= rendererHalfHeight;
+
+        mousePos.z = supporterInstance.transform.position.z - cam.transform.position.z;
+        supporterInstance.transform.position = manager.CurrentCaughtMonster.transform.position;
     }
     
     private void CancelCatch()
     {
-        stateManager.EndCatch(false);
+        manager.EndCatch(false);
     }
 
     private void ReleaseMonster()
     {
-        if (!stateManager.CurrentCaughtMonster)
+        if (!manager.CurrentCaughtMonster)
             return;
 
-        Vector3 throwVelocity = CalculateThrowVelocity(stateManager.CurrentCaughtMonster.transform.position);
-        interactionHandler.ThrowMonster(stateManager.CurrentCaughtMonster, throwVelocity);
-        stateManager.EndCatch(true);
+        manager.EndCatch(true);
     }
 
     public Vector3 CalculateThrowVelocity(Vector3 collisionPos)
@@ -97,6 +132,8 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
         // 마우스 커서 다시 표시
         Cursor.visible = true;
         Cursor.SetCursor(cursorTex, Vector2.zero, CursorMode.Auto);
+        supporterInstance.SetActive(false);
+
         var screenPosition = Input.mousePosition;
         screenPosition.z = 3f; // 카메라로부터 3 유닛 떨어진 위치
         Vector3 worldPosition = Camera.main.ScreenToWorldPoint(screenPosition);
