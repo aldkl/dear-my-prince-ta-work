@@ -52,8 +52,15 @@ namespace AnimationEventSystem
         public bool PlayerController_IsNextAniChange = false;
         public bool PlayerController_IsHit = false;
         [Header("Animation Bool Values - Nuovo")]
-        public bool NuovoController_IsAttacking = false;
+        public bool MonsterController_IsAttacking = false;
+        public bool MonsterController_IsHitting = false;
         
+        
+        
+        
+        
+        [Header("Animation Bool Values - Objects")]
+        public bool ObjectController_IsEndBreakWall = false;
         [Header("Debug")]
         [SerializeField] private bool enableDebugLog = false;
         [SerializeField] private bool showCurrentStates = false;
