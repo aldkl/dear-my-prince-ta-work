@@ -2,6 +2,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Threading;
+using AnimationEventSystem;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using LogSystem;
@@ -13,12 +14,19 @@ public class SacoppiMonster : MonsterBase
     [SerializeField] private ParticleSystem hitEffect;
     [SerializeField] private ParticleSystem deathEffect;
     [SerializeField] private ParticleSystem StunEffect;
+    [SerializeField] private ExplosionTrigger explosion;
 
 
     private bool isAttacking = false;
     private Player player;
-    private Renderer[] allRenderers;
-
+    
+    [AnimationBoolEvent("MonsterController_IsHitting")]
+    public void OnHit()
+    {
+        Debug.Log("SSSSSSSSSSSSSSSSSS");
+        isHitting = false;
+    }
+    
     public override async UniTask Init()
     {
         await base.Init();
@@ -28,7 +36,6 @@ public class SacoppiMonster : MonsterBase
     
     private void Awake()
     {
-        allRenderers = GetComponentsInChildren<Renderer>();
         attackArea = GetComponentInChildren<MonsterAttackArea>(true);
 
 
@@ -51,7 +58,7 @@ public class SacoppiMonster : MonsterBase
         var player = obj.GetComponent<Player>();
         if (player)
         {Debug.Log("Player Hit ++  " + damage);
-            player.TakeDamage(damage);
+            player.TakeDamage(damage, transform.position);
         }
     }
 
@@ -66,7 +73,7 @@ public class SacoppiMonster : MonsterBase
 
     public void Update()
     {
-        if(IsStun)
+        if(IsStun && !IsDieing && !isAttacking && !IsWaiting)
             GoToPlayerZ();
 
         //CheckCameraInclude();//누오보 따라가기
@@ -139,25 +146,31 @@ public class SacoppiMonster : MonsterBase
     }
 
     // 피격 구현
-    public override void Hit(int damage, int stunDamage)
+    public override void Hit(int damage, int stunDamage, Vector3 attackFrom)
     {
+        if (Mathf.Approximately(attackFrom.magnitude, Vector3.negativeInfinity.magnitude))
+            attackFrom = player.transform.position;
         AnimationUtil.SetTrigger(animator, ParamHash.THit);
 		TakeDamage(damage, stunDamage);
         WidgetManager.Instance.TryGetWidget("BattleUI", out var battleUI);
         ((BattleUI)battleUI).AddMp(10);
+        if(LastAttackType == LastAttackType.PlayerNormalAttack)
+            catchableMonster.KnockBackHandler.ApplyKnockback(collider.bounds.center, transform.position - attackFrom, 1.3f);
+
 		// 히트 이펙트 재생
 		//if (hitEffect != null)
 		//    hitEffect.Play();
-		SetMaterialPropertyForAll("_FresnalValue", 1f);
+        PlayMaterialTween("_FresnelValue",  0.0f, 1.0f, 0.2f);
 
-        StartCoroutine(ResetHitEffect(0.2f));
+        StartCoroutine(ResetHitEffect(0.4f));
     }
-
+    
+    
     private IEnumerator ResetHitEffect(float hitEffectDuration)
     {
         yield return new WaitForSeconds(hitEffectDuration);
 
-        SetMaterialPropertyForAll("_FresnalValue", 0);
+        PlayMaterialTween("_FresnelValue", 1.0f, 0.0f, 0.2f);
     }
     // 사망 구현
     public override void Die()
@@ -189,22 +202,27 @@ public class SacoppiMonster : MonsterBase
     public override void StartCatch()
     {
         base.StartCatch();
-        ResetStunDuration(5f);
+        ResetStunDuration(CatchTime);
     }
 
+    // 일정 시간 후 오브젝트 파괴
     public override void AniEventDieDissove()
     {
         // 사망 애니메이션 재생
+        /*
         foreach (var renderer in allRenderers) // 모든 렌더러에 디졸브 효과 적용
         {
             foreach (var material in renderer.materials)
             {
                 material.DOFloat(1.0f, "_DissolveAlpha", 1.5f);
             }
-        }
-
-        // 일정 시간 후 오브젝트 파괴
-        Destroy(gameObject, 2.0f);
+        }*/
+        explosion.gameObject.SetActive(true);
+        DelayUtils.DelaySeconds(0.5f,()=>
+        {
+            explosion.gameObject.SetActive(false);
+            MonsterPoolManager.Instance.ReturnToPool(gameObject);
+        });
     }
 
     // 공격 패턴 구현
@@ -330,7 +348,7 @@ public class SacoppiMonster : MonsterBase
             if (hitCollider.CompareTag("Player"))
             {
                 var player = hitCollider.GetComponent<Player>();
-                player.TakeDamage(damage);
+                player.TakeDamage(damage, transform.position);
                 break;
             }
         }
@@ -340,14 +358,15 @@ public class SacoppiMonster : MonsterBase
 
     public override void Stun(float duration)
     {
-        if (isStunned)
+        isHitting = false;
+        if (isStunned || currentStunPoint > 0)
             return;
         
-        currentStunPoint = 0;
-        stunBar.SetStunPoint(0);
         AnimationUtil.SetBool(animator, ParamHash.BIsGroggy, true);
         AnimationUtil.SetTrigger(animator, ParamHash.TGroggy);
         Debug.Log("AADS");
+        
+        //PlayMaterialTween("_FresnelValue", 1f, 0f, 0.3f);
         stunCancellationTokenSource = new CancellationTokenSource();
         StunAsync(duration, stunCancellationTokenSource.Token).Forget();
     }
@@ -501,16 +520,7 @@ public class SacoppiMonster : MonsterBase
         AnimationUtil.SetInt(animator, ParamHash.BLeftTrue, 0);
     }
 
-    private void SetMaterialPropertyForAll(string propertyName, float value)
-    {
-        foreach (var renderer in allRenderers)
-        {
-            foreach (var material in renderer.materials)
-            {
-                material.SetFloat(propertyName, value);
-            }
-        }
-    }
+
 
 
     private bool ReturnRoutine()

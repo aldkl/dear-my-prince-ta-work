@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 using System;
@@ -215,6 +216,13 @@ public class EntityShaderGUI : ShaderGUI
         DisplayProperty(materialEditor, properties, "_BaseMap");
         DisplayProperty(materialEditor, properties, "_BaseColor");
         
+        //범용적인 효과들
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("범용 효과 설정", EditorStyles.boldLabel);
+        DisplayProperty(materialEditor, properties, "_FresnelPower");
+        DisplayProperty(materialEditor, properties, "_FresnelValue");
+        DisplayProperty(materialEditor, properties, "_FresnelColor");
+        
         // 추가적인 섹션들 (필요에 따라)
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("간접 조명 설정", EditorStyles.boldLabel);
@@ -287,3 +295,4 @@ public class EntityShaderGUI : ShaderGUI
             material.DisableKeyword(keyword);
     }
 }
+#endif

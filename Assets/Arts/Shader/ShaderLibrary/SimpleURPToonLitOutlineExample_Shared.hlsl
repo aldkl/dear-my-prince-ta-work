@@ -93,6 +93,7 @@ CBUFFER_START(UnityPerMaterial)
     // 높은 레벨 설정
     float   _IsFace;
 
+
     // 기본 색상
     float4  _BaseMap_ST;
     half4   _BaseColor;
@@ -131,6 +132,11 @@ CBUFFER_START(UnityPerMaterial)
     float _RimLightThreshold;
     half _RimLightIntensity;
     half3 _RimLightColor;
+
+    //효과들
+    half _FresnelPower;
+    half _FresnelValue;
+    half3 _FresnelColor;
 
     // 아웃라인
     float   _OutlineWidth;
@@ -418,8 +424,15 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
     half3 mainLightResult = ShadeSingleLight(surfaceData, lightingData, mainLight, false);
 
     half3 RimlightResult = LightDirectionShadeRimLight(surfaceData, rimlightData, mainLight);
+
+
+    #ifdef ToonShaderUseFresnel
+    half3 fresnelResult = CalculateFresnel(rimlightData.normalWS, rimlightData.viewWS, _FresnelPower) * _FresnelColor * _FresnelValue;
+
+
     
-    half3 litResult = mainLightResult + RimlightResult;
+    RimlightResult += fresnelResult;
+    #endif
     //==============================================================================================
     // 모든 추가 광원
 
@@ -444,9 +457,12 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
 
     // 발광
     half3 emissionResult = ShadeEmission(surfaceData, lightingData);
-    
 
-    return CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult, RimlightResult, surfaceData, lightingData);
+
+    half3 results = CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult, RimlightResult, surfaceData, lightingData);
+
+    
+    return results;
 }
 
 half3 ConvertSurfaceColorToOutlineColor(half3 originalSurfaceColor)

@@ -7,6 +7,7 @@
 // 이렇게 하면 .hlsl 사용자가 다중 포함 충돌 없이 언제 어디서나 이 .hlsl을 포함할 수 있습니다.
 #pragma once
 #include "ShaderLibrary/SrokaEntity.hlsl"
+#include "ShaderLibrary/SrokaCommonEffects.hlsl"
 
 half3 ShadeGI(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 {
@@ -78,6 +79,7 @@ half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half
     // [여기에 무엇이든 작성할 수 있습니다. 이것은 단지 간단한 튜토리얼 방법입니다]
     
     half3 rawLightSum = max(indirectResult, mainLightResult + additionalLightSumResult);
+    
     
     //return mainLightResult;
     return surfaceData.albedo * rawLightSum + emissionResult + rimlightResult;

@@ -230,6 +230,13 @@ Shader"Sroka/SrokaURPEntityToon"
         _RimLightMask ("RimLight Mask", 2D) = "white" {}
         [HDR]_RimLightColor ("RimLight Color", Color) = (1, 1, 1, 1)
         
+        
+        [Header(CommonEffects)]
+        _FresnelPower ("Fresnel Power", Range(0, 1)) = 0
+        _FresnelColor ("Fresnel Color", Color) = (1,1,1,1)
+        _FresnelValue ("Fresnel Value", Range(0, 1)) = 0
+        
+        
         [Header(Shadow Mapping)]
         _ReceiveShadowMappingAmount("Strength", Range(0,1)) = 0.65
         _ShadowMapColor("    Shadow Color", Color) = (1,0.825,0.78)
@@ -369,7 +376,7 @@ Shader"Sroka/SrokaURPEntityToon"
             // 정의
             // - 이 패스는 단순히 ForwardLitOnly 패스이므로, 특별한 #define이 필요하지 않음
             // (특별한 #define 없음)
-
+            #define ToonShaderUseFresnel
             // -------------------------------------
             // 포함 파일
             // - 모든 셰이더 로직은 이 .hlsl 안에 작성됨, #include를 작성하기 전에 모든 #define을 작성해야 함을 기억하세요

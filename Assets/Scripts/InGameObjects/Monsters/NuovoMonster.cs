@@ -19,8 +19,14 @@ public class NuovoMonster : MonsterBase
     private bool isAttacking = false;
     private Player player;
     private Renderer[] allRenderers;
-
-    [AnimationBoolEvent("NuovoController_IsAttacking")]
+    [AnimationBoolEvent("MonsterController_IsHitting")]
+    public void OnHit()
+    {
+        Debug.Log("kkkkkkkkkkkkkkkkk");
+        isHitting = false;
+    }
+    
+    [AnimationBoolEvent("MonsterController_IsAttacking")]
     public void OnAttack()
     {
         Debug.Log("ggggggggggggggggggggggggggggggggggggggg");
@@ -49,7 +55,7 @@ public class NuovoMonster : MonsterBase
 
     public void Update()
     {
-        if(IsStun)
+        if(IsStun && !IsDieing && !isAttacking && !IsWaiting)
             GoToPlayerZ();
 
         //CheckCameraInclude();//누오보 따라가기
@@ -96,7 +102,7 @@ public class NuovoMonster : MonsterBase
             return;
         targetPosition = player.transform.position;
         // 추적 상태일 때만 이동 처리
-        if (!IsCatching && !isAttacking && IsChasing && !isStunned && !isDieing && groundDetector.IsGrounded)
+        if (!IsCatching && !isAttacking && IsChasing && !isStunned && !isDieing && groundDetector.IsGrounded && !isHitting)
         {
             // 목표 방향 계산 (Y축은 유지)
             Vector3 direction = targetPosition - transform.position;
@@ -124,17 +130,24 @@ public class NuovoMonster : MonsterBase
         }
     }
 
+   
     // 피격 구현
-    public override void Hit(int damage, int stunDamage)
+    public override void Hit(int damage, int stunDamage, Vector3 attackFrom)
     {
+        if (Mathf.Approximately(attackFrom.magnitude, Vector3.negativeInfinity.magnitude))
+            attackFrom = player.transform.position;
+        
         AnimationUtil.SetTrigger(animator, ParamHash.THit);
 		TakeDamage(damage, stunDamage);
         WidgetManager.Instance.TryGetWidget("BattleUI", out var battleUI);
         ((BattleUI)battleUI).AddMp(10);
+        isHitting = true;
+        if(LastAttackType == LastAttackType.PlayerNormalAttack)
+            catchableMonster.KnockBackHandler.ApplyKnockback(collider.bounds.center, transform.position - attackFrom, 1.3f);
 		// 히트 이펙트 재생
 		//if (hitEffect != null)
 		//    hitEffect.Play();
-		SetMaterialPropertyForAll("_FresnalValue", 1f);
+		SetMaterialPropertyForAll("_FresnelValue", 1f);
 
         StartCoroutine(ResetHitEffect(0.2f));
     }
@@ -175,7 +188,7 @@ public class NuovoMonster : MonsterBase
     public override void StartCatch()
     {
         base.StartCatch();
-        ResetStunDuration(5f);
+        ResetStunDuration(CatchTime);
     }
 
     public override void AniEventDieDissove()
@@ -189,8 +202,7 @@ public class NuovoMonster : MonsterBase
             }
         }
 
-        // 일정 시간 후 오브젝트 파괴
-        Destroy(gameObject, 2.0f);
+        DelayUtils.DelaySeconds(2.0f,()=>MonsterPoolManager.Instance.ReturnToPool(this.gameObject));
     }
 
     // 공격 패턴 구현
@@ -252,7 +264,7 @@ public class NuovoMonster : MonsterBase
             if (hitCollider.CompareTag("Player"))
             {
                 var player = hitCollider.GetComponent<Player>();
-                player.TakeDamage(damage);
+                player.TakeDamage(damage,transform.position);
                 break;
             }
         }
@@ -262,13 +274,14 @@ public class NuovoMonster : MonsterBase
 
     public override void Stun(float duration)
     {
-        if (isStunned)
+        isHitting = false;
+        if (isStunned || currentStunPoint > 0)
             return;
-        
+
         currentStunPoint = 0;
-        stunBar.SetStunPoint(0);
         AnimationUtil.SetBool(animator, ParamHash.BIsGroggy, true);
         AnimationUtil.SetTrigger(animator, ParamHash.TGroggy);
+        SetMaterialPropertyForAll("_FresnelValue", 0f);
         Debug.Log("AADS");
         stunCancellationTokenSource = new CancellationTokenSource();
         StunAsync(duration, stunCancellationTokenSource.Token).Forget();
@@ -396,7 +409,7 @@ public class NuovoMonster : MonsterBase
     // 원래 위치로 돌아가는 기능 구현
     public override bool ReturnToOriginalPosition()
     {
-        if (isStunned || !groundDetector || !groundDetector.IsGrounded || isDieing || !IsReturning)
+        if (isStunned || !groundDetector || !groundDetector.IsGrounded || isDieing || !IsReturning || isHitting)
         {
             // 이동 애니메이션 종료
             if(!isChasing)

@@ -3,6 +3,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Cysharp.Threading.Tasks.Triggers;
+using DG.Tweening;
 using LogSystem;
 using Unity.Mathematics;
 using Unity.VisualScripting;
@@ -56,6 +57,10 @@ public abstract class MonsterBase : MonoBehaviour
     protected bool isReturning = false;
     protected bool isDieing = false;
     protected bool isWaiting;
+    protected bool isHitting;
+    
+    
+    private Renderer[] allRenderers;
     private CancellationTokenSource waitCts;
 
     protected MonsterAttackArea attackArea;
@@ -78,6 +83,7 @@ public abstract class MonsterBase : MonoBehaviour
         stunBar = GetComponentInChildren<StunBar>();
         groundDetector = GetComponentInChildren<GroundDetector>();
         
+        allRenderers = GetComponentsInChildren<Renderer>();
         
         // 체력 초기화
         currentHealth = maxHealth;
@@ -182,6 +188,7 @@ public abstract class MonsterBase : MonoBehaviour
     public float AttackSpeed { get; set; }
     public float AttackDelayTime { get; set; }
     public float AttackRange { get; set; }
+    public float CatchTime { get; set; }
 
     public void AniLeftRightChange()
     {
@@ -248,7 +255,6 @@ public abstract class MonsterBase : MonoBehaviour
             hpBar.SetHP(0);
             return;
         }
-        DevLog.Log(this.damage+" damage");
         
         currentHealth -= damage;
         hpBar.SetHP(GetHealthPercentage());
@@ -286,11 +292,11 @@ public abstract class MonsterBase : MonoBehaviour
     }
     public float GetHealthPercentage()
     {
-        return currentHealth / (float)maxHealth * 100;
+        return Mathf.Max(0, currentHealth / (float)maxHealth * 100);
     }
     public float GetStunPointPercentage()
     {
-        return currentStunPoint / (float)maxStunPoint * 100;
+        return Mathf.Max(0, currentStunPoint / (float)maxStunPoint * 100);
     }
 
 
@@ -317,9 +323,117 @@ public abstract class MonsterBase : MonoBehaviour
         AnimationUtil.SetBool(animator, ParamHash.BIsCatch, false);
         isCatching = false;
     }
+    public void ResetForPool()
+    {
+        // 체력 및 스텟 초기화
+        CurrentHealth = MaxHealth;
+        CurrentStunPoint = MaxStun;
+    
+        // 상태 플래그 초기화
+        isDieing = false;
+        isStunned = false;
+        isCatching = false;
+        isChasing = false;
+        isReturning = false;
+        isWaiting = false;
+    
+        // 공격 타입 초기화
+        LastAttackType = LastAttackType.None;
+    
+        // 대기 취소
+        if (waitCts != null)
+        {
+            waitCts.Cancel();
+            waitCts.Dispose();
+            waitCts = null;
+        }
+    
+        // 물리 초기화
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.isKinematic = false;
+        }
+    
+        // 컬라이더 활성화
+        if (collider != null)
+        {
+            collider.enabled = true;
+        }
+    
+        // 애니메이션 초기화
+        if (animator != null)
+        {
+            animator.Rebind();
+            animator.Update(0f);
+            AnimationUtil.SetBool(animator, ParamHash.BIsCatch, false);
+            AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, false);
+        }
+    
+        // UI 초기화
+        if (hpBar != null)
+        {
+            hpBar.SetHP(GetHealthPercentage());
+            hpBar.gameObject.SetActive(true);
+        }
+    
+        if (stunBar != null)
+        {
+            stunBar.SetStunPoint(GetStunPointPercentage());
+            stunBar.gameObject.SetActive(true);
+        }
+    
+        // FSM 초기화
+        if (monsterFSM != null)
+        {
+            SetStateIdle();
+        }
+    
+        // 카메라 타겟에서 제거
+        SetCameraMngAddTarget(false);
+    
+        // 코루틴 정리
+        StopAllCoroutines();
+    
+        // 놀라는 상태 초기화
+        currentSurprisingState = SurprisingState.NonSurprised;
+    
+        // 위치는 풀 매니저에서 처리하므로 여기서는 제외
+    }
+    
+    private void SetMaterialPropertyForAll(string propertyName, float value)
+    {
+        foreach (var renderer in allRenderers)
+        {
+            foreach (var material in renderer.materials)
+            {
+                material.SetFloat(propertyName, value);
+            }
+        }
+    }
+    protected void PlayMaterialTween(string propertyName, float startValue, float endValue, float duration = 1)
+    {
+        // 기존 트윈이 있다면 정리
+        DOTween.Kill(this, "HitEffect" + GetInstanceID());
+    
+        // 0에서 1로 증가했다가 다시 0으로 감소하는 애니메이션
+        DOTween.To(() => 0f, value => SetMaterialPropertyForAll(propertyName, value), startValue, duration)
+            .SetEase(Ease.OutQuad)
+            .SetId("HitEffect" + GetInstanceID())
+            .OnComplete(() => {
+                DOTween.To(() => 1f, value => SetMaterialPropertyForAll(propertyName, value), endValue, duration)
+                    .SetEase(Ease.InQuad)
+                    .SetId("HitEffect" + GetInstanceID());
+            });
+    }
+
+    
+    
+    
     
     // 피격 시 호출되는 함수
-    public abstract void Hit(int damage, int stunDamage);
+    public abstract void Hit(int damage, int stunDamage, Vector3 attackFrom);
     
     // 사망 시 호출되는 함수
     public abstract void Die();
