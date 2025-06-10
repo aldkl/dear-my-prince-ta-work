@@ -315,7 +315,7 @@ DepthTestData InitializeDepthTestData(Varyings input)
     #endif
     
     // 가시성 판단
-    const float DEPTH_EPSILON = 0.00001;
+    const float DEPTH_EPSILON = 0.01;
     #if UNITY_REVERSED_Z
     depthData.isVisible = depthData.deviceDepth >= (depthData.sceneDepth - DEPTH_EPSILON);
     #else
