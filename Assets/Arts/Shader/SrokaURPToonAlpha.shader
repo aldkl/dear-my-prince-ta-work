@@ -73,6 +73,55 @@ Shader "Sroka/SrokaURPToonAlpha"
           #pragma shader_feature_local_fragment _UseAlphaClipping
           ENDHLSL
   
+
+        // DepthOnly pass - 투명 오브젝트에서는 보통 필요하지 않지만, 특정 경우에 사용될 수 있음
+          Pass
+          {
+              Name "DepthOnly"
+              Tags
+              {
+                  "LightMode" = "DepthOnly"
+              }
+  
+              // -------------------------------------
+              // Render State Commands
+              ZWrite On
+              ZTest LEqual           
+              ColorMask R
+              Cull Off
+  
+              HLSLPROGRAM
+              #pragma target 2.0
+  
+              // -------------------------------------
+              // Shader Stages
+              #pragma vertex VertexShaderWork
+              #pragma fragment DepthOnlyFragment
+  
+              // -------------------------------------
+              // Material Keywords
+              // (필요한 모든 shader_feature가 이미 SubShader 레벨 HLSLINCLUDE 블록에 정의됨)
+  
+              // -------------------------------------
+              // Unity defined keywords
+              #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+  
+              //--------------------------------------
+              // GPU Instancing
+              #pragma multi_compile_instancing
+              #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+  
+              //--------------------------------------
+              // Defines
+              #define ToonShaderIsOutline
+              #define TOON_SHADER_TRANSPARENT
+  
+              // -------------------------------------
+              // Includes
+              #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
+              ENDHLSL
+          }
+
           // [#0 패스 - ForwardLit]
           // Forward 전용 패스.
           // 지연 렌더링(deferred rendering)을 위한 불투명 forward 대체 역할도 합니다.
@@ -273,53 +322,7 @@ Shader "Sroka/SrokaURPToonAlpha"
               ENDHLSL
           }
   
-          // DepthOnly pass - 투명 오브젝트에서는 보통 필요하지 않지만, 특정 경우에 사용될 수 있음
-          Pass
-          {
-              Name "DepthOnly"
-              Tags
-              {
-                  "LightMode" = "DepthOnly"
-              }
-  
-              // -------------------------------------
-              // Render State Commands
-              ZWrite On
-              ZTest LEqual           
-              ColorMask R
-              Cull Off
-  
-              HLSLPROGRAM
-              #pragma target 2.0
-  
-              // -------------------------------------
-              // Shader Stages
-              #pragma vertex VertexShaderWork
-              #pragma fragment DepthOnlyFragment
-  
-              // -------------------------------------
-              // Material Keywords
-              // (필요한 모든 shader_feature가 이미 SubShader 레벨 HLSLINCLUDE 블록에 정의됨)
-  
-              // -------------------------------------
-              // Unity defined keywords
-              #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
-  
-              //--------------------------------------
-              // GPU Instancing
-              #pragma multi_compile_instancing
-              #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
-  
-              //--------------------------------------
-              // Defines
-              #define ToonShaderIsOutline
-              #define TOON_SHADER_TRANSPARENT
-  
-              // -------------------------------------
-              // Includes
-              #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
-              ENDHLSL
-          }
+          
   
           // DepthNormalsOnly pass
           Pass

@@ -34,9 +34,13 @@
 
 // 도움이 될 몇 가지 유틸리티 .hlsl 파일을 포함하겠습니다
 #include "NiloOutlineUtil.hlsl"
-#include "NiloZOffset.hlsl"
+#include "NiloZOffset.hlsl" 
 #include "NiloInvLerpRemap.hlsl"
 
+
+#ifdef TOON_SHADER_TRANSPARENT
+    #define USE_DEPTH_TEST_OPTIMIZATION
+#endif
 // 참고:
 // 접미사 OS는 객체 공간을 의미합니다 (예: positionOS = position object space)
 // 접미사 WS는 월드 공간을 의미합니다 (예: positionWS = position world space)
@@ -59,15 +63,16 @@ struct Attributes
 struct Varyings
 {
     float2 uv                       : TEXCOORD0;
-    float4 positionWSAndFogFactor   : TEXCOORD1; // xyz: positionWS, w: 버텍스 안개 요소
+    float4 positionWSAndFogFactor   : TEXCOORD1;
     half3 normalWS                  : TEXCOORD2;
     float4 positionNDC              : TEXCOORD3;
     float3 positionVS               : TEXCOORD4;
+    #ifdef USE_DEPTH_TEST_OPTIMIZATION
+    float4 screenPos                : TEXCOORD5; // 깊이 테스트용 스크린 위치 추가
+    #endif
     float4 positionCS               : SV_POSITION;
-
-    // GPU 인스턴싱 및 Single Pass 스테레오 렌더링(VR)을 지원하기 위해 다음 섹션을 추가합니다
-    UNITY_VERTEX_INPUT_INSTANCE_ID  // PSSL이 아닌 경우, 다음과 같습니다 -> uint instanceID : SV_InstanceID;
-    UNITY_VERTEX_OUTPUT_STEREO      // OpenGL 및 PSSL이 아닌 경우, 다음과 같습니다 -> uint stereoTargetEyeIndexAsRTArrayIdx : SV_RenderTargetArrayIndex; (UNITY_STEREO_INSTANCING_ENABLED인 경우)
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -242,6 +247,10 @@ Varyings VertexShaderWork(Attributes input)
     
     output.positionNDC = vertexInput.positionNDC;
     output.positionVS = vertexInput.positionVS;
+
+    #ifdef USE_DEPTH_TEST_OPTIMIZATION
+    output.screenPos = ComputeScreenPos(positionCS);
+    #endif
     
 #ifdef ToonShaderIsOutline
     // [ZOffset 마스크 텍스처 읽기]
@@ -279,6 +288,52 @@ Varyings VertexShaderWork(Attributes input)
     
     return output;
 }
+#ifdef USE_DEPTH_TEST_OPTIMIZATION
+
+struct DepthTestData
+{
+    float deviceDepth;
+    float sceneDepth;
+    bool isVisible;
+};
+
+DepthTestData InitializeDepthTestData(Varyings input)
+{
+    DepthTestData depthData;
+    
+    // 현재 프래그먼트의 깊이값
+    depthData.deviceDepth = input.positionCS.z / input.positionCS.w;
+    
+    // 스크린 UV 계산
+    float2 screenUV = input.screenPos.xy / input.screenPos.w;
+    
+    // 씬 깊이 샘플링
+    #if UNITY_REVERSED_Z
+    depthData.sceneDepth = SampleSceneDepth(screenUV);
+    #else
+    depthData.sceneDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1, SampleSceneDepth(screenUV));
+    #endif
+    
+    // 가시성 판단
+    const float DEPTH_EPSILON = 0.00001;
+    #if UNITY_REVERSED_Z
+    depthData.isVisible = depthData.deviceDepth >= (depthData.sceneDepth - DEPTH_EPSILON);
+    #else
+    depthData.isVisible = depthData.deviceDepth <= (depthData.sceneDepth + DEPTH_EPSILON);
+    #endif
+    
+    return depthData;
+}
+
+void PerformEarlyDepthTest(DepthTestData depthData)
+{
+    if (!depthData.isVisible)
+    {
+        discard;
+    }
+}
+
+#endif
 
 ///////////////////////////////////////////////////////////////////////////////////////
 // 프래그먼트 공유 함수 (1단계: 조명 계산을 위한 데이터 구조체 준비)
@@ -483,29 +538,26 @@ half3 ApplyFog(half3 color, Varyings input)
 // #pragma fragment ShadeFinalColor
 half4 ShadeFinalColor(Varyings input) : SV_TARGET
 {
-    // GPU 인스턴싱 및 Single Pass 스테레오 렌더링(VR)을 지원하기 위해 다음 섹션을 추가합니다
-    //------------------------------------------------------------------------------------------------------------------------------
-    UNITY_SETUP_INSTANCE_ID(input);                     // OpenGL 및 PSSL에서는 -> UnitySetupInstanceID(input.instanceID);로 바뀝니다
-    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);    // OpenGL 및 PSSL에서는 -> unity_StereoEyeIndex = input.stereoTargetEyeIndexAsRTArrayIdx;로 바뀝니다
-    //------------------------------------------------------------------------------------------------------------------------------
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     
-    //////////////////////////////////////////////////////////////////////////////////////////
-    // 먼저 조명 함수를 위한 모든 데이터를 준비합니다
-    //////////////////////////////////////////////////////////////////////////////////////////
-
-    // ToonSurfaceData 구조체 채우기:
+    #ifdef USE_DEPTH_TEST_OPTIMIZATION
+    // 깊이 테스트 수행 - 보이지 않는 픽셀은 조기 제거
+    DepthTestData depthData = InitializeDepthTestData(input);
+    PerformEarlyDepthTest(depthData);
+    #endif
+    
+    // 기존 표면 데이터 초기화
     ToonSurfaceData surfaceData = InitializeSurfaceData(input);
-
-    // ToonLightingData 구조체 채우기:
     ToonLightingData lightingData = InitializeLightingData(input);
     RimLightData rimlightData = InitializeRimLightData(input);
  
     // 모든 조명 계산 적용
     half3 color = ShadeAllLights(surfaceData, lightingData, rimlightData);
 
-#ifdef ToonShaderIsOutline
+    #ifdef ToonShaderIsOutline
     color = ConvertSurfaceColorToOutlineColor(color);
-#endif
+    #endif
 
     color = ApplyFog(color, input);
 

@@ -381,6 +381,7 @@ Shader"Sroka/SrokaURPEntityToon"
             // 포함 파일
             // - 모든 셰이더 로직은 이 .hlsl 안에 작성됨, #include를 작성하기 전에 모든 #define을 작성해야 함을 기억하세요
             #include "shaderLibrary/SimpleURPToonLitOutlineExample_Shared.hlsl"
+            
             ENDHLSL
         }
 

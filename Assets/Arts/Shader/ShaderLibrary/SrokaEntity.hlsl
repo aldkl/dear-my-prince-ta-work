@@ -1,5 +1,6 @@
 ﻿// SrokaEntity.hlsl
 // 림라이트와 SDF 그림자 관련 함수를 포함하는 모듈화된 쉐이더 코드
+
 #pragma once
 #ifndef Include_SrokaSDF
 #define Include_SrokaSDF
