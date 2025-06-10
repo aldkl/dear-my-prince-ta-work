@@ -74,10 +74,6 @@ public class MapManager : MonoBehaviour
             _instance = this;
             Init();
         }
-        else if (_instance != this)
-        {
-            Destroy(gameObject);
-        }
     }
     
     public void Init()
