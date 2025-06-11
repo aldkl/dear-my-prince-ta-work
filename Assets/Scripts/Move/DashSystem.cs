@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System;
+using FMODUnity;
 
 // 대시 시스템 전용 클래스
 public class DashSystem : MonoBehaviour
@@ -114,7 +115,8 @@ public class DashSystem : MonoBehaviour
         AnimationUtil.SetBool(animator, ParamHash.BJumpDown, false);
         AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);
         
-        FMODManager.Instance.PlayOneShot(FMODUnity.EventReference.Find("event:/Master/SFX/SFX_PC/SFX_PC_Jump"), FMODPlus.AudioType.SFX, transform.position);
+        FMODManager.Instance.PlayOneShot(RuntimeManager.PathToEventReference("event:/Master/SFX/SFX_PC/SFX_PC_Jump"), FMODPlus.AudioType.SFX, transform.position);
+        
         
         // 이벤트 발생
         OnDashStart?.Invoke();
