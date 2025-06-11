@@ -15,7 +15,7 @@ public class JumpSystem : MonoBehaviour
     private Rigidbody rb;
     private GroundDetector groundDetector;
     private Animator animator;
-    private CapsuleCollider capsuleCollider;
+    private Collider myCollider;
     private MovementPhysics movementPhysics;
     private DashSystem dashSystem;
 
@@ -35,7 +35,7 @@ public class JumpSystem : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         animator = GetComponentInChildren<Animator>(); // 자식에서 첫 번째 Animator 컴포넌트 가져오기
         groundDetector = GetComponent<GroundDetector>();
-        capsuleCollider = GetComponent<CapsuleCollider>();
+        myCollider = GetComponent<Collider>();
         movementPhysics = GetComponent<MovementPhysics>();
         dashSystem = GetComponent<DashSystem>();
     }
@@ -152,8 +152,6 @@ public class JumpSystem : MonoBehaviour
             // 이벤트 발생
             OnJump?.Invoke(currentJumpCount);
 
-            string jumpType = currentJumpCount == 1 ? "첫 번째" : "두 번째";
-            DevLog.Log($"플레이어 {jumpType} 점프!");
 
             // 즉시 점프 상태로 설정 (두 번째 점프의 경우)
             if (canDoubleJump)
@@ -185,7 +183,7 @@ public class JumpSystem : MonoBehaviour
             if (platform != null)
             {
                 // 플랫폼 무시 설정
-                platform.IgnorePlatformCollision(capsuleCollider);
+                platform.IgnorePlatformCollision(myCollider);
 
                 //// 아래로 살짝 힘을 가해 플랫폼을 통과하게 함
                 rb.AddForce(Vector3.down * 1.5f, ForceMode.Impulse);
@@ -227,7 +225,6 @@ public class JumpSystem : MonoBehaviour
         if (currentJumpCount > 0)
         {
             currentJumpCount = 0;
-            DevLog.Log("점프 카운트 초기화");
         }
     }
 
