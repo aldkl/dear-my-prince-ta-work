@@ -42,6 +42,16 @@ public interface IAudioManager
     float GetAMBVolume();
 }
 
+
+public class UISound
+{
+    
+    
+    
+}
+
+
+
 public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
 {
     #region Public
@@ -249,7 +259,69 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
             RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
         }
     }
+    public void PlayOneShot(string path, AudioType type, Vector3 position = default)
+    {
+        try
+        {
+            var instance = RuntimeManager.CreateInstance(RuntimeManager.PathToEventReference(path).Guid);
+            instance.set3DAttributes(position.To3DAttributes());
+        
+            // AudioType에 따른 볼륨 적용
+            float volume = GetVolumeByType(type);
+            instance.setVolume(volume);
+        
+            instance.start();
+            instance.release();
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+    }
+    /*public void PlayOneShot(string path, AudioType type, string parameterName, float parameterValue, Vector3 position = default)
+    {
+        try
+        {
+            var instance = RuntimeManager.CreateInstance(RuntimeManager.PathToEventReference(path).Guid);
+            instance.set3DAttributes(position.To3DAttributes());
+        
+            // AudioType에 따른 볼륨 적용
+            float volume = GetVolumeByType(type);
+            instance.setVolume(volume);
+            
+            instance.setParameterByName(parameterName, parameterValue);
+            instance.start();
+            instance.release();
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+    }*/
 
+    public EventInstance PlayOneShot(string path, AudioType type, string parameterName, float parameterValue, Vector3 position = default)
+    {
+        try
+        {
+            var instance = RuntimeManager.CreateInstance(RuntimeManager.PathToEventReference(path).Guid);
+            instance.set3DAttributes(position.To3DAttributes());
+        
+            // AudioType에 따른 볼륨 적용
+            float volume = GetVolumeByType(type);
+            instance.setVolume(volume);
+            
+            instance.setParameterByName(parameterName, parameterValue);
+            instance.start();
+            instance.release();
+            return instance;
+        }
+        catch (EventNotFoundException)
+        {
+            RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
+        }
+        return new EventInstance();
+    }
+    
     /// <summary>
     /// 파라미터를 호환하고 인스턴스를 내부에서 만들어서 효과음을 재생하고, 즉시 파괴합니다.
     /// </summary>
@@ -269,6 +341,7 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
             RuntimeUtils.DebugLogWarning("[FMOD] Event not found: " + path);
         }
     }
+    
 
     /// <summary>
     /// Parameter compatible, create instance internally, play sound effect, destroy immediately.

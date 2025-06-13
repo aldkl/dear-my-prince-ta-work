@@ -5,8 +5,10 @@ using System.Threading;
 using AnimationEventSystem;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using FMOD.Studio;
 using LogSystem;
 using Unity.Behavior;
+using UnityEngine.EventSystems;
 
 // MonsterBase를 상속받은 Ira 클래스
 public class SacoppiMonster : MonsterBase
@@ -19,6 +21,7 @@ public class SacoppiMonster : MonsterBase
 
     private bool isAttacking = false;
     private Player player;
+    private EventInstance tickSoundInstance;
     
     [AnimationBoolEvent("MonsterController_IsHitting")]
     public void OnHit()
@@ -162,6 +165,8 @@ public class SacoppiMonster : MonsterBase
 		//    hitEffect.Play();
         PlayMaterialTween("_FresnelValue",  0.0f, 1.0f, 0.2f);
 
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Monster/SFX_Mon_Hit", FMODPlus.AudioType.SFX, transform.position);
+        
         StartCoroutine(ResetHitEffect(0.4f));
     }
     
@@ -188,15 +193,13 @@ public class SacoppiMonster : MonsterBase
         AnimationUtil.ResetTrigger(animator, ParamHash.THit);
         AnimationUtil.ResetTrigger(animator, ParamHash.TGroggy);
 
+        
+        tickSoundInstance = FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 0, transform.position);
+        
+        
         hpBar.gameObject.SetActive(false);
         stunBar.gameObject.SetActive(false);
         ParticleManager.Instance.StopParticle(StunEffect, true);
-        if (LastAttackType != LastAttackType.PlayerNormalAttack && LastAttackType != LastAttackType.None)
-        {
-            GetComponent<Smash>().KnockOut(player.transform.position);
-            GetComponent<BehaviorGraphAgent>().enabled = false;
-            return;
-        }
     }
 
     public override void StartCatch()
@@ -217,9 +220,13 @@ public class SacoppiMonster : MonsterBase
                 material.DOFloat(1.0f, "_DissolveAlpha", 1.5f);
             }
         }*/
+        
+        //TODO: 여기서 하는거 별로 안좋다고 생각하는데 Dissolve 말고 다른 곳에서 호출하도록 이후에 수정
         explosion.gameObject.SetActive(true);
         DelayUtils.DelaySeconds(0.5f,()=>
         {
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 1, transform.position);
+            tickSoundInstance.stop(STOP_MODE.IMMEDIATE);
             explosion.gameObject.SetActive(false);
             MonsterPoolManager.Instance.ReturnToPool(gameObject);
         });
@@ -272,7 +279,7 @@ public class SacoppiMonster : MonsterBase
             startPosition.y, 
             startPosition.z
         );
-        
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack1", FMODPlus.AudioType.SFX,"ScoppiAttack1_Type", 0, transform.position);
         
         // DOTween의 DOJump를 사용하여 포물선 이동 구현
         // numJumps 매개변수를 1로 설정하여 단일 포물선 형태로 이동
@@ -282,6 +289,7 @@ public class SacoppiMonster : MonsterBase
 
         // 포물선 이동이 완료될 때까지 대기
         await UniTask.Delay(TimeSpan.FromSeconds(jumpDuration), cancellationToken: cancellationToken);
+        
     }
     
     private async UniTaskVoid AttackAsync(int attackType)
@@ -335,6 +343,7 @@ public class SacoppiMonster : MonsterBase
     {
         if (attackArea)
         {
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack1", FMODPlus.AudioType.SFX,"ScoppiAttack1_Type", 1, transform.position);
             attackArea.gameObject.SetActive(false);
         }
     }

@@ -90,7 +90,7 @@ public class Player : MonoBehaviour
 
         ApplyDamageEffects(attackFrom);
         ApplyDamage(damage);
-        
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_Hit", FMODPlus.AudioType.SFX, transform.position);
         if (IsDead)
         {
             Die();

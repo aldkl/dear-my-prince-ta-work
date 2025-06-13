@@ -5,7 +5,7 @@
 			<value>BGM_TrainForest</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>1</value>
 		</property>
 		<relationship name="folder">
 			<destination>{f308eae0-5b42-4f6b-b6f3-59b66dae7052}</destination>
@@ -56,11 +56,18 @@
 	<object class="EventAutomatableProperties" id="{42a47446-0598-4e6b-8fa1-5f21d3cc96e6}" />
 	<object class="MarkerTrack" id="{e4e50951-5141-4336-8e15-16055b098c5e}" />
 	<object class="GroupTrack" id="{058d91f8-4260-466d-9296-a138d0a0d3d1}">
+		<relationship name="modules">
+			<destination>{221f147a-99cc-47b8-8005-1003d4ba7035}</destination>
+		</relationship>
 		<relationship name="mixerGroup">
 			<destination>{bc74e88e-f8a4-47eb-b4a2-3a3a5bcb9d73}</destination>
 		</relationship>
 	</object>
-	<object class="Timeline" id="{3abf9d66-ae9a-4564-b201-3c7e843a5ac7}" />
+	<object class="Timeline" id="{3abf9d66-ae9a-4564-b201-3c7e843a5ac7}">
+		<relationship name="modules">
+			<destination>{221f147a-99cc-47b8-8005-1003d4ba7035}</destination>
+		</relationship>
+	</object>
 	<object class="EventMixerMaster" id="{584c9ab9-9009-4e29-901b-8ff0e3d89ed2}">
 		<relationship name="effectChain">
 			<destination>{9e3fd616-2e5b-45a1-8f75-2b547d2e923f}</destination>
@@ -78,6 +85,14 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{d2db0d8b-3c0e-4653-a9da-396c72abd110}" />
+	<object class="SingleSound" id="{221f147a-99cc-47b8-8005-1003d4ba7035}">
+		<property name="length">
+			<value>126.90285714285714</value>
+		</property>
+		<relationship name="audioFile">
+			<destination>{264c3c32-ddf4-4ea0-93de-c0aca7b35702}</destination>
+		</relationship>
+	</object>
 	<object class="EventMixerGroup" id="{bc74e88e-f8a4-47eb-b4a2-3a3a5bcb9d73}">
 		<property name="name">
 			<value>Audio 1</value>

@@ -101,7 +101,24 @@ public class AttackSystem : MonoBehaviour
     [AnimationBoolEvent("PlayerController_IsAttacking")]
     public void OnAttack()
     {
-        Debug.Log("ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss");        
+        switch (currentComboCount)
+        {
+            case 0:
+                
+                break;
+            case 1:
+                
+                break;
+            case 2:
+                
+                break;
+            case 3:
+                
+                break;
+
+            
+        }
+        
     }
     public void SetData(CharacterData data)
     {
@@ -207,12 +224,11 @@ public class AttackSystem : MonoBehaviour
         // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
         //targetMonster.TakeDamage(damage);
         targetMonster.LastAttackType = LastAttackType.PlayerNormalAttack;
-        targetMonster.Hit(damage, stunDamage);
-        ParticleManager.Instance.ShakeWhenParticle(0.1f);
-        ParticleManager.Instance.PlayParticleAsync("attack",
-                Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
-                    0.8f))
-            .Forget();
+        targetMonster.Hit(damage, stunDamage, transform.position);
+        // ParticleManager.Instance.PlayParticleAsync("attack",
+        //         Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
+        //             0.8f))
+        //     .Forget();
     }
 
     private int CalcDmg(int damage)
@@ -276,7 +292,8 @@ public class AttackSystem : MonoBehaviour
         AnimationUtil.SetInt(animator, ParamHash.ComboCount, currentComboCount);
         
         // 콤보 카운트에 따른 공격 로그
-
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_NomalAttack", FMODPlus.AudioType.SFX, "NomalAttack_Type", currentComboCount - 1, transform.position);
+        
         // 어택 상태 활성화
         isAttacking = true;
         canAttack = false;
@@ -404,9 +421,9 @@ public class AttackSystem : MonoBehaviour
         }
     }
 
-    public void ProcessAttackMovement()
+    public void EndAttack()
     {
-        AttackEnd();
+        DoEndAttack();
         // 공격 중 이동 처리 (필요 시 구현)
     }
 
@@ -441,7 +458,7 @@ public class AttackSystem : MonoBehaviour
         }
     }
 
-    public void AttackEnd()
+    public void DoEndAttack()
     {
         AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 

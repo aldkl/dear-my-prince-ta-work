@@ -12,6 +12,7 @@ public class DashSystem : MonoBehaviour
     [SerializeField] private float dashDuration = 0.3f;       // 대시 가속 지속 시간
     [SerializeField] private float dashDecayDuration = 0.7f;  // 대시 감속 지속 시간
     [SerializeField] private float dashCooldown = 1.0f;       // 대시 쿨다운 시간
+    [SerializeField] private float jumpDashDownYSpeed = -0.5f;       // 대시 쿨다운 시간
     
     // 대시 상태 변수
     private bool isDashing = false;
@@ -115,7 +116,8 @@ public class DashSystem : MonoBehaviour
         AnimationUtil.SetBool(animator, ParamHash.BJumpDown, false);
         AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);
         
-        FMODManager.Instance.PlayOneShot(RuntimeManager.PathToEventReference("event:/Master/SFX/SFX_PC/SFX_PC_Jump"), FMODPlus.AudioType.SFX, transform.position);
+        //FMODManager.Instance.PlayOneShot(RuntimeManager.PathToEventReference("event:/Master/SFX/SFX_PC/SFX_PC_Jump"), FMODPlus.AudioType.SFX, transform.position);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_Jump", FMODPlus.AudioType.SFX, transform.position);
         
         
         // 이벤트 발생
@@ -155,6 +157,7 @@ public class DashSystem : MonoBehaviour
         inputHandler.StartGettingDashInput();
         inputHandler.StartGettingAttackInput();
         inputHandler.StartGettingJumpInput();
+        rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpDashDownYSpeed, rb.linearVelocity.z);
         OnDashEnd?.Invoke();
     }
     

@@ -16,6 +16,7 @@ public class NuovoMonster : MonsterBase
     [SerializeField] private ParticleSystem StunEffect;
 
 
+    private Smash smash;
     private bool isAttacking = false;
     private Player player;
     private Renderer[] allRenderers;
@@ -37,6 +38,7 @@ public class NuovoMonster : MonsterBase
         await base.Init();
         SetAnimEvents();
         player = await BattleController.Instance.GetPlayer();
+        smash = GetComponent<Smash>();
     }
     
     private void Awake()
@@ -149,6 +151,7 @@ public class NuovoMonster : MonsterBase
 		//    hitEffect.Play();
 		SetMaterialPropertyForAll("_FresnelValue", 1f);
 
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Monster/SFX_Mon_Hit", FMODPlus.AudioType.SFX, transform.position);
         StartCoroutine(ResetHitEffect(0.2f));
     }
 
@@ -177,12 +180,13 @@ public class NuovoMonster : MonsterBase
         hpBar.gameObject.SetActive(false);
         stunBar.gameObject.SetActive(false);
         ParticleManager.Instance.StopParticle(StunEffect, true);
-        if (LastAttackType != LastAttackType.PlayerNormalAttack && LastAttackType != LastAttackType.None)
+        smash.KnockOut(player.transform.position);
+        DelayUtils.DelaySeconds(2.0f,()=>
         {
-            GetComponent<Smash>().KnockOut(player.transform.position);
-            GetComponent<BehaviorGraphAgent>().enabled = false;
-            return;
-        }
+            MonsterPoolManager.Instance.ReturnToPool(this.gameObject);
+            smash.IsKnockedOut = false;
+        });
+        agent.enabled = false;
     }
 
     public override void StartCatch()
@@ -201,8 +205,6 @@ public class NuovoMonster : MonsterBase
                 material.DOFloat(1.0f, "_DissolveAlpha", 1.5f);
             }
         }
-
-        DelayUtils.DelaySeconds(2.0f,()=>MonsterPoolManager.Instance.ReturnToPool(this.gameObject));
     }
 
     // 공격 패턴 구현
@@ -216,7 +218,7 @@ public class NuovoMonster : MonsterBase
         AttackAsync(attackType).Forget();
     }
 
-    private async UniTaskVoid AttackAsync(int attackType)
+    private async UniTaskVoid AttackAsync(int attackType)//Todo 방식 나중에 수정해야함
     {
         isAttacking = true;
         AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
@@ -228,7 +230,7 @@ public class NuovoMonster : MonsterBase
         try
         {
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
-            ApplyDamageToPlayer();
+            ApplyDamageToPlayer(attackType);
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException)
@@ -255,15 +257,25 @@ public class NuovoMonster : MonsterBase
         
         
     }
-    private void ApplyDamageToPlayer()
+    private void ApplyDamageToPlayer(int attacktype)
     {
         var hitColliders = Physics.OverlapSphere(transform.position, AttackRange);
+        if (attacktype == 0)//나중에 파라미터로 받아오는 것으로 수정 필요
+        {
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Nuovo/SFX_NU_Attack1", FMODPlus.AudioType.SFX, transform.position);
+        }
+        else if (attacktype == 1)
+        {
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Nuovo/SFX_NU_Attack2", FMODPlus.AudioType.SFX, transform.position);
+        }
 
         foreach (var hitCollider in hitColliders)
         {
             if (hitCollider.CompareTag("Player"))
             {
                 var player = hitCollider.GetComponent<Player>();
+                    
+
                 player.TakeDamage(damage,transform.position);
                 break;
             }

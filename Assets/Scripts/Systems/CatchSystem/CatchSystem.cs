@@ -62,20 +62,21 @@ public class CatchSystem : MonoBehaviourSingleton<CatchSystem>
     private void TryToCatchMonster(Vector3 screenPos)
     {
         Ray ray = Camera.main.ScreenPointToRay(screenPos);
-        RaycastHit hit;
-        
-        if (Physics.Raycast(ray, out hit, Mathf.Infinity, catchableLayerMask))
+        RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Infinity, catchableLayerMask);
+   
+        foreach (RaycastHit hit in hits)
         {
             CatchableMonster monster = hit.collider.GetComponent<CatchableMonster>();
             if (monster != null && monster.CanBeCaught())
             {
-            	if (CatchGaugeManager.Instance.UseStack())
-            	{
-            		manager.StartCatch(monster);
-                	supporterInstance.SetActive(true);
-                    FMODManager.Instance.PlayOneShot(FMODUnity.EventReference.Find("event:/Master/SFX/Skill/SFX_PC_Catch"), FMODPlus.AudioType.SFX, transform.position);
-                        
-            	}
+                if (CatchGaugeManager.Instance.UseStack())
+                {
+                    manager.StartCatch(monster);
+                    monster.GetRigidbody().collisionDetectionMode = CollisionDetectionMode.Continuous;
+                    supporterInstance.SetActive(true);
+                    FMODManager.Instance.PlayOneShot("event:/Master/SFX/Skill/SFX_PC_Catch", FMODPlus.AudioType.SFX, transform.position);
+                    return; // 첫 번째로 찾은 유효한 몬스터에서 종료
+                }
             }
         }
     }
