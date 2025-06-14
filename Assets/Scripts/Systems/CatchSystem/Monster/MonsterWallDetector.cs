@@ -148,6 +148,9 @@ public class MonsterWallDetector : MonoBehaviour
             ParticleManager.Instance.PlayParticleAsync("crack", effectPosition, 
                 Quaternion.LookRotation(-wallNormal), changeRotation: true).Forget();
             ParticleManager.Instance.PlayParticleAsync("smoke", effectPosition).Forget();
+            
+            
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Skill/SFX_PC_Catch", FMODPlus.AudioType.SFX,"Catch_Type", 4 , transform.position);
         }
     }
 

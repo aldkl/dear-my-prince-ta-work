@@ -16,6 +16,7 @@ public class BasicThrow : ThrowingBase
     {
         this.collider.isTrigger = false;
         monster.SetCurrentState(MonsterCatchState.Throwing);
+        
         base.StartThrowing();
     }
     public override void EndThrowing()
