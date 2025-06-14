@@ -67,6 +67,10 @@ public class MovementPhysics : MonoBehaviour
         
     }
 
+    public void SetData(CharacterData data)
+    {
+        moveSpeed = data.Char_MoveSpeed;
+    }
     public void ResetMovement()
     {
         rb.linearVelocity = new Vector3(0, rb.linearVelocity.y, 0);
@@ -112,7 +116,11 @@ public class MovementPhysics : MonoBehaviour
     
     private void FixedUpdate()
     {
-        if(IsSpline)
+        if(attackSystem != null && (attackSystem.IsAttacking))
+        {
+            attackSystem.EndAttack();
+        }
+        else if(IsSpline)
         {
             
         }
@@ -233,16 +241,20 @@ public class MovementPhysics : MonoBehaviour
         bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
         bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing);
 
-        if (IsRight && inputHandler.MovementDirection.x < 0)
+        if (!attackSystem.IsAttacking)
         {
-            IsRight = false;
-            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
+            if (IsRight && inputHandler.MovementDirection.x < 0)
+            {
+                IsRight = false;
+                AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
+            }
+            else if (!IsRight && inputHandler.MovementDirection.x > 0)
+            {
+                IsRight = true;
+                AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
+            }
         }
-        else if (!IsRight && inputHandler.MovementDirection.x > 0)
-        {
-            IsRight = true;
-            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
-        }
+
         
         AnimationUtil.SetBool(animator, ParamHash.BIsRun, isMoving);
         
