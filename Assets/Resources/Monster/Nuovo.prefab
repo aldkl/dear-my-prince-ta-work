@@ -177,12 +177,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   raycastDistance: 0.15
   raycastOriginHeight: 0.1
+  raycastSpread: 0.4
   groundLayer:
     serializedVersion: 2
     m_Bits: 4360
   platformLayer:
     serializedVersion: 2
     m_Bits: 4096
+  minimumHitsRequired: 1
+  useMultipleRays: 0
 --- !u!1 &1813638660512160501
 GameObject:
   m_ObjectHideFlags: 0
@@ -387,11 +390,12 @@ GameObject:
   - component: {fileID: 4312883320007049441}
   - component: {fileID: 808552074729963400}
   - component: {fileID: 1484277828312682984}
-  - component: {fileID: 8037120198393706298}
   - component: {fileID: 3975872550714784665}
   - component: {fileID: 3643403169934766317}
   - component: {fileID: 8905105529805303508}
   - component: {fileID: 149929576627915152}
+  - component: {fileID: 151999195172257216}
+  - component: {fileID: 7366818126654966353}
   m_Layer: 6
   m_Name: Nuovo
   m_TagString: Monster
@@ -419,6 +423,7 @@ Transform:
   - {fileID: 4863788555523451950}
   - {fileID: 8425736693510111218}
   - {fileID: 6331729101739242248}
+  - {fileID: 530061309302216352}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!54 &4312883320007049441
@@ -493,20 +498,7 @@ MonoBehaviour:
   sizeIncreaseSpeed: 0.8
   knockbackDuration: 2
   knockbackEase: 6
---- !u!114 &8037120198393706298
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2283574213868079844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b0925a6a4324e8348a967de382213eec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isEnabled: 1
-  notifySelf: 1
+  IsKnockedOut: 0
 --- !u!114 &3975872550714784665
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -607,6 +599,43 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &151999195172257216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2283574213868079844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd9231c633d4fa849bdbca712806f33c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  eventTargetObjects:
+  - {fileID: 2283574213868079844}
+  PlayerController_IsAttacking: 0
+  PlayerController_IsComboAttackCheck: 0
+  PlayerController_IsNextAniChange: 0
+  PlayerController_IsHit: 0
+  MonsterController_IsAttacking: 0
+  MonsterController_IsHitting: 0
+  ObjectController_IsEndBreakWall: 0
+  enableDebugLog: 0
+  showCurrentStates: 0
+--- !u!114 &7366818126654966353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2283574213868079844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29f0e55a9f5070540b4d261edf195369, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  InitialPosition: {x: 0, y: 0, z: 0}
+  InitialRotation: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &2301058469508513757
 GameObject:
   m_ObjectHideFlags: 0
@@ -1113,7 +1142,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: fc6a6a33c7da3b6449a131eb5d589832, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1823,6 +1852,75 @@ Transform:
   - {fileID: 4860082065314384912}
   m_Father: {fileID: 1731777444547831144}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5458136073754194381
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 530061309302216352}
+  - component: {fileID: 5417555545708058029}
+  - component: {fileID: 6181528983043783406}
+  m_Layer: 1
+  m_Name: Capsule
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &530061309302216352
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5458136073754194381}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1511857120883576926}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &5417555545708058029
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5458136073754194381}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.50000024
+  m_Height: 2
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6181528983043783406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5458136073754194381}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7335d643351ddd48aa478c8d26e746e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  monster: {fileID: 3643403169934766317}
 --- !u!1 &5513211732436084082
 GameObject:
   m_ObjectHideFlags: 0
@@ -1973,7 +2071,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: fc6a6a33c7da3b6449a131eb5d589832, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

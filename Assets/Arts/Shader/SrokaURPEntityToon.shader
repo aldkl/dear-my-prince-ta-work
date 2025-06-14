@@ -232,7 +232,7 @@ Shader"Sroka/SrokaURPEntityToon"
         
         
         [Header(CommonEffects)]
-        _FresnelPower ("Fresnel Power", Range(0, 1)) = 0
+        _FresnelPower ("Fresnel Power", Range(0, 10)) = 1
         _FresnelColor ("Fresnel Color", Color) = (1,1,1,1)
         _FresnelValue ("Fresnel Value", Range(0, 1)) = 0
         
