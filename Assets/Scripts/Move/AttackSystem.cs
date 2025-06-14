@@ -126,10 +126,10 @@ public class AttackSystem : MonoBehaviour
         normalAttackDmg.Add(data.Char_Atk2);
         normalAttackDmg.Add(data.Char_Atk3);
         normalAttackDmg.Add(data.Char_Atk4);
-        normalAttackStunDmg.Add(30);
-        normalAttackStunDmg.Add(35);
-        normalAttackStunDmg.Add(20);
-        normalAttackStunDmg.Add(45);
+        normalAttackStunDmg.Add(data.Char_StunAtk1);
+        normalAttackStunDmg.Add(data.Char_StunAtk2);
+        normalAttackStunDmg.Add(data.Char_StunAtk3);
+        normalAttackStunDmg.Add(data.Char_StunAtk4);
     }
     private void ValidateComponents()
     {
@@ -292,8 +292,7 @@ public class AttackSystem : MonoBehaviour
         AnimationUtil.SetInt(animator, ParamHash.ComboCount, currentComboCount);
         
         // 콤보 카운트에 따른 공격 로그
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_NomalAttack", FMODPlus.AudioType.SFX, "NomalAttack_Type", currentComboCount - 1, transform.position);
-        
+
         // 어택 상태 활성화
         isAttacking = true;
         canAttack = false;

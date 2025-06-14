@@ -188,6 +188,15 @@ public class AttackSystemArea : MonoBehaviour
         // 현재 콤보 단계에 따라 적절한 공격 영역 활성화
         SetActiveAttackArea(normalAttackAndObjPairs[safeCount].obj);
     }
+    
+    public void AniEventAttackSound()
+    {
+        // 콤보는 카운트는 1부터 시작함(인덱스면 -1 해야함)
+        int comboCount = attackSystem.currentComboCount;
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_NomalAttack", FMODPlus.AudioType.SFX, "NomalAttack_Type", comboCount - 1, transform.position);
+
+        
+    }
     // 일반 공격 애니메이션 이벤트 함수
     public void OnAttackStart()
     {
@@ -217,7 +226,6 @@ public class AttackSystemArea : MonoBehaviour
     {
         // 현재 활성화된 공격 영역 비활성화
         SetActiveAttackArea(null);
-        Debug.Log("공격 범위 비활성화");
     }
     
     public void AniEventAttackComboStart()
