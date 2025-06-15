@@ -20,6 +20,7 @@ public class NuovoMonster : MonsterBase
     private bool isAttacking = false;
     private Player player;
     private Renderer[] allRenderers;
+    private int currentAttackType = 0;
     [AnimationBoolEvent("MonsterController_IsHitting")]
     public void OnHit()
     {
@@ -28,8 +29,9 @@ public class NuovoMonster : MonsterBase
     }
     
     [AnimationBoolEvent("MonsterController_IsAttacking")]
-    public void OnAttack()
+    public void AniOnAttack()
     {
+        ApplyDamageToPlayer(currentAttackType);
         Debug.Log("ggggggggggggggggggggggggggggggggggggggg");
     }
     
@@ -55,9 +57,10 @@ public class NuovoMonster : MonsterBase
         AnimationEventManager.Instance.RegisterEvent(animator, "Die_R", AniEventDieDissove, 1.067f);
     }
 
+    [SerializeField] private bool isTest;
     public void Update()
     {
-        if(IsStun && !IsDieing && !isAttacking && !IsWaiting)
+        if(IsStun && !IsDieing && !isAttacking && !IsWaiting || IsChasing)
             GoToPlayerZ();
 
         //CheckCameraInclude();//누오보 따라가기
@@ -149,10 +152,11 @@ public class NuovoMonster : MonsterBase
 		// 히트 이펙트 재생
 		//if (hitEffect != null)
 		//    hitEffect.Play();
-		SetMaterialPropertyForAll("_FresnelValue", 1f);
+        PlayMaterialTween("_FresnelValue",  0.0f, 1.0f, 0.2f);
 
         FMODManager.Instance.PlayOneShot("event:/Master/SFX/Monster/SFX_Mon_Hit", FMODPlus.AudioType.SFX, transform.position);
-        StartCoroutine(ResetHitEffect(0.2f));
+        
+        StartCoroutine(ResetHitEffect(0.4f));
     }
 
     private IEnumerator ResetHitEffect(float hitEffectDuration)
@@ -184,6 +188,11 @@ public class NuovoMonster : MonsterBase
         DelayUtils.DelaySeconds(2.0f,()=>
         {
             MonsterPoolManager.Instance.ReturnToPool(this.gameObject);
+            if (TasteOfBloodDecoItem.IsTriggered)
+            {
+                var value = DecoManager.Instance.GetDeco(TasteOfBloodDecoItem.StaticItemId).Deco_BuffValue1;
+                player.AddHP(value);
+            }
             smash.IsKnockedOut = false;
         });
         agent.enabled = false;
@@ -215,23 +224,22 @@ public class NuovoMonster : MonsterBase
         
         var dir = player.transform.position - transform.position;
         LookSide(dir.normalized);;
+        isAttacking = true;
+        currentAttackType = attackType;
+        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
+        AnimationUtil.SetInt(animator, ParamHash.IAttackType, attackType);
         AttackAsync(attackType).Forget();
     }
 
     private async UniTaskVoid AttackAsync(int attackType)//Todo 방식 나중에 수정해야함
     {
-        isAttacking = true;
-        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
-        AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
-        AnimationUtil.SetInt(animator, ParamHash.IAttackType, attackType);
 
         var cancellationToken = this.GetCancellationTokenOnDestroy();
 
         try
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
-            ApplyDamageToPlayer(attackType);
-            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
+            await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed), cancellationToken: cancellationToken);
         }
         catch (OperationCanceledException)
         {
