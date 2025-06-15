@@ -166,7 +166,7 @@ public class AttackSystem : MonoBehaviour
             // 공중에서 공격 요청 시 점프 공격 수행
             else if (canJumpAttack && !groundDetector.IsGrounded && jumpSystem.CurrentJumpCount > 0 && !isJumpAttacking)
             {
-                StartJumpAttack();
+                //StartJumpAttack(); Todo: 나중에 다시 점프공격 애니,사운드, 이펙트 수정해야함
             }
         }
 
