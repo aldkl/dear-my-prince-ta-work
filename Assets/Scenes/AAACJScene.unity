@@ -33016,6 +33016,88 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 856daca61f036dc45ad1d99047e2aee7, type: 3}
+--- !u!1001 &406505544
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1292938311}
+    m_Modifications:
+    - target: {fileID: 1150758880272868408, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_Radius
+      value: 200
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -200.84296
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.41
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -31.73
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.99943835
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.024000064
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.02338761
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.00009263741
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3599135515580286680, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: m_Name
+      value: MobSpawner (3)55
+      objectReference: {fileID: 0}
+    - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: isGizmoOn
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: spawnDataId
+      value: 102_1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: maxSpawnCount
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+      propertyPath: triggerRadius
+      value: 200
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+--- !u!4 &406505545 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2713328491052468022, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
+  m_PrefabInstance: {fileID: 406505544}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &406531205 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3797600882593469477, guid: e0ff408aa0b77f84ba1ae6c9712cf2f9, type: 3}
@@ -43821,7 +43903,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3599135515580286680, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
       propertyPath: m_Name
-      value: MobSpawner (1)
+      value: MobSpawner (1)2181254
       objectReference: {fileID: 0}
     - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
       propertyPath: maxSpawnCount
@@ -63363,31 +63445,31 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -118.98015
+      value: -213.67337
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.279278
+      value: -2.351643
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -31.57
+      value: -31.93697
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.99728346
+      value: -0.99904025
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.07042042
+      value: -0.0014813691
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.021540904
+      value: -0.043775596
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.0016655483
+      value: 0.000494304
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -212486,6 +212568,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 965123667}
+  - {fileID: 406505545}
   - {fileID: 551933810}
   - {fileID: 2102571885}
   m_Father: {fileID: 445377711}
@@ -232683,7 +232766,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3599135515580286680, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
       propertyPath: m_Name
-      value: MobSpawner (2)
+      value: MobSpawner (2)871416
       objectReference: {fileID: 0}
     - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
       propertyPath: maxSpawnCount
@@ -234876,7 +234959,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3599135515580286680, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
       propertyPath: m_Name
-      value: MobSpawner
+      value: MobSpawner148
       objectReference: {fileID: 0}
     - target: {fileID: 3939903748636795073, guid: 0fcc3131d697ed74c8f3b79296045a10, type: 3}
       propertyPath: maxSpawnCount

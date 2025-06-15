@@ -76,7 +76,7 @@ public class SacoppiMonster : MonsterBase
 
     public void Update()
     {
-        if(IsStun && !IsDieing && !isAttacking && !IsWaiting)
+        if(IsStun && !IsDieing && !isAttacking && !IsWaiting || IsChasing)
             GoToPlayerZ();
 
         //CheckCameraInclude();//누오보 따라가기
@@ -119,6 +119,9 @@ public class SacoppiMonster : MonsterBase
     
     public override void Move()
     {
+        if (!player)
+            return;
+        
         targetPosition = player.transform.position;
         // 추적 상태일 때만 이동 처리
         if (!IsCatching && !isAttacking && IsChasing && !isStunned && !isDieing && groundDetector.IsGrounded)
@@ -222,8 +225,12 @@ public class SacoppiMonster : MonsterBase
         }*/
         
         //TODO: 여기서 하는거 별로 안좋다고 생각하는데 Dissolve 말고 다른 곳에서 호출하도록 이후에 수정
-        explosion.gameObject.SetActive(true);
+
         DelayUtils.DelaySeconds(0.5f,()=>
+        {
+            explosion.gameObject.SetActive(true);
+        });
+        DelayUtils.DelaySeconds(0.6f,()=>
         {
             FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 1, transform.position);
             tickSoundInstance.stop(STOP_MODE.IMMEDIATE);
