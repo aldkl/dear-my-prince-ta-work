@@ -6,7 +6,7 @@ using LogSystem;
 public class JumpSystem : MonoBehaviour
 {
     [Header("Jump Settings")] [SerializeField]
-    private float jumpForce = 5f;
+    private int jumpForce = 5;
 
     [SerializeField] private int maxJumpCount = 2;
     [SerializeField] private float jumpCooldown = 0.3f;
@@ -23,7 +23,7 @@ public class JumpSystem : MonoBehaviour
     internal int currentJumpCount = 0;
     private float lastJumpTime = -1f;
     bool IsJumping = false;
-
+    private float lastGroundCheckTime = -1f; // 안전 체크용 타이머 추가
     // 이벤트 - 외부에서 점프 애니메이션 트리거 등을 위해 사용 가능
     public delegate void JumpEventHandler(int jumpCount);
 
@@ -44,6 +44,12 @@ public class JumpSystem : MonoBehaviour
     private void Update()
     {
         UpdateJumpAnimationState();
+        //SafetyJumpCountReset(); // 안전 체크 추가
+    }
+
+    public void SetData(CharacterData data)
+    {
+        jumpForce = data.Char_JumpPower;
     }
 
     private void UpdateJumpAnimationState()
@@ -78,7 +84,37 @@ public class JumpSystem : MonoBehaviour
             }
         }
     }
+    
+    private void SafetyJumpCountReset()
+    {
+        // 바닥에 닿았는데 IsJumping이 여전히 true인 경우 강제 초기화
+        if (groundDetector.IsGrounded && IsJumping)
+        {
+            if (lastGroundCheckTime < 0)
+            {
+                lastGroundCheckTime = Time.time;
+            }
+        
+            // 바닥에 0.2초 이상 있으면 점프 상태 강제 해제
+            if (Time.time - lastGroundCheckTime >= 0.2f)
+            {
+                DevLog.LogWarning("JumpSystem: Force resetting IsJumping flag (grounded but still jumping)");
+                // 착지 시 점프 카운트 초기화
+                int previousJumpCount = currentJumpCount;
+                ResetJumpCount();
 
+                SetJumpState(JumpState.Landing);
+                AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, true);
+                //StateTriggerList.Instance.SetUsedAllJumpCount(false);
+                IsJumping = false;
+                OnLand?.Invoke(previousJumpCount);
+            }
+        }
+        else
+        {
+            lastGroundCheckTime = -1f;
+        }
+    }
     private enum JumpState
     {
         Ready,
