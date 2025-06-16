@@ -31,7 +31,6 @@ public class NuovoMonster : MonsterBase
     [AnimationBoolEvent("MonsterController_IsAttacking")]
     public void AniOnAttack()
     {
-        ApplyDamageToPlayer(currentAttackType);
         Debug.Log("ggggggggggggggggggggggggggggggggggggggg");
     }
     
@@ -83,7 +82,8 @@ public class NuovoMonster : MonsterBase
     private void GoToPlayerZ()
     {
         var zPos= player.transform.position.z;
-        transform.position = new Vector3(transform.position.x, transform.position.y, Mathf.Lerp(transform.position.z, zPos, Time.deltaTime * 10));
+        if(zPos - transform.position.z < 5)
+          transform.position = new Vector3(transform.position.x, transform.position.y, Mathf.Lerp(transform.position.z, zPos, Time.deltaTime));
     }
 
     private void FixedUpdate()
@@ -142,13 +142,17 @@ public class NuovoMonster : MonsterBase
         if (Mathf.Approximately(attackFrom.magnitude, Vector3.negativeInfinity.magnitude))
             attackFrom = player.transform.position;
         
+        
+        isAttacking = false;
+        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
+        
         AnimationUtil.SetTrigger(animator, ParamHash.THit);
 		TakeDamage(damage, stunDamage);
         WidgetManager.Instance.TryGetWidget("BattleUI", out var battleUI);
         ((BattleUI)battleUI).AddMp(10);
         isHitting = true;
         if(LastAttackType == LastAttackType.PlayerNormalAttack)
-            catchableMonster.KnockBackHandler.ApplyKnockback(collider.bounds.center, transform.position - attackFrom, 1.3f);
+            catchableMonster.KnockBackHandler.ApplyKnockback(collider.bounds.center, transform.position - attackFrom, KnockbackForce);
 		// 히트 이펙트 재생
 		//if (hitEffect != null)
 		//    hitEffect.Play();
@@ -181,10 +185,14 @@ public class NuovoMonster : MonsterBase
         AnimationUtil.ResetTrigger(animator, ParamHash.THit);
         AnimationUtil.ResetTrigger(animator, ParamHash.TGroggy);
 
+        isAttacking = false;
+        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
+        
         hpBar.gameObject.SetActive(false);
         stunBar.gameObject.SetActive(false);
         ParticleManager.Instance.StopParticle(StunEffect, true);
-        smash.KnockOut(player.transform.position);
+        if(LastAttackType != LastAttackType.PlayerNormalAttack)
+            smash.KnockOut(player.transform.position);
         DelayUtils.DelaySeconds(2.0f,()=>
         {
             MonsterPoolManager.Instance.ReturnToPool(this.gameObject);
@@ -193,6 +201,7 @@ public class NuovoMonster : MonsterBase
                 var value = DecoManager.Instance.GetDeco(TasteOfBloodDecoItem.StaticItemId).Deco_BuffValue1;
                 player.AddHP(value);
             }
+        if(LastAttackType != LastAttackType.PlayerNormalAttack)
             smash.IsKnockedOut = false;
         });
         agent.enabled = false;
@@ -240,6 +249,7 @@ public class NuovoMonster : MonsterBase
         try
         {
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed), cancellationToken: cancellationToken);
+            
         }
         catch (OperationCanceledException)
         {
@@ -257,12 +267,12 @@ public class NuovoMonster : MonsterBase
     public override void AniEventAttackAreaStart()
     {
         
+        ApplyDamageToPlayer(currentAttackType);
         
     }
     
     public override void AniEventAttackAreaEnd()
     {
-        
         
     }
     private void ApplyDamageToPlayer(int attacktype)
