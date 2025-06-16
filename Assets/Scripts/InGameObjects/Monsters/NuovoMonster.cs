@@ -31,6 +31,7 @@ public class NuovoMonster : MonsterBase
     [AnimationBoolEvent("MonsterController_IsAttacking")]
     public void AniOnAttack()
     {
+        //ApplyDamageToPlayer(currentAttackType);
         Debug.Log("ggggggggggggggggggggggggggggggggggggggg");
     }
     
