@@ -119,13 +119,16 @@
 	</object>
 	<object class="SingleSound" id="{26094a87-a76f-4d2a-a5ee-c3529a2bacd6}">
 		<property name="length">
-			<value>9.984</value>
+			<value>3</value>
 		</property>
 		<relationship name="audioFile">
 			<destination>{d441d3d9-c939-4727-91e4-fc45fc367cb4}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{c54f072c-eb75-41bc-9fc9-cf46c1179179}">
+		<property name="volume">
+			<value>-10.5</value>
+		</property>
 		<property name="name">
 			<value>Timer</value>
 		</property>
@@ -154,7 +157,7 @@
 	</object>
 	<object class="EventMixerGroup" id="{7f1a1518-e7cd-4551-a537-6be82a6b7e63}">
 		<property name="volume">
-			<value>-5.5</value>
+			<value>-7.5</value>
 		</property>
 		<property name="name">
 			<value>Boom</value>
@@ -187,6 +190,7 @@
 		<relationship name="effects">
 			<destination>{fd9c9f3f-974f-4977-ad23-711e2f52b82e}</destination>
 			<destination>{1b355209-1912-4fbf-a605-097853b49e37}</destination>
+			<destination>{72f31f91-3e61-47bc-9480-1683afab7c68}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{ff69a6bb-207c-4522-9eb5-9953e090cdcf}" />
@@ -202,6 +206,14 @@
 		<relationship name="automators">
 			<destination>{43e1a193-c4f8-4da7-be1b-86682dce25f9}</destination>
 		</relationship>
+	</object>
+	<object class="ThreeEQEffect" id="{72f31f91-3e61-47bc-9480-1683afab7c68}">
+		<property name="lowGain">
+			<value>1</value>
+		</property>
+		<property name="highGain">
+			<value>-7.5</value>
+		</property>
 	</object>
 	<object class="Automator" id="{8233feb0-b546-45ff-9c99-a5cee7dfe6c5}">
 		<property name="nameOfPropertyBeingAutomated">
