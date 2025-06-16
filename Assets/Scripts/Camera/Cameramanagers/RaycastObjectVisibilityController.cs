@@ -29,7 +29,7 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     {
         InitializeComponents();
         CacheTargetTags();
-        PreInitializeMaterials();
+        //PreInitializeMaterials(); //TODO 수정필요
     }
     
     private void Update()
