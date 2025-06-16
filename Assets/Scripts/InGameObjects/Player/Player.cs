@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using Combat.Effects;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using FMOD.Studio;
+using FMODUnity;
 using LogSystem;
 using UnityEngine;
+using AudioType = FMODPlus.AudioType;
 
 public class PlayerConsumerCtx : IEffectContext
 {
@@ -94,6 +97,8 @@ public class Player : MonoBehaviour
         hpBar = bar;
         SetHP(GetHPPercentage());
         
+        FMODManager.Instance.Stop(AudioType.BGM);
+        FMODManager.Instance.CurrentBGM = 1;//TODO 이거 나중에 숲 말고 마을로 바뀔때 수정하는거로 수정해줘야함!!!
         CameraSet();
     }
 
@@ -101,6 +106,8 @@ public class Player : MonoBehaviour
     {
         CameraManager.Instance.RemoveAllTargets(0.0f);
         CameraManager.Instance.AddTarget(transform, 1, 1, 0.5f);
+
+        FMODManager.Instance.Play(AudioType.BGM);
     }
     public bool TakeDamage(int damage, Vector3 attackFrom)
     {

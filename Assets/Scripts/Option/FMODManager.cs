@@ -58,12 +58,13 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
 
     public FMODAudioSource AMBAudioSource;
 
-    public FMODAudioSource BGMAudioSource;
+    public List<FMODAudioSource> BGMAudioSource;
 
     public FMODAudioSource SFXAudioSource;
 
     public string[] Buses;
 
+    public int CurrentBGM = 0;
     #endregion
 
     #region Private
@@ -109,7 +110,7 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
                 AMBAudioSource.Play();
                 break;
             case AudioType.BGM:
-                BGMAudioSource.Play();
+                BGMAudioSource[CurrentBGM].Play();
                 break;
             case AudioType.SFX:
                 SFXAudioSource.Play();
@@ -131,7 +132,7 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
             case AudioType.AMB:
                 return AMBAudioSource.isPlaying;
             case AudioType.BGM:
-                return BGMAudioSource.isPlaying;
+                return BGMAudioSource[CurrentBGM].isPlaying;
             case AudioType.SFX:
                 return SFXAudioSource.isPlaying;
             default:
@@ -153,8 +154,8 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
                 AMBAudioSource.Stop();
                 break;
             case AudioType.BGM:
-                BGMAudioSource.AllowFadeout = fadeOut;
-                BGMAudioSource.Stop();
+                BGMAudioSource[CurrentBGM].AllowFadeout = fadeOut;
+                BGMAudioSource[CurrentBGM].Stop();
                 break;
             case AudioType.SFX:
                 SFXAudioSource.AllowFadeout = fadeOut;
@@ -179,7 +180,7 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
                     AMBAudioSource.Pause();
                     break;
                 case AudioType.BGM:
-                    BGMAudioSource.Pause();
+                    BGMAudioSource[CurrentBGM].Pause();
                     break;
                 case AudioType.SFX:
                     SFXAudioSource.Pause();
@@ -196,7 +197,7 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
                     AMBAudioSource.UnPause();
                     break;
                 case AudioType.BGM:
-                    BGMAudioSource.UnPause();
+                    BGMAudioSource[CurrentBGM].UnPause();
                     break;
                 case AudioType.SFX:
                     SFXAudioSource.UnPause();
@@ -213,7 +214,7 @@ public class FMODManager : MonoBehaviourSingleton<FMODManager>, IAudioManager
     /// </summary>
     public void KeyOff()
     {
-        BGMAudioSource.EventInstance.keyOff();
+        BGMAudioSource[CurrentBGM].EventInstance.keyOff();
     }
 
     /// <summary>
