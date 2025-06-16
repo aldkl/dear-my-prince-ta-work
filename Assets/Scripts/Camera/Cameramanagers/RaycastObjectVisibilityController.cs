@@ -23,13 +23,12 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     private HashSet<string> targetTagSet;
     private readonly List<GameObject> currentHitObjects = new List<GameObject>();
     private readonly List<GameObject> lastHitObjects = new List<GameObject>();
-    private readonly Dictionary<Renderer, Material[]> originalMaterials = new Dictionary<Renderer, Material[]>();
+    private readonly Dictionary<Renderer, bool> rendererFallbackState = new Dictionary<Renderer, bool>();
     
     private void Awake()
     {
         InitializeComponents();
         CacheTargetTags();
-        //PreInitializeMaterials(); //TODO 수정필요
     }
     
     private void Update()
@@ -73,50 +72,6 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     private void CacheTargetTags()
     {
         targetTagSet = new HashSet<string>(targetTags);
-    }
-    
-    private void PreInitializeMaterials()
-    {
-        var targetObjects = FindObjectsWithTargetTags();
-        
-        foreach (var obj in targetObjects)
-        {
-            var renderers = obj.GetComponentsInChildren<Renderer>();
-            
-            foreach (var renderer in renderers)
-            {
-                if (!originalMaterials.ContainsKey(renderer))
-                {
-                    originalMaterials[renderer] = renderer.sharedMaterials;
-                    CreateInstancedMaterials(renderer);
-                }
-            }
-        }
-    }
-    
-    private GameObject[] FindObjectsWithTargetTags()
-    {
-        var targetObjects = new List<GameObject>();
-        
-        foreach (var tag in targetTags)
-        {
-            var objectsWithTag = GameObject.FindGameObjectsWithTag(tag);
-            targetObjects.AddRange(objectsWithTag);
-        }
-        
-        return targetObjects.ToArray();
-    }
-    
-    private void CreateInstancedMaterials(Renderer renderer)
-    {
-        var instancedMaterials = new Material[renderer.sharedMaterials.Length];
-        
-        for (int i = 0; i < renderer.sharedMaterials.Length; i++)
-        {
-            instancedMaterials[i] = new Material(renderer.sharedMaterials[i]);
-        }
-        
-        renderer.materials = instancedMaterials;
     }
     
     private bool IsInitialized()
@@ -219,7 +174,7 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     {
         if (useSmoothing)
         {
-            TweenRendererAlpha(renderer, targetAlpha);
+            TweenRendererVisibility(renderer, targetAlpha);
         }
         else
         {
@@ -227,10 +182,28 @@ public class RaycastObjectVisibilityController : MonoBehaviour
         }
     }
     
-    private void TweenRendererAlpha(Renderer renderer, float targetAlpha)
+    private void TweenRendererVisibility(Renderer renderer, float targetAlpha)
     {
         DOTween.Kill(renderer);
         
+        bool hasAlphaSupport = HasMaterialAlphaSupport(renderer);
+        
+        if (hasAlphaSupport)
+        {
+            TweenRendererAlpha(renderer, targetAlpha);
+        }
+        else
+        {
+            // For renderers without alpha support, tween to control renderer.enabled
+            var startValue = renderer.enabled ? 1f : 0f;
+            DOTween.To(() => startValue, value => {
+                renderer.enabled = value > 0.5f;
+            }, targetAlpha, fadeDuration).SetEase(fadeEase);
+        }
+    }
+    
+    private void TweenRendererAlpha(Renderer renderer, float targetAlpha)
+    {
         var fadeSequence = DOTween.Sequence();
         bool isFirstTween = true;
         
@@ -259,10 +232,37 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void SetRendererAlpha(Renderer renderer, float alpha)
     {
+        bool hasAlphaSupport = HasMaterialAlphaSupport(renderer);
+        
+        if (hasAlphaSupport)
+        {
+            foreach (var material in renderer.materials)
+            {
+                SetMaterialAlpha(material, alpha);
+            }
+        }
+        else
+        {
+            // Fallback to toggling renderer enabled state
+            if (!rendererFallbackState.ContainsKey(renderer))
+            {
+                rendererFallbackState[renderer] = renderer.enabled;
+            }
+            
+            renderer.enabled = alpha > 0f;
+        }
+    }
+    
+    private bool HasMaterialAlphaSupport(Renderer renderer)
+    {
         foreach (var material in renderer.materials)
         {
-            SetMaterialAlpha(material, alpha);
+            if (material.HasProperty("_BaseColor") || material.HasProperty("_Color"))
+            {
+                return true;
+            }
         }
+        return false;
     }
     
     private void SetMaterialAlpha(Material material, float alpha)
@@ -298,21 +298,19 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void OnDestroy()
     {
-        CleanupMaterials();
+        CleanupRenderers();
     }
     
-    private void CleanupMaterials()
+    private void CleanupRenderers()
     {
-        if (originalMaterials == null) return;
-        
-        foreach (var kvp in originalMaterials)
+        foreach (var kvp in rendererFallbackState)
         {
             var renderer = kvp.Key;
             if (renderer != null)
             {
-                renderer.materials = kvp.Value;
+                renderer.enabled = kvp.Value;
             }
         }
-        originalMaterials.Clear();
+        rendererFallbackState.Clear();
     }
 }
