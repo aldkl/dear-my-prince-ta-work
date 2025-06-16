@@ -105,7 +105,7 @@ public class Player : MonoBehaviour
     public void CameraSet()
     {
         CameraManager.Instance.RemoveAllTargets(0.0f);
-        CameraManager.Instance.AddTarget(transform, 1, 1, 0.5f);
+        CameraManager.Instance.AddTarget(transform, 1, 1, 0);
 
         FMODManager.Instance.Play(AudioType.BGM);
     }
@@ -126,9 +126,9 @@ public class Player : MonoBehaviour
             damage = Mathf.Clamp(damage, 0, maxHp);
         }
 
-        if (CatchShieldDecoItem.IsTriggered)
+        if (CatchShieldDecoItem.IsShiledExist)
         {
-            var deco = DecoManager.Instance.GetDeco(OneMoreTimeDecoItem.StaticItemId);
+            var deco = DecoManager.Instance.GetDeco(CatchShieldDecoItem.StaticItemId);
             var value = deco.Deco_BuffValue1;
             damage -= value;
             damage = Mathf.Clamp(damage, 0, maxHp);
