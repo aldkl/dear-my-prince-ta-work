@@ -131,7 +131,7 @@
 			<destination>{504803a8-72e0-4802-9bd9-34e5b575ce71}</destination>
 		</relationship>
 		<relationship name="modules">
-			<destination>{77b94f6d-0f45-47cb-bf87-ca821f145335}</destination>
+			<destination>{9fe8f584-4697-4fe0-b486-95aeb70e606f}</destination>
 		</relationship>
 		<relationship name="mixerGroup">
 			<destination>{c257f1c8-d2d5-48e7-a467-e58fae69ac29}</destination>
@@ -166,7 +166,7 @@
 			<destination>{cdd92445-e51a-4aa6-a17e-f9d62bdb7d10}</destination>
 			<destination>{625649c4-5b9e-4e79-aa9b-b26363227646}</destination>
 			<destination>{1a42bc2c-69f9-4ee2-aa29-5cfc556fb75a}</destination>
-			<destination>{77b94f6d-0f45-47cb-bf87-ca821f145335}</destination>
+			<destination>{9fe8f584-4697-4fe0-b486-95aeb70e606f}</destination>
 		</relationship>
 	</object>
 	<object class="ParameterProxy" id="{0a2fb2dc-2452-4c4b-8952-539765876d64}">
@@ -343,15 +343,15 @@
 			<destination>{1c841e83-9db0-42b0-82e1-440e237e22a7}</destination>
 		</relationship>
 	</object>
-	<object class="SingleSound" id="{77b94f6d-0f45-47cb-bf87-ca821f145335}">
+	<object class="SingleSound" id="{9fe8f584-4697-4fe0-b486-95aeb70e606f}">
 		<property name="start">
-			<value>0.48032291666666665</value>
+			<value>0.44</value>
 		</property>
 		<property name="length">
-			<value>1.1232653061224489</value>
+			<value>1.4367346938775509</value>
 		</property>
 		<relationship name="audioFile">
-			<destination>{882d142d-8f10-4f14-aada-66f1fcb702fa}</destination>
+			<destination>{9f706b98-1120-4c7c-b810-e90d8e52c231}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{c257f1c8-d2d5-48e7-a467-e58fae69ac29}">
@@ -941,7 +941,7 @@
 			<value>7</value>
 		</property>
 		<property name="value">
-			<value>-80</value>
+			<value>-13.5</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{fedef396-a9a9-4166-9f83-842e611c3be8}">
@@ -949,7 +949,7 @@
 			<value>6</value>
 		</property>
 		<property name="value">
-			<value>3.81469727e-06</value>
+			<value>-13.5</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{5d89b73c-cb60-425c-8f18-320f8ce81f66}">
@@ -957,7 +957,7 @@
 			<value>5</value>
 		</property>
 		<property name="value">
-			<value>-80</value>
+			<value>-13.5</value>
 		</property>
 	</object>
 	<object class="AutomationPoint" id="{4a342c4d-d568-4a62-a2b5-d475bfdf0ed8}">
