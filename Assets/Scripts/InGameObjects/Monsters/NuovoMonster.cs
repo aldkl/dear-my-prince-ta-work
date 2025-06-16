@@ -167,7 +167,7 @@ public class NuovoMonster : MonsterBase
     {
         yield return new WaitForSeconds(hitEffectDuration);
 
-        SetMaterialPropertyForAll("_FresnalValue", 0);
+        PlayMaterialTween("_FresnelValue", 1.0f, 0.0f, 0.2f);
     }
     // 사망 구현
     public override void Die()
