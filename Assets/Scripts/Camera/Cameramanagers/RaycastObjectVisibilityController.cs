@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using DG.Tweening;
+using System.Threading.Tasks;
 
 public class RaycastObjectVisibilityController : MonoBehaviour
 {
@@ -10,7 +11,6 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     [Header("Raycast Settings")]
     [SerializeField] private Vector3 rayOffset = Vector3.zero;
-    [SerializeField] private float raycastDistance = 100f;
     [SerializeField] private LayerMask raycastLayerMask = -1;
     [SerializeField] private bool drawDebugRay = true;
     
@@ -21,9 +21,9 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private Camera playerCamera;
     private HashSet<string> targetTagSet;
-    private List<GameObject> currentHitObjects = new List<GameObject>();
-    private List<GameObject> lastHitObjects = new List<GameObject>();
-    private Dictionary<Renderer, Material[]> originalMaterials;
+    private readonly List<GameObject> currentHitObjects = new List<GameObject>();
+    private readonly List<GameObject> lastHitObjects = new List<GameObject>();
+    private readonly Dictionary<Renderer, Material[]> originalMaterials = new Dictionary<Renderer, Material[]>();
     
     private void Awake()
     {
@@ -34,9 +34,9 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void Update()
     {
-        if (ShouldPerformRaycast())
+        if (IsInitialized())
         {
-            PerformRaycastAll();
+            PerformRaycastToPlayer();
         }
     }
     
@@ -46,10 +46,15 @@ public class RaycastObjectVisibilityController : MonoBehaviour
         
         if (player == null)
         {
-            player = await BattleController.Instance.GetPlayer();
+            player = await GetPlayerAsync();
         }
         
         ValidateComponents();
+    }
+    
+    private async Task<Player> GetPlayerAsync()
+    {
+        return await BattleController.Instance.GetPlayer();
     }
     
     private void ValidateComponents()
@@ -72,15 +77,13 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void PreInitializeMaterials()
     {
-        originalMaterials = new Dictionary<Renderer, Material[]>();
+        var targetObjects = FindObjectsWithTargetTags();
         
-        GameObject[] targetObjects = FindObjectsWithTargetTags();
-        
-        foreach (GameObject obj in targetObjects)
+        foreach (var obj in targetObjects)
         {
-            Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
+            var renderers = obj.GetComponentsInChildren<Renderer>();
             
-            foreach (Renderer renderer in renderers)
+            foreach (var renderer in renderers)
             {
                 if (!originalMaterials.ContainsKey(renderer))
                 {
@@ -93,11 +96,11 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private GameObject[] FindObjectsWithTargetTags()
     {
-        List<GameObject> targetObjects = new List<GameObject>();
+        var targetObjects = new List<GameObject>();
         
-        foreach (string tag in targetTags)
+        foreach (var tag in targetTags)
         {
-            GameObject[] objectsWithTag = GameObject.FindGameObjectsWithTag(tag);
+            var objectsWithTag = GameObject.FindGameObjectsWithTag(tag);
             targetObjects.AddRange(objectsWithTag);
         }
         
@@ -106,7 +109,7 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void CreateInstancedMaterials(Renderer renderer)
     {
-        Material[] instancedMaterials = new Material[renderer.sharedMaterials.Length];
+        var instancedMaterials = new Material[renderer.sharedMaterials.Length];
         
         for (int i = 0; i < renderer.sharedMaterials.Length; i++)
         {
@@ -116,20 +119,22 @@ public class RaycastObjectVisibilityController : MonoBehaviour
         renderer.materials = instancedMaterials;
     }
     
-    private bool ShouldPerformRaycast()
+    private bool IsInitialized()
     {
         return playerCamera != null && player != null;
     }
     
-    private void PerformRaycastAll()
+    private void PerformRaycastToPlayer()
     {
-        Vector3 rayOrigin = playerCamera.transform.position - rayOffset;
-        Vector3 rayDirection = GetRayDirection();
+        var rayOrigin = playerCamera.transform.position + rayOffset;
+        var playerPosition = player.transform.position;
+        var rayDirection = (playerPosition - rayOrigin).normalized;
+        var rayDistance = Vector3.Distance(rayOrigin, playerPosition);
         
         currentHitObjects.Clear();
-        RaycastHit[] hits = Physics.RaycastAll(rayOrigin, rayDirection, raycastDistance, raycastLayerMask);
+        var hits = Physics.RaycastAll(rayOrigin, rayDirection, rayDistance, raycastLayerMask);
         
-        foreach (RaycastHit hit in hits)
+        foreach (var hit in hits)
         {
             if (IsTargetObject(hit.collider.gameObject))
             {
@@ -138,40 +143,49 @@ public class RaycastObjectVisibilityController : MonoBehaviour
         }
         
         ProcessVisibilityChanges();
-        
-        if (drawDebugRay)
-        {
-            Color rayColor = currentHitObjects.Count > 0 ? Color.red : Color.green;
-            Debug.DrawRay(rayOrigin, rayDirection * raycastDistance, rayColor, 0.1f);
-        }
+        DrawDebugRay(rayOrigin, rayDirection, rayDistance);
     }
     
-    private Vector3 GetRayDirection()
+    private void DrawDebugRay(Vector3 rayOrigin, Vector3 rayDirection, float rayDistance)
     {
-        return (player.transform.position - playerCamera.transform.position + rayOffset).normalized;
+        if (drawDebugRay)
+        {
+            var rayColor = currentHitObjects.Count > 0 ? Color.red : Color.green;
+            Debug.DrawRay(rayOrigin, rayDirection * rayDistance, rayColor, 0.1f);
+        }
     }
     
     private void ProcessVisibilityChanges()
     {
-        // Restore objects that are no longer hit
-        foreach (GameObject lastHitObject in lastHitObjects)
+        RestoreNoLongerHitObjects();
+        HideNewlyHitObjects();
+        UpdateLastHitObjects();
+    }
+    
+    private void RestoreNoLongerHitObjects()
+    {
+        foreach (var lastHitObject in lastHitObjects)
         {
             if (!currentHitObjects.Contains(lastHitObject))
             {
                 RestoreObjectVisibility(lastHitObject);
             }
         }
-        
-        // Hide currently hit objects
-        foreach (GameObject currentHitObject in currentHitObjects)
+    }
+    
+    private void HideNewlyHitObjects()
+    {
+        foreach (var currentHitObject in currentHitObjects)
         {
             if (!lastHitObjects.Contains(currentHitObject))
             {
                 HideObject(currentHitObject);
             }
         }
-        
-        // Update last hit objects
+    }
+    
+    private void UpdateLastHitObjects()
+    {
         lastHitObjects.Clear();
         lastHitObjects.AddRange(currentHitObjects);
     }
@@ -183,102 +197,69 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void HideObject(GameObject obj)
     {
-        Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
+        var renderers = obj.GetComponentsInChildren<Renderer>();
         
-        foreach (Renderer renderer in renderers)
+        foreach (var renderer in renderers)
         {
-            if (useSmoothing)
-            {
-                TweenToTransparent(renderer);
-            }
-            else
-            {
-                SetRendererAlpha(renderer, 0f);
-            }
+            SetRendererVisibility(renderer, 0f);
         }
     }
     
     private void RestoreObjectVisibility(GameObject obj)
     {
-        Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
+        var renderers = obj.GetComponentsInChildren<Renderer>();
         
-        foreach (Renderer renderer in renderers)
+        foreach (var renderer in renderers)
         {
-            if (useSmoothing)
-            {
-                TweenToOpaque(renderer);
-            }
-            else
-            {
-                SetRendererAlpha(renderer, 1f);
-            }
+            SetRendererVisibility(renderer, 1f);
         }
     }
     
-    private void TweenToTransparent(Renderer renderer)
+    private void SetRendererVisibility(Renderer renderer, float targetAlpha)
     {
-        KillRendererTweens(renderer);
-        
-        Sequence fadeSequence = DOTween.Sequence();
-        
-        foreach (Material material in renderer.materials)
+        if (useSmoothing)
         {
-            float currentAlpha = GetMaterialAlpha(material);
-            
-            Tween alphaTween = DOTween.To(
-                () => currentAlpha,
-                alpha => SetMaterialAlpha(material, alpha),
-                0f,
-                fadeDuration
-            ).SetEase(fadeEase);
-            
-            if (fadeSequence.Duration() == 0)
-            {
-                fadeSequence.Append(alphaTween);
-            }
-            else
-            {
-                fadeSequence.Join(alphaTween);
-            }
+            TweenRendererAlpha(renderer, targetAlpha);
+        }
+        else
+        {
+            SetRendererAlpha(renderer, targetAlpha);
         }
     }
     
-    private void TweenToOpaque(Renderer renderer)
-    {
-        KillRendererTweens(renderer);
-        
-        Sequence fadeSequence = DOTween.Sequence();
-        
-        foreach (Material material in renderer.materials)
-        {
-            float currentAlpha = GetMaterialAlpha(material);
-            
-            Tween alphaTween = DOTween.To(
-                () => currentAlpha,
-                alpha => SetMaterialAlpha(material, alpha),
-                1f,
-                fadeDuration
-            ).SetEase(fadeEase);
-            
-            if (fadeSequence.Duration() == 0)
-            {
-                fadeSequence.Append(alphaTween);
-            }
-            else
-            {
-                fadeSequence.Join(alphaTween);
-            }
-        }
-    }
-    
-    private void KillRendererTweens(Renderer renderer)
+    private void TweenRendererAlpha(Renderer renderer, float targetAlpha)
     {
         DOTween.Kill(renderer);
+        
+        var fadeSequence = DOTween.Sequence();
+        bool isFirstTween = true;
+        
+        foreach (var material in renderer.materials)
+        {
+            var currentAlpha = GetMaterialAlpha(material);
+            
+            var alphaTween = DOTween.To(
+                () => currentAlpha,
+                alpha => SetMaterialAlpha(material, alpha),
+                targetAlpha,
+                fadeDuration
+            ).SetEase(fadeEase);
+            
+            if (isFirstTween)
+            {
+                fadeSequence.Append(alphaTween);
+                isFirstTween = false;
+            }
+            else
+            {
+                fadeSequence.Join(alphaTween);
+            }
+        }
     }
     
     private void SetRendererAlpha(Renderer renderer, float alpha)
     {
-        foreach (Material material in renderer.materials)
+        foreach (var material in renderer.materials)
         {
             SetMaterialAlpha(material, alpha);
         }
@@ -288,13 +269,13 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     {
         if (material.HasProperty("_BaseColor"))
         {
-            Color color = material.GetColor("_BaseColor");
+            var color = material.GetColor("_BaseColor");
             color.a = alpha;
             material.SetColor("_BaseColor", color);
         }
         else if (material.HasProperty("_Color"))
         {
-            Color color = material.GetColor("_Color");
+            var color = material.GetColor("_Color");
             color.a = alpha;
             material.SetColor("_Color", color);
         }
@@ -306,10 +287,12 @@ public class RaycastObjectVisibilityController : MonoBehaviour
         {
             return material.GetColor("_BaseColor").a;
         }
-        else if (material.HasProperty("_Color"))
+        
+        if (material.HasProperty("_Color"))
         {
             return material.GetColor("_Color").a;
         }
+        
         return 1f;
     }
     
@@ -320,17 +303,16 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     
     private void CleanupMaterials()
     {
-        if (originalMaterials != null)
+        if (originalMaterials == null) return;
+        
+        foreach (var kvp in originalMaterials)
         {
-            foreach (var kvp in originalMaterials)
+            var renderer = kvp.Key;
+            if (renderer != null)
             {
-                Renderer renderer = kvp.Key;
-                if (renderer != null)
-                {
-                    renderer.materials = kvp.Value;
-                }
+                renderer.materials = kvp.Value;
             }
-            originalMaterials.Clear();
         }
+        originalMaterials.Clear();
     }
 }

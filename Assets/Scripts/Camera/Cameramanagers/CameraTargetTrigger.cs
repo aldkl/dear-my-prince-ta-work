@@ -15,8 +15,7 @@ public class CameraTargetTrigger : MonoBehaviour
     [SerializeField] private float targetWeight = 1.0f;
     [SerializeField] private float transitionDuration = 0.5f;
     
-    [Header("Player Detection")]
-    [SerializeField] private string playerTag = "Player";
+    private readonly string playerTag = "Player";
     
     private readonly HashSet<Transform> currentPlayers = new HashSet<Transform>();
     private Collider triggerCollider;
