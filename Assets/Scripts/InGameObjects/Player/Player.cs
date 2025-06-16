@@ -17,11 +17,17 @@ public class Player : MonoBehaviour
     [SerializeField] private StunBar spBar;
     
     [Header("Invincibility Settings")]
-    [SerializeField] private float invincibilityDuration = 1f;
+    private float invincibilityDuration = 1f;
     [SerializeField] private int blinkCount = 3;
     [SerializeField] private float fresnelStartValue = 0f;
     [SerializeField] private float fresnelEndValue = 1f;
     
+    [Header("Knockback Settings")]
+    [SerializeField] private float KNOCKBACK_FORCE = 1.3f;
+    
+    #if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public static bool CanHitMe = true;
+    #endif
     // Health properties
     private int maxHp;
     private int maxSp;
@@ -43,7 +49,6 @@ public class Player : MonoBehaviour
     
     // Constants
     private const int PLAYER_CHARACTER_ID = 11;
-    private const float KNOCKBACK_FORCE = 1.3f;
     private const float KNOCKBACK_DURATION = 3f;
     private const float INPUT_LOCK_DURATION = 0.85f;
     private const float ANIMATION_RESET_DELAY = 0.67f;
@@ -69,6 +74,7 @@ public class Player : MonoBehaviour
     private void InitializeData()
     {
         data = Repo.FindById(e => e.Char_Code, PLAYER_CHARACTER_ID);
+        invincibilityDuration = data.Char_Invitime / 100f;
         maxHp = data.Char_HP;
         currentHP = maxHp;
     }
@@ -76,19 +82,51 @@ public class Player : MonoBehaviour
     private void InitializeComponents(HPBar bar, SkillWidget skillWidget)
     {
         if (TryGetComponent<AttackSystem>(out var attackSystem))
-            attackSystem.SetData(data);
+            attackSystem.SetData(data, ()=>Mathf.CeilToInt(GetHPPercentage()));
+        if (TryGetComponent<DashSystem>(out var dashSystem))
+            dashSystem.SetData(data);
+        if (TryGetComponent<JumpSystem>(out var jumpSystem))
+            jumpSystem.SetData(data);
+        if (TryGetComponent<MovementPhysics>(out var physics))
+            physics.SetData(data);
 
         skillWidget.SetMP(0);
         hpBar = bar;
         SetHP(GetHPPercentage());
+        
+        CameraSet();
     }
 
+    public void CameraSet()
+    {
+        CameraManager.Instance.RemoveAllTargets(0.0f);
+        CameraManager.Instance.AddTarget(transform, 1, 1, 0.5f);
+    }
     public bool TakeDamage(int damage, Vector3 attackFrom)
     {
         if (isInvincible || IsDead)
             return false;
 
+        #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (!CanHitMe)
+            return false;
+        #endif
         ApplyDamageEffects(attackFrom);
+        if (FriendShieldDecoItem.IsTriggered)
+        {
+            var value = DecoManager.Instance.GetDeco(FriendShieldDecoItem.StaticItemId).Deco_BuffValue1;
+            damage = (int)(damage * value * 0.01f);
+            damage = Mathf.Clamp(damage, 0, maxHp);
+        }
+
+        if (CatchShieldDecoItem.IsTriggered)
+        {
+            var deco = DecoManager.Instance.GetDeco(OneMoreTimeDecoItem.StaticItemId);
+            var value = deco.Deco_BuffValue1;
+            damage -= value;
+            damage = Mathf.Clamp(damage, 0, maxHp);
+        }
+        
         ApplyDamage(damage);
         FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_Hit", FMODPlus.AudioType.SFX, transform.position);
         if (IsDead)
@@ -211,6 +249,10 @@ public class Player : MonoBehaviour
         }
     }
 
+    public void AddHP(int value)
+    {
+        currentHP += value;
+    }
     public void SetHP(float percentage)
     {
         percentage = Mathf.Clamp(percentage, 0f, 100f);

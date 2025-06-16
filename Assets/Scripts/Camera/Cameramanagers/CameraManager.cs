@@ -72,6 +72,8 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
 
         targetGroup = GetComponent<CinemachineTargetGroup>();
+        
+        virtualCamera.Follow = targetGroup.transform;
     }
 
 
@@ -113,6 +115,8 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             UpdateTargetWeight(target, duration, actualWeight, false);
         }
     }
+    
+    
 
     /// <summary>
     /// 카메라 추적 타겟 제거
@@ -141,6 +145,20 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 
             // 가중치 0으로 업데이트 (자동 삭제)
             UpdateTargetWeight(target, duration, 0, true);
+        }
+    }
+    /// <summary>
+    /// 모든 카메라 추적 타겟 제거
+    /// </summary>
+    /// <param name="duration">전환 시간 (0 이하는 즉시 제거)</param>
+    public void RemoveAllTargets(float duration = 0.5f)
+    {
+        // 타겟 목록 복사 (foreach 중 수정 방지)
+        List<Transform> targetsToRemove = new List<Transform>(targetDict.Keys);
+
+        foreach (Transform target in targetsToRemove)
+        {
+            RemoveTarget(target, duration);
         }
     }
 
@@ -206,6 +224,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
                         CinemachineTargetGroup.Target targetToRemove = targetDict[target];
                         targetGroup.Targets.Remove(targetToRemove);
                         targetDict.Remove(target);
+                        removingTargets.Remove(target);
                     }
 
                     DelTweener(targetId);
