@@ -193,7 +193,7 @@ public class AttackSystemArea : MonoBehaviour
     {
         // 콤보는 카운트는 1부터 시작함(인덱스면 -1 해야함)
         int comboCount = attackSystem.currentComboCount;
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_NomalAttack", FMODPlus.AudioType.SFX, "NomalAttack_Type", comboCount - 1, transform.position);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/PC/SFX_PC_NomalAttack", FMODPlus.AudioType.SFX, "NomalAttack_Type", comboCount - 1, transform.position);
 
         
     }

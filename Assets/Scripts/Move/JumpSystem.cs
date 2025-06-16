@@ -44,7 +44,7 @@ public class JumpSystem : MonoBehaviour
     private void Update()
     {
         UpdateJumpAnimationState();
-        //SafetyJumpCountReset(); // 안전 체크 추가
+        SafetyJumpCountReset(); // 안전 체크 추가
     }
 
     public void SetData(CharacterData data)
@@ -160,7 +160,7 @@ public class JumpSystem : MonoBehaviour
             AnimationUtil.SetBool(animator, ParamHash.BIsGrounded, true);
             //StateTriggerList.Instance.SetUsedAllJumpCount(false);
             IsJumping = false;
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_Jump", FMODPlus.AudioType.SFX, "Jump_Type", 2, transform.position);
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/PC/SFX_PC_Jump", FMODPlus.AudioType.SFX, "Jump_Type", 2, transform.position);
             // 착지 이벤트 발생 (이전 점프 카운트 정보 전달)
             OnLand?.Invoke(previousJumpCount);
         }
@@ -185,7 +185,7 @@ public class JumpSystem : MonoBehaviour
         {
             // 첫 번째 점프 또는 두 번째 점프 모두 처리
             lastJumpTime = Time.time;
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_Jump", FMODPlus.AudioType.SFX, "Jump_Type", currentJumpCount, transform.position);
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/PC/SFX_PC_Jump", FMODPlus.AudioType.SFX, "Jump_Type", currentJumpCount, transform.position);
             currentJumpCount++;
 
             // 이벤트 발생

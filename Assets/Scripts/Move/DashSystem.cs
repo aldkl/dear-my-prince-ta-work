@@ -45,7 +45,8 @@ public class DashSystem : MonoBehaviour
     public bool CanAirDash => canAirDash;
     public Vector3 DashDirection => dashDirection;
     public bool IsDashAttackReady => isDashAttackReady;
-    
+
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -69,6 +70,11 @@ public class DashSystem : MonoBehaviour
         {
             StartDash();
         }
+    }
+    
+    public void SetData(CharacterData data)
+    {
+        dashCooldown = data.Char_DashCooldown / 100f;
     }
     
     public Vector3 GetEffectiveDirection()
@@ -117,7 +123,7 @@ public class DashSystem : MonoBehaviour
         AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);
         
         //FMODManager.Instance.PlayOneShot(RuntimeManager.PathToEventReference("event:/Master/SFX/SFX_PC/SFX_PC_Jump"), FMODPlus.AudioType.SFX, transform.position);
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/SFX_PC/SFX_PC_Jump", FMODPlus.AudioType.SFX, transform.position);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/PC/SFX_PC_Dash", FMODPlus.AudioType.SFX, transform.position);
         
         
         // 이벤트 발생
