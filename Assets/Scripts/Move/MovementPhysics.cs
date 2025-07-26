@@ -147,9 +147,9 @@ public class MovementPhysics : MonoBehaviour
         }
         else if (inputHandler.JumpRequested && !IsSpline)
         {
+            if (jumpSystem.TryWallJump()) return;  // 벽 점프 성공 시 리턴
             jumpSystem.TryJump();
         }
-        
         // 대시 입력은 DashSystem에서 처리
         
         

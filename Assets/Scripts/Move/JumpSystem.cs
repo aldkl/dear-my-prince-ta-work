@@ -10,6 +10,8 @@ public class JumpSystem : MonoBehaviour
 
     [SerializeField] private int maxJumpCount = 2;
     [SerializeField] private float jumpCooldown = 0.3f;
+    [SerializeField] private float wallJumpControlLockTime = 0.5f;
+    private float wallJumpForce = 7f;
 
     // 참조
     private Rigidbody rb;
@@ -18,6 +20,12 @@ public class JumpSystem : MonoBehaviour
     private Collider myCollider;
     private MovementPhysics movementPhysics;
     private DashSystem dashSystem;
+
+    private WallDetector wallDetector;
+    private AirMovementController airMovementController;
+
+
+
 
     // 상태
     internal int currentJumpCount = 0;
@@ -38,6 +46,9 @@ public class JumpSystem : MonoBehaviour
         myCollider = GetComponent<Collider>();
         movementPhysics = GetComponent<MovementPhysics>();
         dashSystem = GetComponent<DashSystem>();
+        wallDetector = GetComponent<WallDetector>();
+        airMovementController = GetComponent<AirMovementController>();
+
     }
 
 
@@ -235,6 +246,37 @@ public class JumpSystem : MonoBehaviour
 
         return false;
     }
+    public bool TryWallJump()
+    {
+        if (!groundDetector.IsGrounded && wallDetector != null && wallDetector.IsAgainstWall)
+        {
+            // 벽 반대 방향 계산
+            Vector3 wallJumpDir = wallDetector.WallNormal;
+            wallJumpDir.y = 0;
+            wallJumpDir.Normalize();
+
+            // 위 방향과 합쳐서 최종 방향
+            Vector3 jumpDirection = (Vector3.up + wallJumpDir).normalized;
+
+            // 점프 힘 적용
+            rb.linearVelocity = Vector3.zero; // 기존 속도 초기화
+            rb.AddForce(jumpDirection * wallJumpForce, ForceMode.Impulse);
+
+            // 에어컨트롤 잠금 요청
+            airMovementController.StartWallJump(wallJumpDir, wallJumpControlLockTime);
+
+            // 애니메이션 처리
+            AnimationUtil.SetTrigger(animator, ParamHash.TFJump);
+            IsJumping = true;
+            currentJumpCount++; // 벽 점프도 점프 횟수로 간주
+
+            Debug.Log("벽점프 성공    " + jumpDirection);
+            OnJump?.Invoke(currentJumpCount);
+            return true;
+        }
+
+        return false;
+    }
 
 
     public bool IsCoolDownPassed()
@@ -256,6 +298,8 @@ public class JumpSystem : MonoBehaviour
 
         // 점프 힘 적용
         rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+        
+        
     }
 
     // 점프 카운트 초기화
