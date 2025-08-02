@@ -9,18 +9,20 @@ public class AirMovementController : MonoBehaviour
     [SerializeField] private float maxAirSpeed = 7f;
 
     [Header("Wall Slide Settings")]
-    [SerializeField] private float wallSlideStartDelay = 0.2f;
-    [SerializeField] private float wallSlideSpeed = -2f;
+    [SerializeField] private float wallSlideStartDelay = 0.16f;
+    [SerializeField] private float wallSlideSpeed = -3.2f;
 
     private Rigidbody rb;
     private GroundDetector groundDetector;
     private WallDetector wallDetector;
+    private Animator animator;
+    private MovementInputHandler inputHandler;
 
     // 상태 변수
     private Vector3 lastAirMoveDirection = Vector3.zero;
     private float lastDirectionChangeTime = 0f;
 
-    private bool isWallJumping = false;
+    public bool isWallJumping = false;
     private float wallJumpControlLockTimer = 0f;
     private Vector3 forcedJumpDirection = Vector3.zero;
 
@@ -32,6 +34,8 @@ public class AirMovementController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         groundDetector = GetComponent<GroundDetector>();
         wallDetector = GetComponent<WallDetector>();
+        animator = GetComponentInChildren<Animator>();
+        inputHandler = GetComponent<MovementInputHandler>();
     }
 
     public void StartWallJump(Vector3 direction, float lockDuration)
@@ -41,7 +45,13 @@ public class AirMovementController : MonoBehaviour
         wallJumpControlLockTimer = lockDuration;
         isWallSliding = false;
         wallSlideTimer = 0f;
+        
+        inputHandler.StopGettingMovementInput();
+        inputHandler.StopGettingDashInput();
+        inputHandler.StopGettingAttackInput();        
+        inputHandler.StopGettingJumpInput();
     }
+    
 
     public void ProcessAirMovement(Vector3 inputDirection, float moveSpeed)
     {
@@ -57,11 +67,18 @@ public class AirMovementController : MonoBehaviour
         // 벽 슬라이드 상태 감지
         if (!isWallJumping && wallDetector != null && wallDetector.IsWallLanding)
         {
+            Debug.Log("중력 오프 및 슬라이딩 상태1123");
             wallSlideTimer += Time.fixedDeltaTime;
-
+            
+            rb.useGravity = false; // 중력 제거
+            rb.linearVelocity = Vector3.zero;
             if (wallSlideTimer >= wallSlideStartDelay)
             {
                 isWallSliding = true;
+                
+                
+                AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, true);
+                Debug.Log("중력 오프 및 슬라이딩 상태");
             }
         }
         else
@@ -73,10 +90,12 @@ public class AirMovementController : MonoBehaviour
         // 벽 슬라이딩 상태
         if (isWallSliding)
         {
+            rb.useGravity = false; // 중력 제거
             Vector3 velocity = rb.linearVelocity;
-            velocity.y = Mathf.Max(velocity.y, wallSlideSpeed); // 천천히 내려감
+            velocity.y = wallSlideSpeed; // 확실하게 고정
             rb.linearVelocity = velocity;
-            return; // 슬라이딩 중엔 입력 무시
+
+            return;
         }
 
         // 벽 점프 후 에어컨트롤 잠금 처리
@@ -86,6 +105,11 @@ public class AirMovementController : MonoBehaviour
             if (wallJumpControlLockTimer <= 0f)
             {
                 isWallJumping = false;
+                
+                inputHandler.StartGettingMovementInput();
+                inputHandler.StartGettingDashInput();
+                inputHandler.StartGettingAttackInput();
+                inputHandler.StartGettingJumpInput();
             }
 
             inputDirection = forcedJumpDirection;
@@ -133,13 +157,20 @@ public class AirMovementController : MonoBehaviour
         // 수직 속도 유지하며 적용
         rb.linearVelocity = new Vector3(newHorizontalVelocity.x, rb.linearVelocity.y, newHorizontalVelocity.z);
     }
-
+    
     public void ResetAirMovementState()
     {
         lastAirMoveDirection = Vector3.zero;
         isWallJumping = false;
         isWallSliding = false;
         wallSlideTimer = 0f;
+
+        rb.useGravity = true; // 중력 복구
+        
+        AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, false);
+        AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
+        AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, false);
+        Debug.Log("중력 온");
     }
 
     public void PreserveHorizontalVelocityForJump()

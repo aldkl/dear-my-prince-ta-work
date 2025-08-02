@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class ParamHash : MonoBehaviour
 {
+    public static readonly int THomeRun = Animator.StringToHash("tHomeRun");
     public static readonly int BIsAttack = Animator.StringToHash("bIsAttack");
     public static readonly int ComboCount = Animator.StringToHash("ComboCount");
     public static readonly int BLeftTrue = Animator.StringToHash("bLeftTrue");
@@ -25,4 +26,7 @@ public class ParamHash : MonoBehaviour
     public static readonly int BIsDash = Animator.StringToHash("bIsDash");
     public static readonly int BIsCatch = Animator.StringToHash("bIsCatch");
     public static readonly int BHit = Animator.StringToHash("bHit");
+    public static readonly int BIsWallCling = Animator.StringToHash("bIsWallCling");
+    public static readonly int BIsWallSlideOn = Animator.StringToHash("bIsWallSlideOn");
+    public static readonly int BIsWallJump = Animator.StringToHash("bIsWallJump");
 }

@@ -51,6 +51,7 @@ namespace AnimationEventSystem
         public bool PlayerController_IsComboAttackCheck = false;
         public bool PlayerController_IsNextAniChange = false;
         public bool PlayerController_IsHit = false;
+        public bool PlayerController_IsWallJump = false;
         [Header("Animation Bool Values - Nuovo")]
         public bool MonsterController_IsAttacking = false;
         public bool MonsterController_IsHitting = false;
