@@ -11,11 +11,14 @@ public class WallDetector : MonoBehaviour
 
     private GroundDetector groundDetector;
     private MovementInputHandler inputHandler;
+    public MovementPhysics movementPhysics;
     private Animator animator;
+    private JumpSystem jumpSystem;
+    private Rigidbody rb;
     private float lastWallJumpTime = -999f;
     public bool IsAgainstWall { get; private set; }
     public Vector3 WallNormal { get; private set; }
-    public bool IsWallLanding { get; private set; }
+    public bool IsWallLanding { get; set; }
 
     public delegate void WallStateChangedHandler(bool isAgainstWall, Vector3 wallNormal);
     public event WallStateChangedHandler OnWallStateChanged;
@@ -25,6 +28,9 @@ public class WallDetector : MonoBehaviour
         groundDetector = GetComponent<GroundDetector>();
         inputHandler = GetComponent<MovementInputHandler>();
         animator = GetComponentInChildren<Animator>();
+        jumpSystem = GetComponentInChildren<JumpSystem>();
+        movementPhysics = GetComponent<MovementPhysics>();
+        rb = GetComponent<Rigidbody>();
     }
     private void Update()
     {
@@ -78,33 +84,46 @@ public class WallDetector : MonoBehaviour
 
     private void CheckWallLanding()
     {
-        IsWallLanding = false;
-        
-        
         if (!IsAgainstWall || groundDetector == null || inputHandler == null)
-        {
             return;
-        }
 
         if (groundDetector.IsGrounded)
             return;
+        
+        float verticalVelocity = rb.linearVelocity.y;
+
+        if (verticalVelocity > 0.1f)
+        { 
+            return;
+        }
 
         Vector3 inputDir = inputHandler.MovementDirection;
-        Vector3 horizontalInput = new Vector3(inputDir.x, 0f, inputDir.z);
+        float inputX = inputDir.x;
 
-        // 벽의 반대 방향을 입력 중인지 확인 (ex: 왼쪽 벽이면 왼쪽 입력)
-        float dot = Vector3.Dot(horizontalInput.normalized, -WallNormal.normalized);
-        
-        //Debug.Log($"WallLanding 체크 - Dot: {dot:F2}, Input: {horizontalInput}, WallNormal: {WallNormal}");
+        // 캐릭터가 보고 있는 방향 기준으로 벽 방향 계산
+        // IsRight == true → 벽은 왼쪽, 기대 입력은 inputX < 0
+        // IsRight == false → 벽은 오른쪽, 기대 입력은 inputX > 0
 
-        if (dot > 0.6f) // 0.6 이상이면 거의 정면
+        bool pressingTowardWall = (!movementPhysics.IsRight && inputX < -0.1f) || (movementPhysics.IsRight && inputX > 0.1f);
+        bool pressingSameAsFacing = (movementPhysics.IsRight && inputX > 0.1f) || (!movementPhysics.IsRight && inputX < -0.1f);
+
+        if (pressingTowardWall)
         {
-            IsWallLanding = true;
-            AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, true);
-            AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
-            
+            if (!IsWallLanding)
+            {
+                IsWallLanding = true;
+                jumpSystem.IsJumping = false;
+
+                AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, true);
+                AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
+                AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);
+                AnimationUtil.SetBool(animator, ParamHash.BJumpUp, false);
+                AnimationUtil.SetBool(animator, ParamHash.BJumpDown, false);
+                AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
+            }
         }
     }
+
     public void RegisterWallJump()
     {
         lastWallJumpTime = Time.time;

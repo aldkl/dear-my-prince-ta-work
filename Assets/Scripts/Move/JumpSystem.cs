@@ -20,6 +20,7 @@ public class JumpSystem : MonoBehaviour
     private Animator animator;
     private Collider myCollider;
     private MovementPhysics movementPhysics;
+    private MovementInputHandler inputHandler;
     private DashSystem dashSystem;
 
     private WallDetector wallDetector;
@@ -31,7 +32,7 @@ public class JumpSystem : MonoBehaviour
     // 상태
     internal int currentJumpCount = 0;
     private float lastJumpTime = -1f;
-    bool IsJumping = false;
+    internal bool IsJumping = false;
     private float lastGroundCheckTime = -1f; // 안전 체크용 타이머 추가
     // 이벤트 - 외부에서 점프 애니메이션 트리거 등을 위해 사용 가능
     public delegate void JumpEventHandler(int jumpCount);
@@ -49,7 +50,7 @@ public class JumpSystem : MonoBehaviour
         dashSystem = GetComponent<DashSystem>();
         wallDetector = GetComponent<WallDetector>();
         airMovementController = GetComponent<AirMovementController>();
-
+        inputHandler = GetComponent<MovementInputHandler>();
     }
 
 
@@ -252,13 +253,18 @@ public class JumpSystem : MonoBehaviour
     public bool TryWallJump()
     {
         
-        if (!groundDetector.IsGrounded && wallDetector != null && wallDetector.IsAgainstWall)
+        if (!groundDetector.IsGrounded && wallDetector != null && wallDetector.IsWallLanding)
         {
+            Debug.Log("Wall jump!!");
             // 애니메이션 처리
             AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, false);
             AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, false);
             AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, true);
             
+            inputHandler.StopGettingMovementInput();
+            inputHandler.StopGettingDashInput();
+            inputHandler.StopGettingAttackInput();        
+            inputHandler.StopGettingJumpInput();
             return true;
         }
 
@@ -268,37 +274,30 @@ public class JumpSystem : MonoBehaviour
     [AnimationBoolEvent("PlayerController_IsWallJump")]
     private void WallJump()
     {
-        
         rb.useGravity = true;
-            
-        // 벽 반대 방향 계산
-        Vector3 wallJumpDir = wallDetector.WallNormal;
-        wallJumpDir.y = 0;
-        wallJumpDir.Normalize();
 
-        // 위 방향과 합쳐서 최종 방향
-        Vector3 jumpDirection = (Vector3.up + wallJumpDir).normalized;
+        // 방향 기준 설정
+        Vector3 horizontalJumpDir = movementPhysics.IsRight ? Vector3.left : Vector3.right;
+        Vector3 jumpDirection = (horizontalJumpDir + Vector3.up).normalized;
 
         // 점프 힘 적용
-        rb.linearVelocity = Vector3.zero; // 기존 속도 초기화
+        rb.linearVelocity = Vector3.zero;
         rb.AddForce(jumpDirection * wallJumpForce, ForceMode.Impulse);
 
-        // 에어컨트롤 잠금 요청
-        airMovementController.StartWallJump(wallJumpDir, wallJumpControlLockTime);
+        // 에어컨트롤 잠금 요청 (수평 방향 기준만 넘김)
+        airMovementController.StartWallJump(horizontalJumpDir, wallJumpControlLockTime);
 
-            
         IsJumping = true;
-        currentJumpCount = 1; // 벽 점프도 점프 횟수로 간주 1인 이유는 벽점프를 하면 
-        wallDetector.RegisterWallJump(); // 벽 점프 시 벽 감지 쿨타임 시작
-            
+        currentJumpCount = 1;
+        wallDetector.RegisterWallJump(); // 벽 감지 쿨타임 시작
+
+        // 애니메이션 상태 설정
         AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, false);
         AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, false);
         AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, true);
-            
-        OnJump?.Invoke(currentJumpCount);
 
+        OnJump?.Invoke(currentJumpCount);
     }
-    
 
 
     public bool IsCoolDownPassed()
