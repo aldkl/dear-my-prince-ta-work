@@ -184,6 +184,8 @@ Shader "Sroka/SrokaURPToon"
         [Header(Alpha Clipping)]
         [Toggle(_UseAlphaClipping)]_UseAlphaClipping("Enable?", Float) = 0
         _Cutoff("    Cutoff", Range(0.0, 1.0)) = 0.5
+        _MinDist("      Min Dist", Range(0.001, 100)) = 0.5
+        _MaxDist("      Max Dist", Range(0.001, 100)) = 2
 
         [Header(Emission)]
         [Toggle]_UseEmission("Enable?", Float) = 0

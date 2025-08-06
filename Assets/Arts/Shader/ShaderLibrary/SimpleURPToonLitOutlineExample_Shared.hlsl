@@ -67,9 +67,7 @@ struct Varyings
     half3 normalWS                  : TEXCOORD2;
     float4 positionNDC              : TEXCOORD3;
     float3 positionVS               : TEXCOORD4;
-    #ifdef USE_DEPTH_TEST_OPTIMIZATION
-    float4 screenPos                : TEXCOORD5; // 깊이 테스트용 스크린 위치 추가
-    #endif
+    float4 screenPos                : TEXCOORD5;
     float4 positionCS               : SV_POSITION;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -107,6 +105,8 @@ CBUFFER_START(UnityPerMaterial)
 
     // 알파
     half    _Cutoff;
+    half    _MinDist;
+    half    _MaxDist;
 
     // 발광
     float   _UseEmission;
@@ -186,6 +186,14 @@ struct RimLightData
     half rimShadowArea;
 };
 
+//디더링 패턴 행렬
+static const float pattern[16] = {
+    0 / 16.0,  8 / 16.0,  2 / 16.0, 10 / 16.0,
+   12 / 16.0,  4 / 16.0, 14 / 16.0,  6 / 16.0,
+    3 / 16.0, 11 / 16.0,  1 / 16.0,  9 / 16.0,
+   15 / 16.0,  7 / 16.0, 13 / 16.0,  5 / 16.0
+};
+
 ///////////////////////////////////////////////////////////////////////////////////////
 // 버텍스 공유 함수
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -248,9 +256,7 @@ Varyings VertexShaderWork(Attributes input)
     output.positionNDC = vertexInput.positionNDC;
     output.positionVS = vertexInput.positionVS;
 
-    #ifdef USE_DEPTH_TEST_OPTIMIZATION
     output.screenPos = ComputeScreenPos(positionCS);
-    #endif
     
 #ifdef ToonShaderIsOutline
     // [ZOffset 마스크 텍스처 읽기]
@@ -334,6 +340,34 @@ void PerformEarlyDepthTest(DepthTestData depthData)
 }
 
 #endif
+
+
+void DitherOut(Varyings input)
+{
+    // w로 나눠서 스크린 스페이스에서의 위치를 구함
+    float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
+    // 0~1의 위치 값에서 실제 픽셀의 위치로 변환
+    float2 screenPosInPixel = viewPortPos.xy * _ScreenParams.xy;
+
+    // 오브젝트의 월드 포지션을 구한다
+    float4 worldPosition = mul(GetObjectToWorldMatrix(), float4(0, 0, 0, 1));
+    // 카메라와의 거리를 구한다
+    float distCamToObj = distance(worldPosition, _WorldSpaceCameraPos);
+
+    // 오브젝트와 카메라의 거리를 [0,1]로 매핑한다
+    float remapDist = saturate((distCamToObj - _MinDist) / (_MaxDist - _MinDist));
+
+    // 디더링 패턴은 4x4행렬이므로, 스크린의 픽셀 위치를 4로 나눈 나머지로 대응시킨다
+    // (단 실제 디더링 패턴 데이터는 1차원 행렬이므로 X좌표의 나머지에는 4를 곱해서 2차원 배열처럼 값을 취득한다)
+    uint index = (uint(screenPosInPixel.x) % 4) * 4 + uint(screenPosInPixel.y) % 4;
+    float ditherOut = 1.0f - pattern[index];
+    
+    // clip(_DitherLevel - ditherOut);
+    
+    clip(remapDist - ditherOut);
+    
+}
+
 
 ///////////////////////////////////////////////////////////////////////////////////////
 // 프래그먼트 공유 함수 (1단계: 조명 계산을 위한 데이터 구조체 준비)
@@ -534,6 +568,9 @@ half3 ApplyFog(half3 color, Varyings input)
     return color;  
 }
 
+
+
+
 // .shader 파일만이 다음을 통해 이 함수를 호출합니다
 // #pragma fragment ShadeFinalColor
 half4 ShadeFinalColor(Varyings input) : SV_TARGET
@@ -560,7 +597,9 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
     #endif
 
     color = ApplyFog(color, input);
-
+    
+    DitherOut(input);
+    
     return half4(color, surfaceData.alpha);
 }
 

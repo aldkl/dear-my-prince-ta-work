@@ -113,7 +113,9 @@ Material:
     - _GlossyReflections: 1
     - _IndirectLightMultiplier: 1
     - _MainLightIgnoreCelShade: 0
+    - _MaxDist: 31.7
     - _Metallic: 0
+    - _MinDist: 23.5
     - _Mode: 0
     - _OcclusionRemapEnd: 1
     - _OcclusionRemapStart: 0
@@ -139,6 +141,8 @@ Material:
     - _UseOcclusion: 0
     - _WorkflowMode: 1
     - _ZWrite: 1
+    - _maxDist: 2
+    - _minDist: 0.5
     m_Colors:
     - _BaseColor: {r: 1.0908185, g: 0.8695675, b: 0.653462, a: 1}
     - _Color: {r: 0.5179138, g: 0.5179138, b: 0.5179138, a: 1}
