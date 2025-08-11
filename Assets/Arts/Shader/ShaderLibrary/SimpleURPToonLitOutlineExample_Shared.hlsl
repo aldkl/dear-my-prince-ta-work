@@ -105,8 +105,11 @@ CBUFFER_START(UnityPerMaterial)
 
     // 알파
     half    _Cutoff;
+    half    _UseDither;
     half    _MinDist;
     half    _MaxDist;
+    half    _UseGroupDither;
+    half    _GroupMinDist;
 
     // 발광
     float   _UseEmission;
@@ -342,8 +345,9 @@ void PerformEarlyDepthTest(DepthTestData depthData)
 #endif
 
 
-void DitherOut(Varyings input)
+void DitherOut(Varyings input)//TODO: 이거 나중에 디더링 쉐이더 로 따로 파서 작업 할 것.
 {
+    
     // w로 나눠서 스크린 스페이스에서의 위치를 구함
     float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
     // 0~1의 위치 값에서 실제 픽셀의 위치로 변환
@@ -351,12 +355,20 @@ void DitherOut(Varyings input)
 
     // 오브젝트의 월드 포지션을 구한다
     float4 worldPosition = mul(GetObjectToWorldMatrix(), float4(0, 0, 0, 1));
+    
+    //float4 worldPosition = float4(input.positionWSAndFogFactor.xyz, 1.0f);
     // 카메라와의 거리를 구한다
     float distCamToObj = distance(worldPosition, _WorldSpaceCameraPos);
 
+    float distZ = abs(worldPosition.z - _WorldSpaceCameraPos.z);
     // 오브젝트와 카메라의 거리를 [0,1]로 매핑한다
     float remapDist = saturate((distCamToObj - _MinDist) / (_MaxDist - _MinDist));
 
+    #if _UseGroupDither
+    // 그룹 기준 거리로 remap
+    remapDist = saturate((_GroupMinDist - _MinDist) / (_MaxDist - _MinDist));
+    #endif
+    
     // 디더링 패턴은 4x4행렬이므로, 스크린의 픽셀 위치를 4로 나눈 나머지로 대응시킨다
     // (단 실제 디더링 패턴 데이터는 1차원 행렬이므로 X좌표의 나머지에는 4를 곱해서 2차원 배열처럼 값을 취득한다)
     uint index = (uint(screenPosInPixel.x) % 4) * 4 + uint(screenPosInPixel.y) % 4;
@@ -364,7 +376,7 @@ void DitherOut(Varyings input)
     
     // clip(_DitherLevel - ditherOut);
     
-    clip(remapDist - ditherOut);
+    clip(remapDist - ditherOut * _UseDither);
     
 }
 
@@ -402,9 +414,8 @@ half GetFinalOcculsion(Varyings input)
 }
 void DoClipTestToTargetAlphaValue(half alpha) 
 {
-#if _UseAlphaClipping
+    
     clip(alpha - _Cutoff);
-#endif
 }
 ToonSurfaceData InitializeSurfaceData(Varyings input)
 {
@@ -597,7 +608,7 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
     #endif
 
     color = ApplyFog(color, input);
-    
+
     DitherOut(input);
     
     return half4(color, surfaceData.alpha);

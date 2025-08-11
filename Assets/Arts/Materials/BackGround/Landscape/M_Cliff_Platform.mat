@@ -11,9 +11,11 @@ Material:
   m_Shader: {fileID: 4800000, guid: 299f44df39d5ee042806a74848b0dc9c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _UseAlphaClipping
-  m_InvalidKeywords: []
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _USEALPHACLIPPING_ON
+  - _USEDITHER_ON
+  - _USEGROUPDITHER_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -104,18 +106,23 @@ Material:
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DirectLightMultiplier: 1
+    - _DitherMaxDist: 21.8
+    - _DitherMinDist: 12.8
+    - _DitherXDistance: 0.2
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EmissionMulByBaseColor: 0
+    - _EnableGroupDither: 0
     - _EnvironmentReflections: 1
     - _GlossMapScale: 1
     - _Glossiness: 0.14142135
     - _GlossyReflections: 1
+    - _GroupMinDist: 0
     - _IndirectLightMultiplier: 1
     - _MainLightIgnoreCelShade: 0
-    - _MaxDist: 31.7
+    - _MaxDist: 27.8
     - _Metallic: 0
-    - _MinDist: 23.5
+    - _MinDist: 19.8
     - _Mode: 0
     - _OcclusionRemapEnd: 1
     - _OcclusionRemapStart: 0
@@ -137,7 +144,9 @@ Material:
     - _Surface: 0
     - _UVSec: 0
     - _UseAlphaClipping: 1
+    - _UseDither: 1
     - _UseEmission: 0
+    - _UseGroupDither: 1
     - _UseOcclusion: 0
     - _WorkflowMode: 1
     - _ZWrite: 1

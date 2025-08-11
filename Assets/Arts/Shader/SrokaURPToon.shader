@@ -182,10 +182,12 @@ Shader "Sroka/SrokaURPToon"
         [HDR][MainColor]_BaseColor("Base Color", Color) = (1,1,1,1)
 
         [Header(Alpha Clipping)]
-        [Toggle(_UseAlphaClipping)]_UseAlphaClipping("Enable?", Float) = 0
+        [Toggle]_UseAlphaClipping("Enable?", Float) = 0
         _Cutoff("    Cutoff", Range(0.0, 1.0)) = 0.5
-        _MinDist("      Min Dist", Range(0.001, 100)) = 0.5
-        _MaxDist("      Max Dist", Range(0.001, 100)) = 2
+        [Toggle]_UseDither("   _Enable Dither", Float) = 0
+        _DitherMinDist("      Min Dist", Range(0.001, 100)) = 0.5
+        _DitherMaxDist("      Max Dist", Range(0.001, 100)) = 2
+        [Toggle]_UseGroupDither("   Group Min Dist", Float) = 0
 
         [Header(Emission)]
         [Toggle]_UseEmission("Enable?", Float) = 0
@@ -231,6 +233,10 @@ Shader "Sroka/SrokaURPToon"
         _OutlineZOffsetMaskRemapStart("    RemapStart", Range(0,1)) = 0
         _OutlineZOffsetMaskRemapEnd("    RemapEnd", Range(0,1)) = 1
     }
+    
+    
+    CustomEditor "SrokaToonShaderGUI"
+    
     SubShader
     {
         Tags

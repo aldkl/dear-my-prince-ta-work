@@ -253,7 +253,7 @@ Shader"Sroka/SrokaURPEntityToon"
         _OutlineZOffsetMaskRemapEnd("    RemapEnd", Range(0,1)) = 1
     }
     
-    CustomEditor "EntityShaderGUI"
+    CustomEditor "SrokaEntityShaderGUI"
     
     SubShader
     {
