@@ -187,7 +187,8 @@ Shader "Sroka/SrokaURPToon"
         [Toggle]_UseDither("   _Enable Dither", Float) = 0
         _DitherMinDist("      Min Dist", Range(0.001, 100)) = 0.5
         _DitherMaxDist("      Max Dist", Range(0.001, 100)) = 2
-        [Toggle]_UseGroupDither("   Group Min Dist", Float) = 0
+        [Toggle]_UseDitherSlide("   Use Slider", Float) = 0
+        _DitherSlider("   Slider", Range(0.0, 1.0)) = 0.5
 
         [Header(Emission)]
         [Toggle]_UseEmission("Enable?", Float) = 0
@@ -235,7 +236,7 @@ Shader "Sroka/SrokaURPToon"
     }
     
     
-    CustomEditor "SrokaToonShaderGUI"
+    //CustomEditor "SrokaToonShaderGUI"
     
     SubShader
     {

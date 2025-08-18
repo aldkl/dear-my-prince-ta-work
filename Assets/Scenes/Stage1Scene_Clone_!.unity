@@ -77261,11 +77261,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6162699476877511303, guid: 1ea13e43e20775444a0b9a94fddcce63, type: 3}
   m_PrefabInstance: {fileID: 657726890}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &658656015 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: fe3c07ca11f76854d9f6ca8580194fa0, type: 3}
-  m_PrefabInstance: {fileID: 514165149}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &658835058
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -145513,11 +145508,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5e4368a3c824ce24cad506dcde2d8e1e, type: 3}
---- !u!23 &1271073227 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: fe3c07ca11f76854d9f6ca8580194fa0, type: 3}
-  m_PrefabInstance: {fileID: 212161500}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1271454346 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 725274b52beed9f49925df00ca067821, type: 3}
@@ -181011,11 +181001,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: fe3c07ca11f76854d9f6ca8580194fa0, type: 3}
   m_PrefabInstance: {fileID: 1561383020}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &1561383022 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: fe3c07ca11f76854d9f6ca8580194fa0, type: 3}
-  m_PrefabInstance: {fileID: 1561383020}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1561499803
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -183591,11 +183576,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5bd2d4fe60029bc4fbd754ae087a2b68, type: 3}
---- !u!23 &1586403677 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: fe3c07ca11f76854d9f6ca8580194fa0, type: 3}
-  m_PrefabInstance: {fileID: 399084584}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1587013537
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -347510,7 +347490,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2072859555}
   - component: {fileID: 2072859554}
-  - component: {fileID: 2072859556}
   m_Layer: 14
   m_Name: Cliff_Platform
   m_TagString: HideMapObject
@@ -347563,30 +347542,6 @@ Transform:
   - {fileID: 509442030}
   m_Father: {fileID: 1384531084}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2072859556
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2072859553}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 24fe0eceaeff4a4d9c7ae3faf0977d88, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  renderers:
-  - {fileID: 1561383022}
-  - {fileID: 2135284848}
-  - {fileID: 2135284848}
-  - {fileID: 1586403677}
-  - {fileID: 1271073227}
-  - {fileID: 658656015}
-  referencePoint: {fileID: 2072859555}
-  customDistance: 8.04
-  minDist: 10.85
-  maxDist: 10
-  enableDither: 1
 --- !u!1001 &2072974066
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -353811,11 +353766,6 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 3427965332965327646, guid: 6e9b79cf0b387c8418da16fff4ac1138, type: 3}
   m_PrefabInstance: {fileID: 1693387434}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &2135284848 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: fe3c07ca11f76854d9f6ca8580194fa0, type: 3}
-  m_PrefabInstance: {fileID: 1867203961}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &2135339590
 GameObject:
