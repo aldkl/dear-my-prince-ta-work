@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -19,7 +20,12 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     private CinemachineTargetGroup targetGroup; // 여러 타겟을 그룹화하는 시네머신 컴포넌트
     private CinemachinePositionComposer composer; // 카메라 구도를 제어하는 시네머신 컴포넌트
     private CinemachineConfiner3D confiner;
-
+    
+    //박스 예외처리를 위한 구조
+    private CameraConfinersBox currentBox;
+    private Coroutine switchCoroutine;
+    private float hysteresisDelay = 0.3f; // 전환 지연 시간 (조정 가능)
+    
     private Dictionary<Transform, CinemachineTargetGroup.Target> targetDict =
         new Dictionary<Transform, CinemachineTargetGroup.Target>(); // 타겟 참조 관리 딕셔너리
 
@@ -427,12 +433,56 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-
+    // 현재 ConfinerBox를 강제로 세팅
     public void SetConfinerBox(BoxCollider box)
     {
-        confiner.BoundingVolume = box;
+        if (confiner != null)
+            confiner.BoundingVolume = box;
     }
 
+    
+    // 플레이어가 새로운 박스에 들어갔을 때 호출
+    public void RequestConfinerSwitch(CameraConfinersBox newBox)
+    {
+        if (newBox == null || newBox == currentBox)
+            return;
+
+        // 이미 전환 중이면 취소
+        if (switchCoroutine != null)
+        {
+            StopCoroutine(switchCoroutine);
+            switchCoroutine = null;
+        }
+
+        // 지연 후 전환
+        switchCoroutine = StartCoroutine(DelayedSwitch(newBox));
+    }
+
+    private IEnumerator DelayedSwitch(CameraConfinersBox newBox)
+    {
+        yield return new WaitForSeconds(hysteresisDelay);
+
+        // 아직 플레이어가 그 박스 안에 있다면 전환
+        if (newBox.IsPlayerInside)
+        {
+            currentBox = newBox;
+            SetConfinerBox(newBox.ChildCollider);
+        }
+
+        switchCoroutine = null;
+    }
+
+    // 현재 박스를 떠났을 때
+    public void NotifyExit(CameraConfinersBox box)
+    {
+        if (box == currentBox)
+        {
+            // 현재 박스에서 나간 경우 → null 처리
+            currentBox = null;
+        }
+    }
+    
+    
 
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

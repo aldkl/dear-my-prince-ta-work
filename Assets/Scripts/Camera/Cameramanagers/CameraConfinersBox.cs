@@ -7,6 +7,8 @@ public class CameraConfinersBox : MonoBehaviour
     [SerializeField] private bool showGizmos = true; // 기본값을 true로 설정
     private BoxCollider myBoxCollider; // 자신의 Box Collider
     
+    public bool IsPlayerInside { get; private set; }
+    public BoxCollider ChildCollider => childBoxCollider;
     private void OnEnable()
     {
         // 컴포넌트들을 초기화합니다
@@ -23,10 +25,19 @@ public class CameraConfinersBox : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
+            IsPlayerInside = true;
             CameraManager.Instance.SetConfinerBox(childBoxCollider);
         }
     }
     
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Player"))
+        {
+            IsPlayerInside = false;
+            CameraManager.Instance.NotifyExit(this);
+        }
+    }
     // OnDrawGizmos는 게임 오브젝트가 선택되지 않아도 항상 호출됩니다
     private void OnDrawGizmos()
     {
