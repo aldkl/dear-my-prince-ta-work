@@ -221,7 +221,7 @@ Shader "Sroka/SrokaURPToon"
         
         [Header(Shadow Mapping)]
         _ReceiveShadowMappingAmount("Strength", Range(0,1)) = 0.65
-        _ShadowMapColor("    Shadow Color", Color) = (1,0.825,0.78)
+        _ShadowMapColor("    Shadow Color", Color) = (0.754,0.608,0.573)
         _ReceiveShadowMappingPosOffset("    Depth Bias", Float) = 0
 
         [Header(Outline)]
