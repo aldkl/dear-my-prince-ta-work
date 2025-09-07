@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -139,8 +142,28 @@ public class ShaderBatchEditorWindow : EditorWindow
                 }
 
                 EditorGUILayout.EndScrollView();
+
+                EditorGUILayout.Space();
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.FlexibleSpace();
+                    GUI.enabled = _shader != null && _props.Any(pr => pr.enabled && IsSupportedForShaderDefaultWrite(pr.type));
+                    if (GUILayout.Button("체크 된 파라미터를 Shader 기본값으로 저장 (.shader 수정)", GUILayout.Height(26)))
+                    {
+                        SaveCheckedPropertiesToShaderDefaults();
+                    }
+                    GUI.enabled = true;
+                }
             }
         }
+    }
+
+    private static bool IsSupportedForShaderDefaultWrite(ShaderUtil.ShaderPropertyType t)
+    {
+        return t == ShaderUtil.ShaderPropertyType.Float ||
+               t == ShaderUtil.ShaderPropertyType.Range ||
+               t == ShaderUtil.ShaderPropertyType.Color ||
+               t == ShaderUtil.ShaderPropertyType.Vector;
     }
 
     private void DrawPropertyToolbar()
@@ -340,14 +363,6 @@ public class ShaderBatchEditorWindow : EditorWindow
                         break;
                 }
 
-                //만약에 자동으로 켜야 하는게 있으면 이렇게 키면 된다
-                /*if (name == "_ReceiveShadowMappingAmount" ||
-                    name == "_ShadowMapColor" ||
-                    name == "_ReceiveShadowMappingPosOffset")
-                {
-                    ui.enabled = true;
-                }*/
-
                 _props.Add(ui);
             }
         }
@@ -484,7 +499,360 @@ public class ShaderBatchEditorWindow : EditorWindow
         EditorUtility.DisplayDialog("적용 완료", $"변경된 메테리얼: {changedCount}개 / 대상: {targets.Count}개", "확인");
     }
 
-    private class TempMaterial : System.IDisposable
+    
+    
+    // -----------------------------------------------------------------------------------------------
+    // .shader 파일 기본값 저장 (IO)
+    // -----------------------------------------------------------------------------------------------
+
+    private void SaveCheckedPropertiesToShaderDefaults()
+    {
+        if (_shader == null)
+        {
+            EditorUtility.DisplayDialog("오류", "Shader를 먼저 선택하세요.", "확인");
+            return;
+        }
+
+        var path = AssetDatabase.GetAssetPath(_shader);
+        if (string.IsNullOrEmpty(path))
+        {
+            EditorUtility.DisplayDialog("오류", "선택된 Shader의 경로를 찾을 수 없습니다.", "확인");
+            return;
+        }
+
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext != ".shader")
+        {
+            EditorUtility.DisplayDialog("미지원 형식", "이 기능은 .shader 파일만 지원합니다. Shader Graph(.shadergraph) 등은 지원하지 않습니다.", "확인");
+            return;
+        }
+
+        string projectRoot = Path.GetDirectoryName(Application.dataPath)?.Replace("\\", "/");
+        string fullPath = Path.GetFullPath(Path.Combine(projectRoot ?? "", path)).Replace("\\", "/");
+
+        if (!File.Exists(fullPath))
+        {
+            EditorUtility.DisplayDialog("오류", $"파일을 찾을 수 없습니다.\n{fullPath}", "확인");
+            return;
+        }
+
+        var selected = _props.Where(p => p.enabled && IsSupportedForShaderDefaultWrite(p.type)).ToList();
+        if (selected.Count == 0)
+        {
+            EditorUtility.DisplayDialog("알림", "체크된(수정 대상) 프로퍼티가 없습니다.", "확인");
+            return;
+        }
+
+        // 읽기 + 인코딩 유지
+        string originalText;
+        System.Text.Encoding encoding;
+        using (var sr = new StreamReader(fullPath, true))
+        {
+            originalText = sr.ReadToEnd();
+            encoding = sr.CurrentEncoding;
+        }
+
+        string[] lineSeparators = originalText.Contains("\r\n") ? new[] { "\r\n" } : new[] { "\n" };
+        string lineEnding = lineSeparators[0];
+
+        var lines = originalText.Split(lineSeparators, StringSplitOptions.None).ToList();
+
+        int changedLines = 0;
+        var changedProps = new List<string>();
+
+        foreach (var p in selected)
+        {
+            bool propChanged = false;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (TryReplaceDefaultInLine(lines[i], p, out var newLine))
+                {
+                    if (newLine != lines[i])
+                    {
+                        lines[i] = newLine;
+                        changedLines++;
+                        propChanged = true;
+                    }
+                    break; // 한 프로퍼티는 한 번만 변경
+                }
+            }
+
+            if (propChanged)
+                changedProps.Add(p.name);
+        }
+
+        if (changedLines == 0)
+        {
+            EditorUtility.DisplayDialog("결과", "변경할 수 있는 프로퍼티 정의를 찾지 못했습니다.\n" +
+                                               "• .shader의 Properties 블록 안에 단일 라인으로 정의된 항목만 지원합니다.\n" +
+                                               "• 선택한 프로퍼티 이름/타입이 .shader 내 정의와 일치하는지 확인하세요.", "확인");
+            return;
+        }
+
+        // 백업 만들기
+        string backupPath = fullPath + ".bak";
+        try
+        {
+            File.Copy(fullPath, backupPath, true);
+        }
+        catch (Exception e)
+        {
+            if (!EditorUtility.DisplayDialog("백업 실패", "백업 파일 생성에 실패했습니다. 그래도 계속 진행하시겠습니까?\n\n" +
+                                                         $"{e.GetType().Name}: {e.Message}", "계속", "취소"))
+            {
+                return;
+            }
+        }
+
+        // 쓰기
+        string newText = string.Join(lineEnding, lines);
+        try
+        {
+            using (var sw = new StreamWriter(fullPath, false, encoding))
+            {
+                sw.Write(newText);
+            }
+        }
+        catch (Exception e)
+        {
+            EditorUtility.DisplayDialog("쓰기 실패", $"파일 쓰기에 실패했습니다.\n{e.GetType().Name}: {e.Message}", "확인");
+            return;
+        }
+
+        AssetDatabase.ImportAsset(path);
+        AssetDatabase.Refresh();
+
+        EditorUtility.DisplayDialog("완료",
+            $"다음 프로퍼티의 기본값을 .shader에 저장했습니다.\n" +
+            $"{string.Join(", ", changedProps)}\n\n" +
+            $"변경된 라인 수: {changedLines}\n" +
+            $"백업: {backupPath}",
+            "확인");
+    }
+
+    private static bool TryReplaceDefaultInLine(string line, PropUI p, out string newLine)
+    {
+        newLine = line;
+
+        // 빠른 배제: 주석 라인
+        var trimmed = line.TrimStart();
+        if (trimmed.StartsWith("//")) return false;
+        if (!line.Contains(p.name)) return false;
+
+        int searchStart = 0;
+        while (true)
+        {
+            int nameIdx = line.IndexOf(p.name, searchStart, StringComparison.Ordinal);
+            if (nameIdx < 0) return false;
+
+            if (!IsIdentifierBoundary(line, nameIdx, p.name.Length))
+            {
+                searchStart = nameIdx + p.name.Length;
+                continue;
+            }
+
+            // 주석 이후라면 무시
+            int firstLineComment = IndexOfLineComment(line, 0);
+            if (firstLineComment >= 0 && nameIdx > firstLineComment)
+                return false;
+
+            // '(' 찾기
+            int i = nameIdx + p.name.Length;
+            while (i < line.Length && char.IsWhiteSpace(line[i])) i++;
+            if (i >= line.Length || line[i] != '(')
+            {
+                searchStart = nameIdx + p.name.Length;
+                continue;
+            }
+
+            int openParenIdx = i;
+            int closeParenIdx = FindMatchingParenOnLine(line, openParenIdx);
+            if (closeParenIdx == -1)
+            {
+                // 다중 라인 정의는 미지원
+                return false;
+            }
+
+            string inside = line.Substring(openParenIdx + 1, closeParenIdx - openParenIdx - 1);
+            bool isRange = IndexOfWord(inside, "Range") >= 0;
+            bool isColor = IndexOfWord(inside, "Color") >= 0;
+            bool isVector = IndexOfWord(inside, "Vector") >= 0;
+            bool isFloat = IndexOfWord(inside, "Float") >= 0;
+
+            bool typeMatches = false;
+            switch (p.type)
+            {
+                case ShaderUtil.ShaderPropertyType.Range: typeMatches = isRange; break;
+                case ShaderUtil.ShaderPropertyType.Float: typeMatches = isFloat && !isRange; break; // Range는 별도 처리
+                case ShaderUtil.ShaderPropertyType.Color: typeMatches = isColor; break;
+                case ShaderUtil.ShaderPropertyType.Vector: typeMatches = isVector; break;
+                default: typeMatches = false; break;
+            }
+
+            if (!typeMatches)
+            {
+                searchStart = nameIdx + p.name.Length;
+                continue;
+            }
+
+            // '=' 찾기 (따옴표, 라인 주석 무시)
+            int eqIdx = IndexOfEqualsOutsideQuotesUntilLineComment(line, closeParenIdx + 1);
+            if (eqIdx < 0) return false;
+
+            // 주석 시작
+            int commentIdx = IndexOfCommentStartAfter(line, eqIdx + 1);
+            int rhsEnd = commentIdx >= 0 ? commentIdx : line.Length;
+
+            string trailing = line.Substring(rhsEnd);
+            string prefix = line.Substring(0, eqIdx + 1);
+
+            string newDefault = "";
+            switch (p.type)
+            {
+                case ShaderUtil.ShaderPropertyType.Range:
+                case ShaderUtil.ShaderPropertyType.Float:
+                    newDefault = " " + F(p.floatValue);
+                    break;
+                case ShaderUtil.ShaderPropertyType.Color:
+                    newDefault = " " + Vec(p.colorValue.r, p.colorValue.g, p.colorValue.b, p.colorValue.a);
+                    break;
+                case ShaderUtil.ShaderPropertyType.Vector:
+                    newDefault = " " + Vec(p.vectorValue.x, p.vectorValue.y, p.vectorValue.z, p.vectorValue.w);
+                    break;
+                default:
+                    return false;
+            }
+
+            newLine = prefix + newDefault + trailing;
+            return newLine != line;
+        }
+    }
+
+    private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+    private static bool IsIdentifierBoundary(string s, int idx, int len)
+    {
+        bool leftOk = idx == 0 || !IsIdentifierChar(s[idx - 1]);
+        int right = idx + len;
+        bool rightOk = right >= s.Length || !IsIdentifierChar(s[right]);
+        return leftOk && rightOk;
+    }
+
+    private static int IndexOfWord(string s, string word)
+    {
+        int start = 0;
+        while (true)
+        {
+            int idx = s.IndexOf(word, start, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return -1;
+            if (IsIdentifierBoundary(s, idx, word.Length)) return idx;
+            start = idx + word.Length;
+        }
+    }
+
+    private static int IndexOfLineComment(string s, int start)
+    {
+        for (int i = start; i < s.Length - 1; i++)
+        {
+            if (s[i] == '/' && s[i + 1] == '/') return i;
+        }
+        return -1;
+    }
+
+    private static int IndexOfBlockComment(string s, int start)
+    {
+        for (int i = start; i < s.Length - 1; i++)
+        {
+            if (s[i] == '/' && s[i + 1] == '*') return i;
+        }
+        return -1;
+    }
+
+    private static int IndexOfCommentStartAfter(string s, int start)
+    {
+        int lineCmt = IndexOfLineComment(s, start);
+        int blockCmt = IndexOfBlockComment(s, start);
+        if (lineCmt < 0) return blockCmt;
+        if (blockCmt < 0) return lineCmt;
+        return Math.Min(lineCmt, blockCmt);
+    }
+
+    private static int FindMatchingParenOnLine(string s, int openIdx)
+    {
+        int depth = 0;
+        bool inStr = false;
+        char prev = '\0';
+        for (int i = openIdx; i < s.Length; i++)
+        {
+            char c = s[i];
+
+            if (inStr)
+            {
+                if (c == '"' && prev != '\\') inStr = false;
+            }
+            else
+            {
+                if (c == '"') inStr = true;
+                else if (c == '(') depth++;
+                else if (c == ')')
+                {
+                    depth--;
+                    if (depth == 0) return i;
+                }
+                else if (c == '/' && i + 1 < s.Length && s[i + 1] == '/')
+                {
+                    // 라인 주석 진입 -> 더 이상 파싱 불가
+                    return -1;
+                }
+            }
+
+            prev = c;
+        }
+
+        return -1;
+    }
+
+    private static int IndexOfEqualsOutsideQuotesUntilLineComment(string s, int start)
+    {
+        bool inStr = false;
+        char prev = '\0';
+        for (int i = start; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (inStr)
+            {
+                if (c == '"' && prev != '\\') inStr = false;
+            }
+            else
+            {
+                if (c == '"') inStr = true;
+                else if (c == '=')
+                {
+                    return i;
+                }
+                else if (c == '/' && i + 1 < s.Length && s[i + 1] == '/')
+                {
+                    return -1;
+                }
+            }
+
+            prev = c;
+        }
+
+        return -1;
+    }
+
+    private static string F(float v)
+    {
+        if (float.IsNaN(v) || float.IsInfinity(v)) v = 0f;
+        return v.ToString("0.######", CultureInfo.InvariantCulture);
+    }
+
+    private static string Vec(float x, float y, float z, float w)
+    {
+        return $"({F(x)}, {F(y)}, {F(z)}, {F(w)})";
+    }
+
+    private class TempMaterial : IDisposable
     {
         public Material Material { get; private set; }
 
@@ -497,7 +865,7 @@ public class ShaderBatchEditorWindow : EditorWindow
         {
             if (Material != null)
             {
-                Object.DestroyImmediate(Material);
+                DestroyImmediate(Material);
                 Material = null;
             }
         }
