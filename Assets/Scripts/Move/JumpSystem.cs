@@ -12,8 +12,8 @@ public class JumpSystem : MonoBehaviour
     [SerializeField] private int maxJumpCount = 2;
     [SerializeField] private float jumpCooldown = 0.3f;
     [SerializeField] private float wallJumpControlLockTime = 0.5f;
-    private float wallJumpForce = 7f;
-
+    [Header("Wall Jump Settings")]
+    public Vector2 wallJumpForce = new Vector2(5f, 7f);
     // 참조
     private Rigidbody rb;
     private GroundDetector groundDetector;
@@ -278,11 +278,11 @@ public class JumpSystem : MonoBehaviour
 
         // 방향 기준 설정
         Vector3 horizontalJumpDir = movementPhysics.IsRight ? Vector3.left : Vector3.right;
-        Vector3 jumpDirection = (horizontalJumpDir + Vector3.up).normalized;
+        Vector3 jumpDirection = new Vector3(horizontalJumpDir.x * wallJumpForce.x, wallJumpForce.y, 0f);
 
         // 점프 힘 적용
         rb.linearVelocity = Vector3.zero;
-        rb.AddForce(jumpDirection * wallJumpForce, ForceMode.Impulse);
+        rb.AddForce(jumpDirection, ForceMode.Impulse);
 
         // 에어컨트롤 잠금 요청 (수평 방향 기준만 넘김)
         airMovementController.StartWallJump(horizontalJumpDir, wallJumpControlLockTime);
