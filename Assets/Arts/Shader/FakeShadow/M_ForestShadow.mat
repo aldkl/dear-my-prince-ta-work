@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_ForestShadow
+  m_Shader: {fileID: -6465566751694194690, guid: c97eac55398f41d4a8d2dd650e015327, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Cloud_Texture:
+        m_Texture: {fileID: 2800000, guid: a345d2cbeec87f2438f4a03e8ee415bc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Main_Texrture:
+        m_Texture: {fileID: 2800000, guid: a345d2cbeec87f2438f4a03e8ee415bc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Noise_Texture:
+        m_Texture: {fileID: 2800000, guid: 701f46871b61a784a844d7b262dce550, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Intensity: 1
+    m_Colors:
+    - _MaxMoveSize: {r: 0.003, g: 0.0037, b: 0, a: 0}
+    - _NoiseCos: {r: 1, g: 0, b: 0, a: 0}
+    - _NoiseSpeed: {r: 1, g: 1, b: 0, a: 0}
+    - _NoiseTiling: {r: 100, g: 1, b: 0, a: 0}
+    - _SineSpeed: {r: 3, g: 2, b: 0, a: 0}
+    - _Speed: {r: 0.004, g: 0.003, b: 0, a: 0}
+    - _aAA: {r: 3, g: 1, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

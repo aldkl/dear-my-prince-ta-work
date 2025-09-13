@@ -251,7 +251,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   zoneType: 1
-  splineController: {fileID: 516773309}
+  splineZWalkController: {fileID: 0}
 --- !u!65 &32960048
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1054,11 +1054,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c48b84b345b3474e84d0dd236dcdf01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  useUniqueSpawnId: 0
-  uniqueSpawnId: 
+  spawnerId: 
   returnPosition: {fileID: 0}
-  patrolPos1: {fileID: 0}
-  patrolPos2: {fileID: 0}
 --- !u!4 &118026336
 Transform:
   m_ObjectHideFlags: 0
@@ -1220,7 +1217,7 @@ Light:
       e32: 0
       e33: 1
     m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
+  m_Cookie: {fileID: 8600000, guid: 13f6fe59f55c9a1409830caef4ee8285, type: 2}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
   m_RenderMode: 0
@@ -1278,7 +1275,7 @@ MonoBehaviour:
   m_CustomShadowLayers: 0
   m_ShadowLayerMask: 1
   m_ShadowRenderingLayers: 1
-  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieSize: {x: 44.4, y: 25.3}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
 --- !u!1 &165689394
@@ -4354,6 +4351,7 @@ MonoBehaviour:
   - area: {fileID: 0}
     obj: {fileID: 0}
   particleTransformData: {fileID: 11400000, guid: c10f473ab15a8cd4480e15596dc75ea5, type: 2}
+  isAttacking: 0
 --- !u!95 &472476184
 Animator:
   serializedVersion: 7
@@ -4643,7 +4641,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   zoneType: 0
-  splineController: {fileID: 516773309}
+  splineZWalkController: {fileID: 0}
 --- !u!1 &543899303
 GameObject:
   m_ObjectHideFlags: 0
@@ -5894,7 +5892,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 3.9, y: -5.11, z: 0.7803884}
-  m_LocalScale: {x: 100, y: 10, z: 100}
+  m_LocalScale: {x: 804.39996, y: 10, z: 561.05}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -7442,7 +7440,7 @@ Transform:
   m_GameObject: {fileID: 1227825400}
   serializedVersion: 2
   m_LocalRotation: {x: -0.005605225, y: -0, z: -0, w: 0.9999843}
-  m_LocalPosition: {x: -25.902773, y: 3.5183108, z: -6.0159874}
+  m_LocalPosition: {x: 0.15711999, y: 3.5183108, z: -8.679987}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9257,6 +9255,7 @@ MonoBehaviour:
   - area: {fileID: 0}
     obj: {fileID: 0}
   particleTransformData: {fileID: 11400000, guid: c10f473ab15a8cd4480e15596dc75ea5, type: 2}
+  isAttacking: 0
 --- !u!95 &1252655364
 Animator:
   serializedVersion: 7
@@ -9344,10 +9343,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   catchFollowSpeed: 80
   wallCheckInterval: 0.02
-  mouseDragReleaseThreshold: 2
-  mouseInputColor: {r: 1, g: 0, b: 0, a: 1}
-  cursorPositionColor: {r: 0, g: 1, b: 0, a: 1}
-  circleRadius: 10
+  stopDistance: 0.02
 --- !u!114 &1254475147
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12302,7 +12298,7 @@ Transform:
   m_GameObject: {fileID: 1819516593}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.70710665, z: 0, w: 0.7071069}
-  m_LocalPosition: {x: -26.06, y: 0, z: 2.664}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -13112,7 +13108,7 @@ Transform:
   m_GameObject: {fileID: 2054231668}
   serializedVersion: 2
   m_LocalRotation: {x: -0.005605225, y: 0, z: 0, w: 0.9999843}
-  m_LocalPosition: {x: -25.902773, y: 3.5183108, z: -6.0159874}
+  m_LocalPosition: {x: 0.15711999, y: 3.5183108, z: -8.679987}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -13405,6 +13401,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 81431729342303476, guid: bb61948373f9697488d2b742354a4077, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 4.37454
+      objectReference: {fileID: 0}
+    - target: {fileID: 81431729342303476, guid: bb61948373f9697488d2b742354a4077, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 4.37454
+      objectReference: {fileID: 0}
+    - target: {fileID: 81431729342303476, guid: bb61948373f9697488d2b742354a4077, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 4.37454
+      objectReference: {fileID: 0}
     - target: {fileID: 81431729342303476, guid: bb61948373f9697488d2b742354a4077, type: 3}
       propertyPath: m_LocalPosition.x
       value: -36.735
