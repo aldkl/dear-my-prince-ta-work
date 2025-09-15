@@ -41,8 +41,9 @@ public class MovementPhysics : MonoBehaviour
     private DashSystem dashSystem;  // 대시 시스템 참조 추가
     private AttackSystem attackSystem;  // 어택 시스템 참조 추가
     private WallDetector wallDetector; // 벽 감지기 참조 추가
-    
-    
+    private RuntimeAnimationController m_Controller;
+
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -54,7 +55,7 @@ public class MovementPhysics : MonoBehaviour
         dashSystem = GetComponent<DashSystem>();  // 대시 시스템 컴포넌트 가져오기
         attackSystem = GetComponent<AttackSystem>();  // 어택 시스템 컴포넌트 가져오기
         wallDetector = GetComponent<WallDetector>();
-        
+           
         // 컴포넌트가 없다면 경고 로그 출력
         if (inputHandler == null) Debug.LogWarning("MovementInputHandler 컴포넌트가 없습니다.");
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
@@ -126,6 +127,10 @@ public class MovementPhysics : MonoBehaviour
         }
         else
         {
+            if (AnimationControlSystem.Instance != null)
+                m_Controller = (RuntimeAnimationController)AnimationControlSystem.Instance;
+            if (m_Controller.GetRuntimeAnimationState(gameObject).IsAppliedMotionData)
+                return;
             // 일반 이동 처리
             HandleMovement();
         }
@@ -212,6 +217,11 @@ public class MovementPhysics : MonoBehaviour
         else
         {
             direction = inputHandler.MovementDirection;
+            /*if (airMovementController !=null && airMovementController.isWallJumping)
+            {
+                // 캐릭터가 보고 있는 방향 기준으로 반대로
+                direction = IsRight ? Vector3.left : Vector3.right;
+            }*/
         }
         
         if (direction.magnitude > 0.1f)

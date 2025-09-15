@@ -3,7 +3,7 @@
 public class WallDetector : MonoBehaviour
 {
     [Header("Wall Detection Settings")]
-    [SerializeField] private float wallCheckDistance = 0.5f;
+    [SerializeField] internal float wallCheckDistance = 0.5f;
     [SerializeField] private Vector3 wallCheckOffset;
     [SerializeField] private Vector3 boxSize = new Vector3(0.5f, 1f, 0.1f);
     [SerializeField] private LayerMask wallLayer;
@@ -14,12 +14,15 @@ public class WallDetector : MonoBehaviour
     public MovementPhysics movementPhysics;
     private Animator animator;
     private JumpSystem jumpSystem;
+    private AirMovementController airMovementController;
     private Rigidbody rb;
     private float lastWallJumpTime = -999f;
+    public Vector2 overrideInputDir;
     public bool IsAgainstWall { get; private set; }
     public Vector3 WallNormal { get; private set; }
     public bool IsWallLanding { get; set; }
-
+    internal float iswallCheckReverse;
+    
     public delegate void WallStateChangedHandler(bool isAgainstWall, Vector3 wallNormal);
     public event WallStateChangedHandler OnWallStateChanged;
 
@@ -30,7 +33,10 @@ public class WallDetector : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         jumpSystem = GetComponentInChildren<JumpSystem>();
         movementPhysics = GetComponent<MovementPhysics>();
+        airMovementController = GetComponent<AirMovementController>();
         rb = GetComponent<Rigidbody>();
+        overrideInputDir = new Vector2();
+        iswallCheckReverse = 1;
     }
     private void Update()
     {
@@ -42,19 +48,9 @@ public class WallDetector : MonoBehaviour
     {
         bool wasAgainstWall = IsAgainstWall;
 
-        // 쿨타임 중에는 벽 감지 무시
-        if (Time.time - lastWallJumpTime < wallDetectionCooldown)
-        {
-            IsAgainstWall = false;
-            WallNormal = Vector3.zero;
-            if (wasAgainstWall != IsAgainstWall)
-            {
-                OnWallStateChanged?.Invoke(IsAgainstWall, WallNormal);
-            }
-            return;
-        }
+
         
-        Vector3 boxCenter = transform.position + wallCheckOffset + transform.forward * (wallCheckDistance * 0.5f);
+        Vector3 boxCenter = transform.position + wallCheckOffset + transform.forward * (wallCheckDistance * 0.5f * iswallCheckReverse);
         Collider[] hits = Physics.OverlapBox(boxCenter, boxSize * 0.5f, transform.rotation, wallLayer);
 
         IsAgainstWall = false;
@@ -64,9 +60,10 @@ public class WallDetector : MonoBehaviour
         {
             if (hit.GetComponent<WallSurface>() != null)
             {
+                Debug.unityLogger.Log("벽 체크 완료");
                 IsAgainstWall = true;
 
-                if (Physics.Raycast(transform.position + wallCheckOffset, transform.forward, out RaycastHit rayHit, wallCheckDistance, wallLayer))
+                if (Physics.Raycast(transform.position + wallCheckOffset, transform.forward, out RaycastHit rayHit, wallCheckDistance * iswallCheckReverse, wallLayer))
                 {
                     WallNormal = rayHit.normal;
                     Debug.DrawRay(rayHit.point, rayHit.normal * 0.5f, Color.green);
@@ -98,8 +95,13 @@ public class WallDetector : MonoBehaviour
         }
 
         Vector3 inputDir = inputHandler.MovementDirection;
+        if (overrideInputDir != Vector2.zero)
+        {
+            inputDir = overrideInputDir;
+        }
         float inputX = inputDir.x;
-
+        iswallCheckReverse = 1;
+        
         // 캐릭터가 보고 있는 방향 기준으로 벽 방향 계산
         // IsRight == true → 벽은 왼쪽, 기대 입력은 inputX < 0
         // IsRight == false → 벽은 오른쪽, 기대 입력은 inputX > 0
@@ -107,13 +109,25 @@ public class WallDetector : MonoBehaviour
         bool pressingTowardWall = (!movementPhysics.IsRight && inputX < -0.1f) || (movementPhysics.IsRight && inputX > 0.1f);
         bool pressingSameAsFacing = (movementPhysics.IsRight && inputX > 0.1f) || (!movementPhysics.IsRight && inputX < -0.1f);
 
-        if (pressingTowardWall)
+        if (pressingTowardWall || overrideInputDir != Vector2.zero)
         {
             if (!IsWallLanding)
             {
                 IsWallLanding = true;
                 jumpSystem.IsJumping = false;
-
+                
+                // 이동 방향 가져오기
+                Vector3 direction;
+                direction = !movementPhysics.IsRight ? Vector3.left : Vector3.right;
+                
+                transform.rotation = Quaternion.LookRotation(direction);
+                
+                
+                overrideInputDir = Vector2.zero;
+                Debug.unityLogger.Log("벽 슬라이딩 중");
+                airMovementController.ReSlidingReset();
+                
+                AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, movementPhysics.IsRight ? 0 : 1);
                 AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, true);
                 AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
                 AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);
@@ -123,6 +137,19 @@ public class WallDetector : MonoBehaviour
             }
         }
     }
+    public void SetTemporaryInput(Vector2 dir)
+    {
+        if (dir.x < 0)
+        {
+            iswallCheckReverse = -1;
+        }
+        else
+        {
+            iswallCheckReverse = -1;
+        }
+        overrideInputDir = dir;
+    }
+    
 
     public void RegisterWallJump()
     {
@@ -130,7 +157,7 @@ public class WallDetector : MonoBehaviour
     }
     private void OnDrawGizmosSelected()
     {
-        Vector3 boxCenter = transform.position + wallCheckOffset + transform.forward * (wallCheckDistance * 0.5f);
+        Vector3 boxCenter = transform.position + wallCheckOffset + transform.forward * (wallCheckDistance * 0.5f * iswallCheckReverse);
         Gizmos.color = Color.magenta;
         Gizmos.matrix = Matrix4x4.TRS(boxCenter, transform.rotation, Vector3.one);
         Gizmos.DrawWireCube(Vector3.zero, boxSize);

@@ -205,7 +205,7 @@ MonoBehaviour:
     angleRestorationConstraint:
       useAngleRestoration: 1
       stiffness:
-        value: 0.15
+        value: 1
         useCurve: 1
         curve:
           serializedVersion: 2
@@ -231,7 +231,7 @@ MonoBehaviour:
           m_PreInfinity: 2
           m_PostInfinity: 2
           m_RotationOrder: 4
-      velocityAttenuation: 0.6
+      velocityAttenuation: 0.5
       gravityFalloff: 0
     angleLimitConstraint:
       useAngleLimit: 1
@@ -1595,7 +1595,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   center: {x: 0, y: 0, z: 0}
-  size: {x: 0.06, y: 0.083, z: 0.398}
+  size: {x: 0.06, y: 0.08, z: 0.398}
   symmetryMode: 0
   symmetryTarget: {fileID: 0}
   direction: 0
@@ -1624,6 +1624,8 @@ GameObject:
   - component: {fileID: 49974648831092372}
   - component: {fileID: 6787979689191530590}
   - component: {fileID: 6702566521745737782}
+  - component: {fileID: 104944217342713726}
+  - component: {fileID: 4379320600526806303}
   m_Layer: 7
   m_Name: DummyPlayer
   m_TagString: Player
@@ -1754,7 +1756,7 @@ MonoBehaviour:
   raycastOffestX: 0.6
   groundLayer:
     serializedVersion: 2
-    m_Bits: 4360
+    m_Bits: 37128
   platformLayer:
     serializedVersion: 2
     m_Bits: 4096
@@ -1773,9 +1775,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   jumpForce: 5
-  maxJumpCount: 8
+  maxJumpCount: 2
   jumpCooldown: 0.3
   wallJumpControlLockTime: 0.5
+  wallJumpForce: {x: 5, y: 7}
 --- !u!114 &5410910402924524762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1868,7 +1871,7 @@ MonoBehaviour:
   wallLayer:
     serializedVersion: 2
     m_Bits: 4360
-  wallDetectionCooldown: 0.25
+  wallDetectionCooldown: 0.05
   movementPhysics: {fileID: 0}
 --- !u!114 &6787979689191530590
 MonoBehaviour:
@@ -1896,6 +1899,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91adcb2c77e382844ab783c1cea98ccf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &104944217342713726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6f4813b15239744a02c11881ba1eda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  splineContainer: {fileID: 0}
+  constrainRotation: 1
+  constraintStrength: 1
+  allowVerticalMovement: 1
+  snapToSpline: 0
+  jumpDetectionThreshold: 0.5
+  airborneConstraintStrength: 0.3
+  readyToChangeTransitionSpeed: 2
+  maxYUpSpeedPerSec: 24
+  maxYDownSpeedPerSec: 12
+  ySnapEpsilon: 0.02
+  yAntiGravityNearDist: 0.15
+  yAntiGravityEnable: 1
+  groundSnapEpsilon: 0.02
+--- !u!114 &4379320600526806303
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d0facbb4cf32f6479d568b6a558d926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  checkInterval: 1
+  ignoreYAxis: 1
 --- !u!1 &7292023293478334501
 GameObject:
   m_ObjectHideFlags: 0
@@ -2177,7 +2220,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   center: {x: 0, y: 0, z: 0}
-  size: {x: 0.1, y: 0.1, z: 0.398}
+  size: {x: 0.06, y: 0.08, z: 0.398}
   symmetryMode: 0
   symmetryTarget: {fileID: 0}
   direction: 0

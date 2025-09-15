@@ -9,6 +9,20 @@ public class JumpSystem : MonoBehaviour
     [Header("Jump Settings")] [SerializeField]
     private int jumpForce = 5;
 
+    
+    [Header("Gravity Settings")]
+    [Tooltip("일반적인 상태의 중력 배수입니다. Rigidbody의 Use Gravity가 체크되어 있다면 1이 기본입니다.")]
+    [SerializeField] private float defaultGravityScale = 1f;
+
+    [Tooltip("점프 상승 시 적용될 중력 배수입니다. 1보다 작게 설정하면 더 높이 뜹니다.")]
+    [SerializeField] private float jumpGravityScale = 0.8f;
+
+    [Tooltip("점프 하강 시 적용될 중력 배수입니다. 1보다 크게 설정하면 더 빨리 떨어집니다.")]
+    [SerializeField] private float fallGravityScale = 2.5f;
+
+    [Tooltip("점프 버튼에서 일찍 손을 떼면 적용될 추가 하강 힘입니다.")]
+    [SerializeField] private float earlyJumpReleaseForce = 2f;
+
     [SerializeField] private int maxJumpCount = 2;
     [SerializeField] private float jumpCooldown = 0.3f;
     [SerializeField] private float wallJumpControlLockTime = 0.5f;
@@ -27,7 +41,8 @@ public class JumpSystem : MonoBehaviour
     private AirMovementController airMovementController;
 
 
-
+// 물리 업데이트를 위해 FixedUpdate를 사용할 것이므로, 원래 중력 값을 저장해 둡니다.
+    private Vector3 gravityBase;
 
     // 상태
     internal int currentJumpCount = 0;
@@ -51,6 +66,9 @@ public class JumpSystem : MonoBehaviour
         wallDetector = GetComponent<WallDetector>();
         airMovementController = GetComponent<AirMovementController>();
         inputHandler = GetComponent<MovementInputHandler>();
+        
+        // 프로젝트의 기본 중력 값을 저장합니다. (보통 (0, -9.81, 0))
+        gravityBase = Physics.gravity;
     }
 
 
@@ -60,6 +78,61 @@ public class JumpSystem : MonoBehaviour
         SafetyJumpCountReset(); // 안전 체크 추가
     }
 
+    // JumpSystem.cs에 FixedUpdate 함수를 추가하거나 기존 것이 있다면 내용을 합칩니다.
+
+    private void FixedUpdate()
+    {
+        // 캐릭터의 수직 속도를 확인합니다.
+        float verticalVelocity = rb.linearVelocity.y;
+
+        // 1. 상승 중일 때 (수직 속도가 0보다 클 때)
+        if (verticalVelocity > 0)
+        {
+            
+            // 2. 상승 중일 때 (수직 속도가 0보다 클 때)
+            if (verticalVelocity > 0)
+            {
+                // 항상 상승 중력(jumpGravityScale)을 적용합니다.
+                rb.AddForce(gravityBase * jumpGravityScale, ForceMode.Acceleration);
+            }
+            // 3. 하강 중일 때 (수직 속도가 0보다 작을 때)
+            else if (verticalVelocity < 0)
+            {
+                // 항상 하강 중력(fallGravityScale)을 적용하여 빠르게 떨어지게 합니다.
+                rb.AddForce(gravityBase * fallGravityScale, ForceMode.Acceleration);
+            }
+            
+            // // 1-1. 점프 버튼을 계속 누르고 있는가?
+            // if (inputHandler.IsJumpHeld) // MovementInputHandler에 'IsJumpHeld' 프로퍼티가 필요합니다. (아래 설명 참고)
+            // {
+            //     // 상승 중이고 점프 버튼을 누르고 있다면, 낮은 중력을 적용해 더 높이 뜹니다.
+            //     rb.AddForce(gravityBase * (jumpGravityScale - defaultGravityScale), ForceMode.Acceleration);
+            // }
+            // // 1-2. 점프 버튼에서 손을 뗐는가?
+            // else
+            // {
+            //     // 상승 중에 점프 버튼에서 손을 떼면, 더 강한 중력을 적용해 상승을 멈추고 빠르게 하강을 시작합니다.
+            //     rb.AddForce(gravityBase * (fallGravityScale - defaultGravityScale), ForceMode.Acceleration);
+            //     // 추가적인 하강 힘을 줘서 더 즉각적으로 떨어지는 느낌을 줄 수 있습니다.
+            //     rb.AddForce(Vector3.down * earlyJumpReleaseForce, ForceMode.VelocityChange);
+            // }
+        }
+        // 2. 하강 중일 때 (수직 속도가 0보다 작을 때)
+        else if (verticalVelocity < 0)
+        {
+            // 항상 하강 중력(fallGravityScale)을 적용하여 빠르게 떨어지게 합니다.
+            rb.AddForce(gravityBase * fallGravityScale, ForceMode.Acceleration);
+            
+            //rb.AddForce(gravityBase * (fallGravityScale - defaultGravityScale), ForceMode.Acceleration);
+        }
+        // 3. 지상에 있거나 속도가 0에 가까울 때
+        else
+        {
+            // 기본 중력만 적용하여 땅에 붙어있도록 합니다.
+            rb.AddForce(gravityBase * defaultGravityScale, ForceMode.Acceleration);
+        }
+    }
+    
     public void SetData(CharacterData data)
     {
         jumpForce = data.Char_JumpPower;
@@ -80,7 +153,7 @@ public class JumpSystem : MonoBehaviour
                     {
                         SetJumpState(JumpState.Up);
                     }
-                    else if (verticalVelocity < -0.1f)
+                    else if (verticalVelocity < -0.1f && !wallDetector.IsWallLanding)
                     {
                         SetJumpState(JumpState.Down);
                     }
@@ -98,6 +171,8 @@ public class JumpSystem : MonoBehaviour
             }
         }
     }
+
+
     
     private void SafetyJumpCountReset()
     {
@@ -283,7 +358,8 @@ public class JumpSystem : MonoBehaviour
         // 점프 힘 적용
         rb.linearVelocity = Vector3.zero;
         rb.AddForce(jumpDirection, ForceMode.Impulse);
-
+        wallDetector.SetTemporaryInput(horizontalJumpDir);
+        movementPhysics.IsRight = !movementPhysics.IsRight;
         // 에어컨트롤 잠금 요청 (수평 방향 기준만 넘김)
         airMovementController.StartWallJump(horizontalJumpDir, wallJumpControlLockTime);
 
@@ -309,18 +385,13 @@ public class JumpSystem : MonoBehaviour
     // 실제 점프 물리 처리
     private void PerformJump()
     {
-        if (currentJumpCount > 0)
-        {
-            // 이단 점프 시 상승 속도 초기화
-            Vector3 velocity = rb.linearVelocity;
-            velocity.y = 0;
-            rb.linearVelocity = velocity;
-        }
+        // y축 속도를 0으로 만들어, 이전 점프의 상승/하강 속도에 관계없이 일정한 힘으로 점프하게 합니다.
+        Vector3 velocity = rb.linearVelocity;
+        velocity.y = 0;
+        rb.linearVelocity = velocity;
 
         // 점프 힘 적용
         rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
-        
-        
     }
 
     // 점프 카운트 초기화
