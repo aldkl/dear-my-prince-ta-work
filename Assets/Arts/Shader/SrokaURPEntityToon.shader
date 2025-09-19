@@ -217,7 +217,10 @@ Shader"Sroka/SrokaURPEntityToon"
         _CelShadeMidPoint("MidPoint", Range(-1,1)) = -0.5
         _CelShadeSoftness("Softness", Range(0,1)) = 0.05
         _MainLightIgnoreCelShade("Remove Shadow", Range(0,1)) = 0
-
+        [Toggle]_UseSpec("Use Specular",Float) = 0
+        _Smoothness("Smoothness", Range(0,1)) = 0.5
+        _SpecColor("Specular Color", Color) = (1,1,1,1)
+        
         [Header(Additional Light)]
         _AdditionalLightIgnoreCelShade("Remove Shadow", Range(0,1)) = 0.9
         _AdditionalLightIntensity("Light Intensity", Range(0,1)) = 0.25

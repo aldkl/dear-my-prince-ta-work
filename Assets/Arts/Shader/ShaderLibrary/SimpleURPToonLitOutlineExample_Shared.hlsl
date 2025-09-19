@@ -68,7 +68,10 @@ struct Varyings
     float4 positionNDC              : TEXCOORD3;
     float3 positionVS               : TEXCOORD4;
     float4 screenPos                : TEXCOORD5;
+    float3 tangentWS                : TEXCOORD6;
+    float3 bitangentWS              : TEXCOORD7;
     float4 positionCS               : SV_POSITION;
+    
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -86,8 +89,10 @@ sampler2D _OutlineZOffsetMaskTex;
 
 Texture2D _SDFTexture;
 Texture2D _RimLightMask;
+Texture2D _NormalMap;
 SamplerState sampler_SDFTexture;
 SamplerState sampler_RimLightMask;
+SamplerState sampler_NormalMap;
 
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
 // 참조 -> https://blogs.unity3d.com/2019/02/28/srp-batcher-speed-up-your-rendering/
@@ -124,11 +129,17 @@ CBUFFER_START(UnityPerMaterial)
     half    _OcclusionRemapStart;
     half    _OcclusionRemapEnd;
 
+    //노말
+    half    _NormalStrength;
+
     // 조명
     half3   _IndirectLightMinColor;
     half    _CelShadeMidPoint;
     half    _CelShadeSoftness;
-    float    _AdditionalLightIntensity;
+    float   _AdditionalLightIntensity;
+    half    _UseSpec;
+    half    _Smoothness;
+    half3   _SpecColor;
 
     // 그림자 매핑
     half    _ReceiveShadowMappingAmount;
@@ -138,12 +149,12 @@ CBUFFER_START(UnityPerMaterial)
     //림라이트
     float _RimLightOffset;
     float _RimLightThreshold;
-    half _RimLightIntensity;
+    half  _RimLightIntensity;
     half3 _RimLightColor;
 
     //효과들
-    half _FresnelPower;
-    half _FresnelValue;
+    half  _FresnelPower;
+    half  _FresnelValue;
     half3 _FresnelColor;
 
     // 아웃라인
@@ -253,6 +264,14 @@ Varyings VertexShaderWork(Attributes input)
     output.positionWSAndFogFactor = float4(positionWS, fogFactor);
     output.normalWS = vertexNormalInput.normalWS; // GetVertexNormalInputs(...)에 의해 이미 정규화됨
 
+    // <-- 추가된 부분: TBN(접선/종법선)을 프래그먼트로 전달
+    // vertexNormalInput이 tangentWS/bitangentWS를 제공하면 그대로 사용.
+    // (만약 GetVertexNormalInputs가 tangent/bitangent를 제공하지 않으면
+    //  TransformObjectToWorldDir + cross 로 계산하는 방식으로 대체해야 합니다.)
+    output.tangentWS = vertexNormalInput.tangentWS;
+    output.bitangentWS = vertexNormalInput.bitangentWS;
+    
+    
     float4 positionCS = TransformWorldToHClip(positionWS);
     output.positionCS = positionCS;
     
@@ -467,9 +486,23 @@ ToonLightingData InitializeLightingData(Varyings input)
     lightingData.positionWS = input.positionWSAndFogFactor.xyz;
     lightingData.positionCS = input.positionCS;
     lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);  
-    lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
     lightingData.shadowArea = 0;
     lightingData.uv = input.uv;
+    //기존 노말 주석
+    //lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
+    // ===== NormalMap 샘플링 추가 =====
+    float3 tangentNormal = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv));
+    tangentNormal = normalize(lerp(float3(0,0,1), tangentNormal, _NormalStrength));
+
+    // input.tangentWS, input.bitangentWS, input.normalWS 필요
+    float3x3 TBN = float3x3(normalize(input.tangentWS),
+                            normalize(input.bitangentWS),
+                            normalize(input.normalWS));
+
+    lightingData.normalWS = normalize(mul(tangentNormal, TBN));
+    // =================================
+
+    
     return lightingData;
 }
 

@@ -197,6 +197,10 @@ Shader "Sroka/SrokaURPToon"
         [NoScaleOffset]_EmissionMap("    Emission Map", 2D) = "white" {}
         _EmissionMapChannelMask("        ChannelMask", Vector) = (1,1,1,0)
 
+        [Header(Normal Map)]
+        [NoScaleOffset]_NormalMap("Normal Map", 2D) = "bump" {}
+        _NormalStrength("Normal Strength", Range(-10.0, 10.0)) = 1.0
+        
         [Header(Occlusion)]
         [Toggle]_UseOcclusion("Enable?", Float) = 0
         _OcclusionStrength("    Strength", Range(0.0, 1.0)) = 1.0
@@ -204,7 +208,7 @@ Shader "Sroka/SrokaURPToon"
         _OcclusionMapChannelMask("        ChannelMask", Vector) = (1,0,0,0)
         _OcclusionRemapStart("        RemapStart", Range(0,1)) = 0
         _OcclusionRemapEnd("        RemapEnd", Range(0,1)) = 1
-
+        
         [Header(Indirect Light)]
         _IndirectLightMinColor("최소 색상", Color) = (0.1,0.1,0.1,1) // 라이트 프로브가 베이크되지 않은 경우 완전히 검은색이 되는 것을 방지할 수 있음
         _IndirectLightMultiplier("배율", Range(0,1)) = 1
@@ -214,6 +218,9 @@ Shader "Sroka/SrokaURPToon"
         _CelShadeMidPoint("MidPoint", Range(-1,1)) = -0.5
         _CelShadeSoftness("Softness", Range(0,1)) = 0.05
         _MainLightIgnoreCelShade("Remove Shadow", Range(0,1)) = 0
+        [Toggle]_UseSpec("Use Specular",Float) = 0
+        _Smoothness("Smoothness", Range(0,1)) = 0.5
+        _SpecColor("Specular Color", Color) = (1,1,1,1)
 
         [Header(Additional Light)]
         _AdditionalLightIgnoreCelShade("Remove Shadow", Range(0,1)) = 0.9

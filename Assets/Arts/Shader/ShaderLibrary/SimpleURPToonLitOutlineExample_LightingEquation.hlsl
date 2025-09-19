@@ -32,8 +32,23 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
 
     half NoL = dot(N, L);
 
-    
+// Blinn-Phong half vector
+    half3 halfDir = normalize(L + lightingData.viewDirectionWS);
+    half NoH = saturate(dot(lightingData.normalWS, halfDir));
 
+    // Smoothness → 지수 변환
+    half shininess = lerp(1.0, 128.0, _Smoothness);
+
+    // Blinn-Phong
+    half specTerm = pow(NoH, shininess);
+
+    // 스무스니스가 낮을수록 specular 크기는 넓고, 세기는 낮게
+    // 높을수록 specular 크기는 좁고, 세기는 강하게
+    half energyComp = (shininess + 2.0) / 8.0;
+    half spec = specTerm * energyComp;
+    
+    half3 specular = _SpecColor.rgb * spec * light.color * _UseSpec;
+    
     // 포인트 라이트 및 스팟 라이트의 거리 및 각도 페이드(Lighting.hlsl의 GetAdditionalPerObjectLight(...) 참조)
     // Lighting.hlsl -> https://github.com/Unity-Technologies/Graphics/blob/master/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl
     half distanceAttenuation = min(4, light.distanceAttenuation); // 포인트/스팟 라이트가 정점에 너무 가까울 경우 빛이 너무 밝아지는 것을 방지하기 위해 제한
@@ -63,7 +78,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     // 과도한 밝기를 방지하기 위해 light.color를 saturate()
     // 추가 조명은 가산적이므로 강도 감소
     //return litOrShadowArea * (isAdditionalLight ? _AdditionalLightIntensity : 1);
-    return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1);
+    return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1) + specular;
 }
 
 
