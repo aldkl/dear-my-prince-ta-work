@@ -365,8 +365,8 @@ void PerformEarlyDepthTest(DepthTestData depthData)
 
 
 
-void DitherOut(Varyings input)//TODO: 이거 나중에 디더링 쉐이더 로 따로 파서 작업 할 것.
-{
+/*void DitherOut(Varyings input)//TODO: 이거 나중에 디더링 쉐이더 로 따로 파서 작업 할 것.
+{// 이게 원래 디더링
     
     // w로 나눠서 스크린 스페이스에서의 위치를 구함
     float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
@@ -394,12 +394,12 @@ void DitherOut(Varyings input)//TODO: 이거 나중에 디더링 쉐이더 로 �
     // clip(_DitherLevel - ditherOut);
     
     clip(remapDist - ditherOut * _UseDither);
-}
+}*/
 
 
 
 /*void DitherOut(Varyings input)
-{
+{//수정 했던거
     // w로 나눠서 스크린 스페이스에서의 위치를 구함
     float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
     // 0~1의 위치 값에서 실제 픽셀의 위치로 변환
@@ -423,6 +423,28 @@ void DitherOut(Varyings input)//TODO: 이거 나중에 디더링 쉐이더 로 �
     clip(remapDist - ditherOut);
     
 }*/
+void DitherOut(Varyings input)
+{
+    // 스크린 픽셀 좌표
+    float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
+    float2 screenPosInPixel = viewPortPos * _ScreenParams.xy;
+
+    // 월드 좌표 → 뷰 스페이스 좌표
+    float3 viewPos = mul(UNITY_MATRIX_V, float4(input.positionWSAndFogFactor.xyz, 1.0)).xyz;
+    
+    float2 posInPlane = viewPos.xy;
+    float dist = length(posInPlane);
+
+    // 거리값을 [0,1]로 매핑
+    float remapDist = saturate((dist - _DitherMinDist) / (_DitherMaxDist - _DitherMinDist));
+
+    // 디더링 패턴 인덱스
+    uint index = (uint(screenPosInPixel.x) % 4) * 4 + uint(screenPosInPixel.y) % 4;
+    float ditherOut = 1.0f - pattern[index];
+
+    // 디더링 적용
+    clip(remapDist - ditherOut * _UseDither);
+}
 
 
 
