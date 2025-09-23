@@ -37,13 +37,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Float: 0.1
     - _Intensity: 1
     m_Colors:
-    - _MaxMoveSize: {r: 0.003, g: 0.0037, b: 0, a: 0}
+    - _MaxMoveSize: {r: 0.004, g: 0.0037, b: 0, a: 0}
     - _NoiseCos: {r: 1, g: 0, b: 0, a: 0}
     - _NoiseSpeed: {r: 1, g: 1, b: 0, a: 0}
     - _NoiseTiling: {r: 100, g: 1, b: 0, a: 0}
-    - _SineSpeed: {r: 3, g: 2, b: 0, a: 0}
+    - _SineSpeed: {r: 0.3, g: 0.2, b: 0, a: 0}
     - _Speed: {r: 0.004, g: 0.003, b: 0, a: 0}
     - _aAA: {r: 3, g: 1, b: 0, a: 0}
   m_BuildTextureStacks: []
