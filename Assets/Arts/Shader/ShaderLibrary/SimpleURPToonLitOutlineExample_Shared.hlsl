@@ -465,6 +465,9 @@ void DitherOut(Varyings input)
     // 거리값을 [0,1]로 매핑
     float remapDist = saturate((distXZ - _DitherMinDist) / (_DitherMaxDist - _DitherMinDist));
 
+    // 슬라이더를 사용할 경우 remapDist 대체
+    remapDist = _UseDitherSlide ? _DitherSlider : remapDist;
+
     // 디더링 패턴 인덱스
     uint index = (uint(screenPosInPixel.x) % 4) * 4 + uint(screenPosInPixel.y) % 4;
     float ditherOut = 1.0f - pattern[index];
