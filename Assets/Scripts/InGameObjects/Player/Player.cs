@@ -61,6 +61,13 @@ public class Player : MonoBehaviour
         CacheComponents();
     }
 
+    private void Update()
+    {
+        // TODO: 이거 써도 되는지??
+        Shader.SetGlobalVector("_PlayerPos", new Vector4(transform.position.x, transform.position.y, transform.position.z, 1.0f));
+
+    }
+
     private void CacheComponents()
     {
         rb = GetComponent<Rigidbody>();

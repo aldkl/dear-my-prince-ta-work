@@ -97,7 +97,8 @@ SamplerState sampler_NormalMap;
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
 // 참조 -> https://blogs.unity3d.com/2019/02/28/srp-batcher-speed-up-your-rendering/
 CBUFFER_START(UnityPerMaterial)
-    
+
+    float3 _PlayerPos;
     // 높은 레벨 설정
     float   _IsFace;
 
@@ -423,7 +424,9 @@ void PerformEarlyDepthTest(DepthTestData depthData)
     clip(remapDist - ditherOut);
     
 }*/
-void DitherOut(Varyings input)
+
+
+/*void DitherOut(Varyings input)
 {
     // 스크린 픽셀 좌표
     float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
@@ -444,8 +447,31 @@ void DitherOut(Varyings input)
 
     // 디더링 적용
     clip(remapDist - ditherOut * _UseDither);
-}
+}*/
+void DitherOut(Varyings input)
+{
+    // 스크린 픽셀 좌표
+    float2 viewPortPos = input.screenPos.xy / input.screenPos.w;
+    float2 screenPosInPixel = viewPortPos * _ScreenParams.xy;
 
+    // 픽셀의 월드 좌표
+    float3 worldPos = input.positionWSAndFogFactor.xyz;
+
+    // 플레이어 위치와 픽셀 위치 간의 XZ 평면 거리
+    float2 playerXZ = _PlayerPos.xz;
+    float2 objXZ    = worldPos.xz;
+    float distXZ    = distance(objXZ, playerXZ);
+
+    // 거리값을 [0,1]로 매핑
+    float remapDist = saturate((distXZ - _DitherMinDist) / (_DitherMaxDist - _DitherMinDist));
+
+    // 디더링 패턴 인덱스
+    uint index = (uint(screenPosInPixel.x) % 4) * 4 + uint(screenPosInPixel.y) % 4;
+    float ditherOut = 1.0f - pattern[index];
+
+    // 디더링 적용
+    clip(remapDist - ditherOut * _UseDither);
+}
 
 
 ///////////////////////////////////////////////////////////////////////////////////////
