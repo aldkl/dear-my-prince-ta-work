@@ -6,7 +6,7 @@ public class FogLightController : MonoBehaviour
     [SerializeField] private FogLightSettingsSO settings;
 
     private Tween currentTween;
-    [SerializeField] private Light directionalLight;
+    private Light directionalLight;
 
     // 원래 상태 저장용
     private struct FogLightSnapshot

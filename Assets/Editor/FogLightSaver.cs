@@ -7,7 +7,7 @@ public class FogLightSaver
 {
     private const string SaveFolder = "Assets/Resources/SO/FogLightSO";
 
-    [MenuItem("TA/Save Current Settings")]
+    [MenuItem("TA/Save Current Fog & Light Settings")]
     public static void SaveCurrentSettings()
     {
         // 저장 폴더 확인 및 생성
