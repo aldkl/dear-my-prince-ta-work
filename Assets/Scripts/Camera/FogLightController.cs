@@ -8,8 +8,8 @@ public class FogLightController : MonoBehaviour
     private Tween currentTween;
     private Light directionalLight;
 
-    // 원래 상태 저장용
-    private struct FogLightSnapshot
+    [System.Serializable]
+    private class FogLightSnapshot
     {
         public bool fogEnabled;
         public float fogStartDistance;
@@ -19,7 +19,7 @@ public class FogLightController : MonoBehaviour
         public bool hasLight;
         public Color lightColor;
         public float lightIntensity;
-        public Texture lightCookie;
+        public Texture lightCookie; // 여전히 Texture로 둬도 됨
     }
 
     private FogLightSnapshot previousSettings;
@@ -113,8 +113,12 @@ public class FogLightController : MonoBehaviour
 
             seq.Join(directionalLight.DOColor(settings.lightColor, settings.transitionDuration)
                                      .SetEase(settings.transitionCurve));
-        }
+            seq.OnComplete(() =>
+            {
+                directionalLight.cookie = settings.cookie;
+            });
 
+        }
         currentTween = seq;
     }
 
@@ -154,16 +158,12 @@ public class FogLightController : MonoBehaviour
 
             seq.Join(directionalLight.DOColor(previousSettings.lightColor, settings.transitionDuration)
                                      .SetEase(settings.transitionCurve));
-
-            seq.OnComplete(() =>
-            {
-                directionalLight.cookie = previousSettings.lightCookie;
-            });
         }
 
         seq.OnComplete(() =>
         {
             RenderSettings.fog = previousSettings.fogEnabled;
+            directionalLight.cookie = previousSettings.lightCookie;
         });
 
         currentTween = seq;
