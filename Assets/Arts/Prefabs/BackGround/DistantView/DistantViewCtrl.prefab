@@ -48,7 +48,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -66,3 +66,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 408663d568394f449afcd7c67a357ab9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  targetObjects:
+  - {fileID: 5157991035928723585, guid: cfc3abc8c790b8244bbcf1ca984a6eab, type: 3}
+  - {fileID: 5157991035928723585, guid: 9c12c97a5635c554695053cf63df5d9c, type: 3}
+  - {fileID: 5157991035928723585, guid: 3e5e7c65cfefefd4bae87cecb62ff16c, type: 3}
+  activeIndex: 0
