@@ -31,7 +31,13 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     half3 L = light.direction;
 
     half NoL = dot(N, L);
+    
 
+    
+    float3 lightCoord = mul(_MainLightWorldToLight, float4(lightingData.positionWS, 1.0)).xyz;
+    float2 cookieUV = lightCoord.xy;
+    float cookie = SAMPLE_TEXTURE2D(_MainLightCookieTexture, sampler_MainLightCookieTexture, cookieUV).r;
+    
 // Blinn-Phong half vector
     half3 halfDir = normalize(L + lightingData.viewDirectionWS);
     half NoH = saturate(dot(lightingData.normalWS, halfDir));
@@ -78,7 +84,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     // 과도한 밝기를 방지하기 위해 light.color를 saturate()
     // 추가 조명은 가산적이므로 강도 감소
     //return litOrShadowArea * (isAdditionalLight ? _AdditionalLightIntensity : 1);
-    return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1) + specular;
+    return saturate(light.color * cookie) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1) + specular;
 }
 
 

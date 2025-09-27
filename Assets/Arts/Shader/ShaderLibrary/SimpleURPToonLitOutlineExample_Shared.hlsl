@@ -94,6 +94,7 @@ SamplerState sampler_SDFTexture;
 SamplerState sampler_RimLightMask;
 SamplerState sampler_NormalMap;
 
+
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
 // 참조 -> https://blogs.unity3d.com/2019/02/28/srp-batcher-speed-up-your-rendering/
 CBUFFER_START(UnityPerMaterial)
@@ -699,6 +700,7 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     
+    
     #ifdef USE_DEPTH_TEST_OPTIMIZATION
     // 깊이 테스트 수행 - 보이지 않는 픽셀은 조기 제거
     DepthTestData depthData = InitializeDepthTestData(input);
@@ -712,7 +714,9 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
  
     // 모든 조명 계산 적용
     half3 color = ShadeAllLights(surfaceData, lightingData, rimlightData);
-
+    
+    
+    
     #ifdef ToonShaderIsOutline
     color = ConvertSurfaceColorToOutlineColor(color);
     #endif
