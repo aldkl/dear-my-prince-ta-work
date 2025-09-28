@@ -80,12 +80,11 @@ public class DashSystem : MonoBehaviour
     public Vector3 GetEffectiveDirection()
     {
         // 대시 중 또는 감속 중에 사용할 방향 결정
-        if (isDashing)
-        {
-            return dashDirection;
-        }
+
+        return dashDirection;
+
         
-        return inputHandler.MovementDirection;
+        //return inputHandler.MovementDirection;
     }
     
     // 대시 시작
@@ -146,27 +145,33 @@ public class DashSystem : MonoBehaviour
         // 대시 종료, 감속 시작
         dashDecayStartTime = Time.time;
         
+
+        
         // 감속이 끝나면 쿨다운 시작 - 감속은 ProcessDashMovement에서 처리됨
         yield return new WaitForSeconds(dashDecayDuration);
         
         // 쿨다운 대기
         yield return new WaitForSeconds(dashCooldown);
         
-        // 다시 대시 가능
-        canDash = true;
-        
         AnimationUtil.SetBool(animator, ParamHash.BIsDash, false);
         
         // 이벤트 발생
         isDashing = false;
+        
+        // 다시 대시 가능
+        canDash = true;
+        
         inputHandler.StartGettingMovementInput();
         inputHandler.StartGettingDashInput();
         inputHandler.StartGettingAttackInput();
         inputHandler.StartGettingJumpInput();
+        Debug.Log("대쉬 끝");
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpDashDownYSpeed, rb.linearVelocity.z);
         OnDashEnd?.Invoke();
+
     }
     
+    //안쓰는거 ...
     // 대시 강제 취소 (대시 공격 준비를 위해 수정)
     public void CancelDash()
     {
@@ -189,6 +194,7 @@ public class DashSystem : MonoBehaviour
             StartCoroutine(DashAttackReadyRoutine());
         }
     }
+  
     // 대시 쿨다운만 처리하는 코루틴
     private IEnumerator DashCooldownRoutine()
     {

@@ -6,9 +6,9 @@ using LogSystem;
 // 점프 시스템 전용 클래스
 public class JumpSystem : MonoBehaviour
 {
-    [Header("Jump Settings")] [SerializeField]
-    private int jumpForce = 5;
-
+    [Header("Jump Settings")] [SerializeField] private float jumpForce = 5;
+    [SerializeField] private int maxJumpCount = 2;
+    [SerializeField] private float jumpCooldown = 0.3f;
     
     [Header("Gravity Settings")]
     [Tooltip("일반적인 상태의 중력 배수입니다. Rigidbody의 Use Gravity가 체크되어 있다면 1이 기본입니다.")]
@@ -22,12 +22,15 @@ public class JumpSystem : MonoBehaviour
 
     [Tooltip("점프 버튼에서 일찍 손을 떼면 적용될 추가 하강 힘입니다.")]
     [SerializeField] private float earlyJumpReleaseForce = 2f;
-
-    [SerializeField] private int maxJumpCount = 2;
-    [SerializeField] private float jumpCooldown = 0.3f;
-    [SerializeField] private float wallJumpControlLockTime = 0.5f;
+    
+    [Tooltip("벽 점프 직후에 적용될 특수 하강 중력 배수. 일반 하강보다 높게 설정하여 빠르게 떨어지게 합니다.")]
+    [SerializeField] private float wallJumpGravityScale = 4.0f;
+    
+  
     [Header("Wall Jump Settings")]
     public Vector2 wallJumpForce = new Vector2(5f, 7f);
+    [SerializeField] private float wallJumpControlLockTime = 0.5f;
+    
     // 참조
     private Rigidbody rb;
     private GroundDetector groundDetector;
@@ -44,6 +47,7 @@ public class JumpSystem : MonoBehaviour
 // 물리 업데이트를 위해 FixedUpdate를 사용할 것이므로, 원래 중력 값을 저장해 둡니다.
     private Vector3 gravityBase;
 
+   
     // 상태
     internal int currentJumpCount = 0;
     private float lastJumpTime = -1f;
@@ -69,6 +73,8 @@ public class JumpSystem : MonoBehaviour
         
         // 프로젝트의 기본 중력 값을 저장합니다. (보통 (0, -9.81, 0))
         gravityBase = Physics.gravity;
+        // 중력은 이 스크립트에서만 제어하도록 Rigidbody의 기본 중력을 끕니다.
+        rb.useGravity = false; 
     }
 
 
@@ -84,24 +90,21 @@ public class JumpSystem : MonoBehaviour
     {
         // 캐릭터의 수직 속도를 확인합니다.
         float verticalVelocity = rb.linearVelocity.y;
-
+        float currentGravityScale; // 사용할 중력 배수를 담을 변수
         // 1. 상승 중일 때 (수직 속도가 0보다 클 때)
-        if (verticalVelocity > 0)
+        // 1. 만약 벽 점프 중이고 하강하고 있다면, 특별히 더 강한 중력을 적용합니다.
+        if (airMovementController.isWallJumping && verticalVelocity < 0)
+        {
+            currentGravityScale = wallJumpGravityScale;
+        }
+        // 2. 그 외의 모든 공중 상황
+        else if (verticalVelocity > 0)
         {
             
-            // 2. 상승 중일 때 (수직 속도가 0보다 클 때)
-            if (verticalVelocity > 0)
-            {
-                // 항상 상승 중력(jumpGravityScale)을 적용합니다.
-                rb.AddForce(gravityBase * jumpGravityScale, ForceMode.Acceleration);
-            }
-            // 3. 하강 중일 때 (수직 속도가 0보다 작을 때)
-            else if (verticalVelocity < 0)
-            {
-                // 항상 하강 중력(fallGravityScale)을 적용하여 빠르게 떨어지게 합니다.
-                rb.AddForce(gravityBase * fallGravityScale, ForceMode.Acceleration);
-            }
-            
+            currentGravityScale = jumpGravityScale;
+            // 항상 상승 중력(jumpGravityScale)을 적용합니다.
+            //rb.AddForce(gravityBase * jumpGravityScale, ForceMode.Acceleration);
+
             // // 1-1. 점프 버튼을 계속 누르고 있는가?
             // if (inputHandler.IsJumpHeld) // MovementInputHandler에 'IsJumpHeld' 프로퍼티가 필요합니다. (아래 설명 참고)
             // {
@@ -121,7 +124,8 @@ public class JumpSystem : MonoBehaviour
         else if (verticalVelocity < 0)
         {
             // 항상 하강 중력(fallGravityScale)을 적용하여 빠르게 떨어지게 합니다.
-            rb.AddForce(gravityBase * fallGravityScale, ForceMode.Acceleration);
+            currentGravityScale = fallGravityScale;
+            //rb.AddForce(gravityBase * fallGravityScale, ForceMode.Acceleration);
             
             //rb.AddForce(gravityBase * (fallGravityScale - defaultGravityScale), ForceMode.Acceleration);
         }
@@ -129,13 +133,15 @@ public class JumpSystem : MonoBehaviour
         else
         {
             // 기본 중력만 적용하여 땅에 붙어있도록 합니다.
-            rb.AddForce(gravityBase * defaultGravityScale, ForceMode.Acceleration);
+            currentGravityScale = defaultGravityScale;
+            //rb.AddForce(gravityBase * defaultGravityScale, ForceMode.Acceleration);
         }
+        rb.AddForce(gravityBase * currentGravityScale, ForceMode.Acceleration);
     }
     
     public void SetData(CharacterData data)
     {
-        jumpForce = data.Char_JumpPower;
+        //jumpForce = data.Char_JumpPower;
     }
 
     private void UpdateJumpAnimationState()
@@ -157,6 +163,16 @@ public class JumpSystem : MonoBehaviour
                     {
                         SetJumpState(JumpState.Down);
                     }
+                }
+            }
+            else
+            {
+                if (!dashSystem.IsDashing)
+                {
+                    inputHandler.StartGettingMovementInput();
+                    inputHandler.StartGettingDashInput();
+                    inputHandler.StartGettingAttackInput();
+                    inputHandler.StartGettingJumpInput();
                 }
             }
 
@@ -327,7 +343,6 @@ public class JumpSystem : MonoBehaviour
     
     public bool TryWallJump()
     {
-        
         if (!groundDetector.IsGrounded && wallDetector != null && wallDetector.IsWallLanding)
         {
             Debug.Log("Wall jump!!");
@@ -335,21 +350,20 @@ public class JumpSystem : MonoBehaviour
             AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, false);
             AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, false);
             AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, true);
-            
             inputHandler.StopGettingMovementInput();
             inputHandler.StopGettingDashInput();
             inputHandler.StopGettingAttackInput();        
             inputHandler.StopGettingJumpInput();
+
             return true;
         }
-
         return false;
     }
 
     [AnimationBoolEvent("PlayerController_IsWallJump")]
     private void WallJump()
     {
-        rb.useGravity = true;
+        //rb.useGravity = true;
 
         // 방향 기준 설정
         Vector3 horizontalJumpDir = movementPhysics.IsRight ? Vector3.left : Vector3.right;
@@ -359,19 +373,20 @@ public class JumpSystem : MonoBehaviour
         rb.linearVelocity = Vector3.zero;
         rb.AddForce(jumpDirection, ForceMode.Impulse);
         wallDetector.SetTemporaryInput(horizontalJumpDir);
-        movementPhysics.IsRight = !movementPhysics.IsRight;
+        //movementPhysics.IsRight = !movementPhysics.IsRight;
         // 에어컨트롤 잠금 요청 (수평 방향 기준만 넘김)
         airMovementController.StartWallJump(horizontalJumpDir, wallJumpControlLockTime);
 
         IsJumping = true;
-        currentJumpCount = 1;
+        //currentJumpCount = 1;
         wallDetector.RegisterWallJump(); // 벽 감지 쿨타임 시작
 
         // 애니메이션 상태 설정
         AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, false);
         AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, false);
         AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, true);
-
+        
+     
         OnJump?.Invoke(currentJumpCount);
     }
 
