@@ -620,6 +620,12 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
     float3 shadowTestPosWS = lightingData.positionWS + mainLight.direction * (_ReceiveShadowMappingPosOffset + _IsFace);
     half4 shadowCoord = TransformWorldToShadowCoord(shadowTestPosWS);
     mainLight.shadowAttenuation = MainLightRealtimeShadow(shadowCoord);
+
+    float3 lightCoord = mul(_MainLightWorldToLight, float4(lightingData.positionWS, 1.0)).xyz;
+    float2 cookieUV   = lightCoord.xy * 0.5 + 0.5;   // -1~1 → 0~1 변환
+    float cookie      = SAMPLE_TEXTURE2D(_MainLightCookieTexture, sampler_MainLightCookieTexture, cookieUV).r;
+
+    mainLight.color.rgb *= cookie;
     
     /*#ifdef _MAIN_LIGHT_SHADOWS
     // 이 변경 사항으로 인해 이제 프래그먼트 셰이더에서 그림자 좌표를 계산합니다
