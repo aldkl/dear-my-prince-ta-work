@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LogSystem;
 using UnityEngine;
 
 /// <summary>
@@ -533,6 +534,7 @@ public class RuntimeAnimationController : IAnimationControlSystem
         {
             // 물리 엔진 사용 시 Rigidbody 복원
             //RestoreRigidbodyIfNeeded(state);
+            //DevLog.Log($"[RuntimeAnimationController] Motion data ignored: {state.CurrentClipName}");
             return;
         }
 
@@ -634,7 +636,7 @@ public class RuntimeAnimationController : IAnimationControlSystem
             // target.transform.rotation = worldRotation;
         }
         state.CachedPosition = localMotion - state.LastLocalMotion;
-        //Debug.Log("CachedPosition: " + state.CachedPosition);
+        Debug.Log("CachedPosition: " + state.CachedPosition);
         state.CachedRotation = worldRotation;
         state.LastLocalMotion = localMotion;
     }

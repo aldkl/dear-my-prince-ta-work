@@ -33,6 +33,7 @@ public class AttackSystemArea : MonoBehaviour
     // 참조
     private Animator animator;
     private AttackSystem attackSystem;
+    private DashSystem dashSystem;
         
     // 이벤트
     public event Action<Collider> OnMonsterHit;
@@ -43,6 +44,7 @@ public class AttackSystemArea : MonoBehaviour
         
         // 부모 오브젝트에서 AttackSystem 찾기
         attackSystem = GetComponentInParent<AttackSystem>();
+        dashSystem = GetComponentInParent<DashSystem>();
         attackSystem.OnAttackStart += OnAttackStart;
         if (attackSystem == null)
         {
@@ -216,7 +218,10 @@ public class AttackSystemArea : MonoBehaviour
 
     }
 
-
+    public void AnidashEnd()
+    {
+        dashSystem.OnDashAnimationEnd();
+    }
     public void AniEventAttackAreaStart4()
     {
         SetActiveAttackArea(normalAttackAndObjPairs[3].obj);
