@@ -1752,8 +1752,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e1175f3dffdc504c93fd0fc95aea78d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  raycastDistance: 1.25
-  raycastOriginHeight: 0.7
+  raycastDistance: 0.88
+  raycastOriginHeight: 0.44
   raycastSpread: 0.4
   raycastOffestX: 0.6
   groundLayer:
@@ -1782,10 +1782,71 @@ MonoBehaviour:
   defaultGravityScale: 1
   jumpGravityScale: 0.88
   fallGravityScale: 1.05
-  earlyJumpReleaseForce: 2
   wallJumpGravityScale: 4
-  wallJumpForce: {x: 5, y: 6.5}
+  wallJumpStartSpeed: 10.88
+  wallJumpEndSpeed: 1.5
+  wallJumpDuration: 0.85
+  wallJumpSpeedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 1.6447043
+      outSlope: 1.6447043
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0.06927188
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0.26327333
+      outSlope: 0.26327333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.17916667
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  wallJumpLiftAccel: 4.2
+  wallJumpLiftCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: -2.2149305
+      outSlope: -2.2149305
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0.38333333
+    - serializedVersion: 3
+      time: 0.25
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  wallJumpForce: {x: 9.04, y: 7}
   wallJumpControlLockTime: 0.5
+  cancelOnOppositeWall: 1
 --- !u!114 &5410910402924524762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1817,11 +1878,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa3bd963ddc358144be9da49db186b1a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  dashSpeed: 20
-  dashDuration: 0.1
-  dashDecayDuration: 0.2
+  dashSpeed: 15
   dashCooldown: 0.4
   jumpDashDownYSpeed: -2.41
+  canAirDash: 1
+  respectInputDirection: 1
+  dashAnimSpeed: 1
+  alsoAffectAnimatorSpeed: 0
+  fallbackDashMaxDuration: 0
 --- !u!114 &8628998274838350064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1872,9 +1936,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9aff2b1206634dc2842253bf123d50d0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  wallCheckDistance: 0.5
+  wallCheckDistance: 0.62
   wallCheckOffset: {x: 0, y: 0.56, z: 0}
-  boxSize: {x: 0.5, y: 0.76, z: 0.1}
+  boxSize: {x: 0.5, y: 0.76, z: 0.13}
   wallLayer:
     serializedVersion: 2
     m_Bits: 65536

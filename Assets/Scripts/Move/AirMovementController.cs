@@ -9,7 +9,7 @@ public class AirMovementController : MonoBehaviour
     [SerializeField] private float maxAirSpeed = 7f;
 
     [Header("Wall Slide Settings")]
-    [SerializeField] private float wallSlideStartDelay = 0.16f;
+    [SerializeField] private float wallSlideStartDelay = 4f;
     [SerializeField] private float wallSlideSpeed = -3.2f;
 
     private Rigidbody rb;
@@ -18,6 +18,7 @@ public class AirMovementController : MonoBehaviour
     private Animator animator;
     private MovementInputHandler inputHandler;
     private MovementPhysics movementPhysics;
+    private DashSystem dashSystem;
 
     // 상태 변수
     private Vector3 lastAirMoveDirection = Vector3.zero;
@@ -38,13 +39,14 @@ public class AirMovementController : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         inputHandler = GetComponent<MovementInputHandler>();
         movementPhysics = gameObject.GetComponent<MovementPhysics>();
+        dashSystem =  gameObject.GetComponent<DashSystem>();
     }
 
     public void StartWallJump(Vector3 direction, float lockDuration)
     {
         isWallJumping = true;
         forcedJumpDirection = direction.normalized;
-        wallJumpControlLockTimer = lockDuration;
+        wallJumpControlLockTimer = lockDuration - 0.05f;
         isWallSliding = false;
         wallDetector.IsWallLanding = false;
         
@@ -54,6 +56,10 @@ public class AirMovementController : MonoBehaviour
 
     public void ProcessAirMovement(Vector3 inputDirection, float moveSpeed)
     {
+        if (dashSystem.IsDashing)
+        {
+            return;
+        }
         if (groundDetector.IsGrounded)
         {
             // 지상일 경우 상태 초기화
@@ -63,6 +69,7 @@ public class AirMovementController : MonoBehaviour
             wallSlideTimer = 0f;
             return;
         }
+
 
         Vector3 inputDir = inputHandler.MovementDirection;
         if (wallDetector.IsWallLanding || isWallJumping)
@@ -138,13 +145,13 @@ public class AirMovementController : MonoBehaviour
             wallJumpControlLockTimer -= Time.fixedDeltaTime;
             if (wallJumpControlLockTimer <= 0f)
             {
-                Vector3 direction;
-                direction = !movementPhysics.IsRight ? Vector3.left : Vector3.right;
-                
-                transform.rotation = Quaternion.LookRotation(direction);
-                
                 isWallJumping = false;
                 wallDetector.iswallCheckReverse = 1;
+                
+                Vector3 direction;
+                direction = !movementPhysics.IsRight ? Vector3.left : Vector3.right;
+                transform.rotation = Quaternion.LookRotation(direction);
+                
                 AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, movementPhysics.IsRight ? 0 : 1);
                 AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, false);
                 AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
@@ -157,7 +164,7 @@ public class AirMovementController : MonoBehaviour
 
             inputDirection = forcedJumpDirection;
         }
-
+        
         // 입력 방향 정규화
         Vector3 moveDirection = inputDirection.normalized;
 
@@ -230,10 +237,7 @@ public class AirMovementController : MonoBehaviour
         AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
         AnimationUtil.SetBool(animator, ParamHash.BIsWallSlideOn, false);
         
-        inputHandler.StartGettingMovementInput();
-        inputHandler.StartGettingDashInput();
-        inputHandler.StartGettingAttackInput();
-        inputHandler.StartGettingJumpInput();
+
         Debug.Log("중력 온");
     }
 

@@ -2,12 +2,23 @@
 
 public class WallDetector : MonoBehaviour
 {
+    #region 벽 감지 설정 (Inspector)
     [Header("Wall Detection Settings")]
+    [Tooltip("벽을 감지할 최대 거리입니다.")]
     [SerializeField] internal float wallCheckDistance = 0.5f;
+    
+    [Tooltip("캐릭터 위치로부터 벽 감지 박스의 중심점까지의 오프셋입니다.")]
     [SerializeField] private Vector3 wallCheckOffset;
+    
+    [Tooltip("벽을 감지하는 데 사용할 박스(Box)의 크기입니다.")]
     [SerializeField] private Vector3 boxSize = new Vector3(0.5f, 1f, 0.1f);
+    
+    [Tooltip("벽으로 인식할 오브젝트의 레이어입니다.")]
     [SerializeField] private LayerMask wallLayer;
+    
+    [Tooltip("벽 점프 후, 다시 벽을 감지하기까지의 최소 시간(쿨다운)입니다. 연속적인 벽 점프를 방지합니다.")]
     [SerializeField] private float wallDetectionCooldown = 0.25f;
+    #endregion
 
     private GroundDetector groundDetector;
     private MovementInputHandler inputHandler;
@@ -60,7 +71,7 @@ public class WallDetector : MonoBehaviour
         {
             if (hit.GetComponent<WallSurface>() != null)
             {
-                Debug.unityLogger.Log("벽 체크 완료");
+                   Debug.unityLogger.Log("벽 체크 완료");
                 IsAgainstWall = true;
 
                 if (Physics.Raycast(transform.position + wallCheckOffset, transform.forward, out RaycastHit rayHit, wallCheckDistance * iswallCheckReverse, wallLayer))
@@ -87,12 +98,10 @@ public class WallDetector : MonoBehaviour
         if (groundDetector.IsGrounded)
             return;
         
-        float verticalVelocity = rb.linearVelocity.y;
-
-        if (verticalVelocity > 0.1f)
-        { 
-            return;
-        }
+        
+        
+        if (rb.linearVelocity.y > 0.3f) return;
+        
 
         Vector3 inputDir = inputHandler.MovementDirection;
         if (overrideInputDir != Vector2.zero)
@@ -115,19 +124,15 @@ public class WallDetector : MonoBehaviour
             {
                 IsWallLanding = true;
                 jumpSystem.IsJumping = false;
-                
-                // 이동 방향 가져오기
-                Vector3 direction;
-                direction = !movementPhysics.IsRight ? Vector3.left : Vector3.right;
-                
-                transform.rotation = Quaternion.LookRotation(direction);
-                
+                //
+                // // 이동 방향 가져오기
+                // Vector3 direction;
+                // direction = !movementPhysics.IsRight ? Vector3.left : Vector3.right;
                 
                 overrideInputDir = Vector2.zero;
-                Debug.unityLogger.Log("벽 슬라이딩 중");
                 airMovementController.ReSlidingReset();
                 
-                AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, movementPhysics.IsRight ? 0 : 1);
+                // AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, movementPhysics.IsRight ? 0 : 1);
                 AnimationUtil.SetBool(animator, ParamHash.BIsWallCling, true);
                 AnimationUtil.SetBool(animator, ParamHash.BIsWallJump, false);
                 AnimationUtil.SetBool(animator, ParamHash.BJumpLanding, false);

@@ -136,16 +136,14 @@ public class MovementPhysics : MonoBehaviour
         }
 
         // 회전 처리
-        HandleRotation();
+        //HandleRotation();
     }
     
     private void Update()
     {
         // 점프 입력 처리
         //StateTriggerList.Instance.SetUsedAllJumpCount(jumpSystem.currentJumpCount >= 2);
-
-
-
+        
         if (inputHandler.JumpRequested && groundDetector.IsPlatform && inputHandler.FloatInputY < 0 && !IsSpline)
         {//아래 점프
             jumpSystem.TryUnderJump();
@@ -160,9 +158,14 @@ public class MovementPhysics : MonoBehaviour
         
         
         // 애니메이터 파라미터 업데이트
-        UpdatePlayerPhysicsState();
+        HandleRotationAndAnimation();
     }
-    
+
+    private void LateUpdate()
+    {
+        
+    }
+
     private void HandleMovement()
     {
         // 입력 방향 가져오기
@@ -182,7 +185,7 @@ public class MovementPhysics : MonoBehaviour
             }
         }
     
-        if (groundDetector.IsGrounded)
+        if (groundDetector.IsGrounded && !dashSystem.IsDashing)
         {
             // 지상에서는 즉시 원하는 속도로 이동
             Vector3 newVelocity = inputDirection * moveSpeed;
@@ -195,86 +198,57 @@ public class MovementPhysics : MonoBehaviour
             airMovementController.ProcessAirMovement(inputDirection, moveSpeed);
         }
     }
+
     
-    private void HandleRotation()
+    private void HandleRotationAndAnimation()
     {
-        
-        // 공격 중에는 방향 회전을 허용하지 않음
-        if (attackSystem != null && attackSystem.IsAttacking)
+        // 1. 애니메이션 업데이트를 생략해야 하는 최우선 조건들을 먼저 체크합니다.
+        if (animator == null || IsSpline || wallDetector.IsWallLanding)
         {
-            // 공격 중에는 회전하지 않고 리턴
             return;
         }
-        
-        // 이동 방향 가져오기
-        Vector3 direction;
-        
-        if (dashSystem != null && (dashSystem.IsDashing))
+
+        // 2. 여러 번 사용될 입력 값을 한 번만 가져와 변수에 저장합니다. (효율성)
+        Vector3 moveDirection = inputHandler.MovementDirection;
+
+        // 3. 캐릭터가 바라봐야 할 최종 방향(directionToFace)을 결정합니다.
+        Vector3 directionToFace;
+        if (dashSystem != null && dashSystem.IsDashing)
         {
-            // 대시 중이면 대시 시스템에서 방향 가져오기
-            direction = dashSystem.GetEffectiveDirection();
+            // 대시 중일 때는 대시 방향을 최우선으로 바라봅니다.
+            directionToFace = dashSystem.GetEffectiveDirection();
         }
         else
         {
-            direction = inputHandler.MovementDirection;
-            /*if (airMovementController !=null && airMovementController.isWallJumping)
-            {
-                // 캐릭터가 보고 있는 방향 기준으로 반대로
-                direction = IsRight ? Vector3.left : Vector3.right;
-            }*/
+            // 그 외에는 플레이어의 입력 방향을 따릅니다.
+            directionToFace = moveDirection;
         }
-        
-        if (direction.magnitude > 0.1f)
-        {
-            transform.rotation = Quaternion.LookRotation(direction);
-            // if (groundDetector.IsGrounded) //공중에서도 바로 움직이게 수정함. 기존코드 주석처리
-            // {
-            //     // 지상에서는 즉시 회전
-            //     transform.rotation = Quaternion.LookRotation(direction);
-            // }
-            // else
-            // {
-            //     // 공중에서는 부드러운 회전
-            //     airMovementController.ProcessAirRotation(direction, transform);
-            // }
-        }
-    }
-    
-    // 애니메이터 파라미터 업데이트
-    private void UpdatePlayerPhysicsState()
-    {
-        if (animator == null || IsSpline || wallDetector.IsWallLanding)
-        {
-            Debug.LogWarning("ASCAASc");
-            return;
-        }
-        
-        // 기본 상태 업데이트
-        
-        // 이동 상태 업데이트
-        bool isMoving = inputHandler.MovementDirection.magnitude > 0.1f;
-        bool isDashingOrDecelerating = (dashSystem != null) && (dashSystem.IsDashing);
 
-        if (!attackSystem.IsAttacking)
+        // 4. 회전 처리: 공격 중이 아니고, 이동 입력이 있을 때만 회전합니다.
+        if (!(attackSystem != null && attackSystem.IsAttacking) && directionToFace.magnitude > 0.1f)
         {
-            if (IsRight && inputHandler.MovementDirection.x < 0)
+             transform.rotation = Quaternion.LookRotation(directionToFace);
+        }
+      
+        // 5. 애니메이션 파라미터 업데이트
+        bool isMoving = moveDirection.magnitude > 0.1f;
+        AnimationUtil.SetBool(animator, ParamHash.BIsRun, isMoving);
+
+        // 6. 좌우 방향 상태(IsRight) 및 관련 애니메이션 업데이트: 공격 중이 아닐 때만 처리합니다.
+        if (!(attackSystem != null && attackSystem.IsAttacking))
+        {
+            if (IsRight && moveDirection.x < 0) // 오른쪽 보다가 왼쪽 입력
             {
                 IsRight = false;
-                AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
             }
-            else if (!IsRight && inputHandler.MovementDirection.x > 0)
+            else if (!IsRight && moveDirection.x > 0) // 왼쪽 보다가 오른쪽 입력
             {
                 IsRight = true;
-                AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
             }
+        
+            // 최종적으로 결정된 IsRight 상태에 따라 애니메이터 파라미터를 한 번만 설정합니다.
+            AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, IsRight ? 0 : 1);
         }
-
-        
-        AnimationUtil.SetBool(animator, ParamHash.BIsRun, isMoving);
-        
-        // 달리기와 대시 상태 업데이트
-        //StateTriggerList.Instance.SetRunning(isMoving && groundDetector.IsGrounded && !isDashingOrDecelerating);
-        // 대시 상태는 DashSystem에서 관리
     }
     
     // 점프 이벤트 처리

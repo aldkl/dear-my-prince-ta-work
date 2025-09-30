@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _USEALPHACLIPPING_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -53,6 +54,10 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -103,8 +108,8 @@ Material:
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DirectLightMultiplier: 1
-    - _DitherMaxDist: 2
-    - _DitherMinDist: 0.5
+    - _DitherMaxDist: 31.4
+    - _DitherMinDist: 31
     - _DitherSlider: 0.5
     - _DstBlend: 0
     - _DstBlendAlpha: 0
@@ -116,6 +121,7 @@ Material:
     - _IndirectLightMultiplier: 1
     - _MainLightIgnoreCelShade: 0
     - _Metallic: 0
+    - _NormalStrength: 1
     - _OcclusionRemapEnd: 1
     - _OcclusionRemapStart: 0
     - _OcclusionStrength: 1
@@ -134,11 +140,12 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
-    - _UseAlphaClipping: 0
+    - _UseAlphaClipping: 1
     - _UseDither: 0
     - _UseDitherSlide: 0
     - _UseEmission: 0
     - _UseOcclusion: 0
+    - _UseSpec: 0
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
