@@ -162,7 +162,7 @@ BlendTree:
   m_Name: Blend Tree
   m_Childs:
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: 2531acd6d047dbc4cb07463c21f595a7, type: 2}
+    m_Motion: {fileID: 7400000, guid: a3c50687a895aed49a23480cc1921fd6, type: 2}
     m_Threshold: 0
     m_Position: {x: 0, y: 0}
     m_TimeScale: 1
@@ -170,7 +170,7 @@ BlendTree:
     m_DirectBlendParameter: bLeftTrue
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: 784347508ce07324e9cedf621b72267d, type: 2}
+    m_Motion: {fileID: 7400000, guid: 8d6e5ed325676814b8b392a74f8441f2, type: 2}
     m_Threshold: 1
     m_Position: {x: 0, y: 0}
     m_TimeScale: 1
@@ -281,7 +281,8 @@ AnimatorState:
   m_Transitions:
   - {fileID: 8902445876154393944}
   - {fileID: 5800402364800053879}
-  m_StateMachineBehaviours: []
+  m_StateMachineBehaviours:
+  - {fileID: -777331713143531134}
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
   m_WriteDefaultValues: 1
@@ -588,6 +589,18 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!114 &-777331713143531134
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a9d3418157b18e458808c1b3cb92f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!91 &9100000
 AnimatorController:
   m_ObjectHideFlags: 0
@@ -994,7 +1007,7 @@ BlendTree:
   m_Name: Blend Tree
   m_Childs:
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: b2be583d85899d6409eb3b63d1bf6300, type: 2}
+    m_Motion: {fileID: 7400000, guid: 7e8ceb0f993f2d84b95d57da7bcd9701, type: 2}
     m_Threshold: 0
     m_Position: {x: 0, y: 0}
     m_TimeScale: 1
@@ -1002,7 +1015,7 @@ BlendTree:
     m_DirectBlendParameter: bLeftTrue
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: 64f503acca1904f449a0d325a9930abf, type: 2}
+    m_Motion: {fileID: 7400000, guid: fb23e79d38c6abd4fb33e5dcaa4556b0, type: 2}
     m_Threshold: 1
     m_Position: {x: 0, y: 0}
     m_TimeScale: 1
@@ -1204,9 +1217,6 @@ AnimatorStateTransition:
   - m_ConditionMode: 1
     m_ConditionEvent: bIsGrounded
     m_EventTreshold: 0
-  - m_ConditionMode: 2
-    m_ConditionEvent: bIsAttack
-    m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -8141950785095691260}
   m_Solo: 0
@@ -1216,7 +1226,7 @@ AnimatorStateTransition:
   m_TransitionDuration: 0
   m_TransitionOffset: 0
   m_ExitTime: 0
-  m_HasExitTime: 0
+  m_HasExitTime: 1
   m_HasFixedDuration: 1
   m_InterruptionSource: 0
   m_OrderedInterruption: 1

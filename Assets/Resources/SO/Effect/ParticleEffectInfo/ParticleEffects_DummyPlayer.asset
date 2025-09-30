@@ -17,60 +17,96 @@ MonoBehaviour:
   - ClipName: Attack_2_R
     ParticleEffects:
     - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
-      NormalizedTime: 0.09295221
-      LocalPosition: {x: 0.417, y: 1.019, z: 0.307}
-      LocalRotation: {x: 69.216324, y: 301.7635, z: 304.35556}
+      NormalizedTime: 0.124105014
+      LocalPosition: {x: 0.084, y: 0.726, z: 0.49}
+      LocalRotation: {x: 294.6078, y: 140.07062, z: 83.93234}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
       Loop: 1
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_par.prefab
+      NormalizedTime: 0.1718377
+      LocalPosition: {x: -1.602, y: 1.731, z: 1.706}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Attack_1_R
     ParticleEffects:
     - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
-      NormalizedTime: 0.24569058
-      LocalPosition: {x: -0.042, y: 0.827, z: 0.422}
-      LocalRotation: {x: 300.90726, y: 304.36835, z: 254.19348}
+      NormalizedTime: 0.2529833
+      LocalPosition: {x: 0.522, y: 0.829, z: 0.018000007}
+      LocalRotation: {x: 60.747555, y: 304.55466, z: 197.89885}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
       Loop: 1
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_hit.prefab
+      NormalizedTime: 0.26968974
+      LocalPosition: {x: 1.095, y: 0.15985806, z: 0.536}
+      LocalRotation: {x: 90, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1.0000007, z: 1.0000007}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Attack_3_R
     ParticleEffects:
     - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
-      NormalizedTime: 0.26376936
-      LocalPosition: {x: 0.21, y: 0.983, z: 0.232}
-      LocalRotation: {x: 319.1732, y: 117.99511, z: 17.02377}
+      NormalizedTime: 0.2792363
+      LocalPosition: {x: 0.03, y: 0.568, z: -0.02000001}
+      LocalRotation: {x: -0, y: 270, z: 289.77704}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
       Loop: 1
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_par.prefab
+      NormalizedTime: 0.40095466
+      LocalPosition: {x: -1.138, y: 0.776, z: 1.094}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_hit.prefab
+      NormalizedTime: 0.3293556
+      LocalPosition: {x: 0.24, y: 0.083, z: 0.892}
+      LocalRotation: {x: 90, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Idle_R
     ParticleEffects: []
   - ClipName: Dash_R
     ParticleEffects:
-    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_Dash.prefab
-      NormalizedTime: 0
-      LocalPosition: {x: 0, y: 0, z: 0}
-      LocalRotation: {x: 0, y: 180, z: 0}
-      LocalScale: {x: 1, y: 1, z: 1}
-      Delay: 0
-      IsWorldSpace: 0
-      ParentName: DummyPlayer
-      Loop: 1
-  - ClipName: Run_R
-    ParticleEffects:
-    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_character_dust_run.prefab
-      NormalizedTime: 0
-      LocalPosition: {x: 0.108, y: 0.074, z: -0.72}
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_Dash_edit.prefab
+      NormalizedTime: 0.21479714
+      LocalPosition: {x: 0, y: 0.08, z: -0.015}
       LocalRotation: {x: -0, y: 180, z: 0}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
-      Loop: 1
+      Loop: 0
+  - ClipName: Run_R
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_character_dust_run_edit.prefab
+      NormalizedTime: 0.20286396
+      LocalPosition: {x: 0, y: 0, z: -0.568}
+      LocalRotation: {x: -0, y: 180, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Idle_L
     ParticleEffects: []
   - ClipName: Attack_4_R
@@ -89,46 +125,80 @@ MonoBehaviour:
   - ClipName: Jump_Down_R
     ParticleEffects: []
   - ClipName: Jump_Landing_R
-    ParticleEffects: []
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/0925/prefab/Fx_pc_landing_edit.prefab
+      NormalizedTime: 0.20525059
+      LocalPosition: {x: 0, y: -0.186, z: 0}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0.1
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Jump_Up_L
     ParticleEffects: []
   - ClipName: Jump_Down_L
     ParticleEffects: []
   - ClipName: Jump_Landing_L
-    ParticleEffects: []
-  - ClipName: Attack_1_L
     ParticleEffects:
-    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
-      NormalizedTime: 0.24569058
-      LocalPosition: {x: 0.042, y: 0.827, z: 0.422}
-      LocalRotation: {x: 300.90726, y: -304.36835, z: -254.19348}
+    - PrefabPath: Assets/Resources/particle/0925/prefab/Fx_pc_landing_edit.prefab
+      NormalizedTime: 0.14081146
+      LocalPosition: {x: 0, y: 0, z: -0.0024197102}
+      LocalRotation: {x: -0, y: 0, z: 0}
       LocalScale: {x: 1, y: 1, z: 1}
-      Delay: 0
+      Delay: 0.1
       IsWorldSpace: 0
       ParentName: DummyPlayer
-      Loop: 1
+      Loop: 0
   - ClipName: Attack_2_L
     ParticleEffects:
     - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
-      NormalizedTime: 0.09295221
-      LocalPosition: {x: -0.417, y: 1.019, z: 0.307}
-      LocalRotation: {x: 69.216324, y: -301.7635, z: -304.35556}
+      NormalizedTime: 0.14558473
+      LocalPosition: {x: 0.241, y: 0.914, z: -0.0059999973}
+      LocalRotation: {x: 51.17525, y: 77.423546, z: 35.36427}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
       Loop: 1
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_par.prefab
+      NormalizedTime: 0.18854415
+      LocalPosition: {x: -1.124, y: 1.919, z: 1.498}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Attack_3_L
     ParticleEffects:
     - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
-      NormalizedTime: 0.26376936
-      LocalPosition: {x: -0.21, y: 0.983, z: 0.232}
-      LocalRotation: {x: 319.1732, y: -117.99511, z: -17.02377}
+      NormalizedTime: 0.3078759
+      LocalPosition: {x: 0.223, y: 0.61, z: 0.356}
+      LocalRotation: {x: -0, y: 270, z: 291.93634}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
       Loop: 1
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_par.prefab
+      NormalizedTime: 0.34606206
+      LocalPosition: {x: -1.192, y: 0.749, z: 1.187}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_hit.prefab
+      NormalizedTime: 0.3699284
+      LocalPosition: {x: 0.163, y: 0.042, z: 0.997}
+      LocalRotation: {x: 90, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Attack_4_L
     ParticleEffects:
     - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_character_sword_skill.prefab
@@ -142,27 +212,89 @@ MonoBehaviour:
       Loop: 1
   - ClipName: Run_L
     ParticleEffects:
-    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_character_dust_run.prefab
-      NormalizedTime: 0
-      LocalPosition: {x: -0.108, y: 0.074, z: -0.72}
-      LocalRotation: {x: -0, y: -180, z: -0}
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_character_dust_run_edit.prefab
+      NormalizedTime: 0.28639618
+      LocalPosition: {x: 0, y: 0, z: -0.506}
+      LocalRotation: {x: -0, y: 180, z: 0}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
-      Loop: 1
+      Loop: 0
   - ClipName: Hit_R
-    ParticleEffects: []
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_pc_hit_edit.prefab
+      NormalizedTime: 0.050119333
+      LocalPosition: {x: 0, y: -0.543, z: 0.005}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Hit_L
-    ParticleEffects: []
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_pc_hit_edit.prefab
+      NormalizedTime: 0.045346063
+      LocalPosition: {x: 0, y: -0.533, z: -0.055}
+      LocalRotation: {x: -0, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
   - ClipName: Dash_L
     ParticleEffects:
-    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_Dash.prefab
-      NormalizedTime: 0
-      LocalPosition: {x: -0, y: 0, z: 0}
-      LocalRotation: {x: 0, y: -180, z: -0}
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_Dash_edit.prefab
+      NormalizedTime: 0.21479714
+      LocalPosition: {x: 0, y: 0, z: -0.078}
+      LocalRotation: {x: -0, y: 180, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
+  - ClipName: Attack_1_L
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/character_sword.prefab
+      NormalizedTime: 0.19809069
+      LocalPosition: {x: -0.163, y: 0.636, z: 0.403}
+      LocalRotation: {x: 318.13483, y: 270.84845, z: 263.5568}
       LocalScale: {x: 1, y: 1, z: 1}
       Delay: 0
       IsWorldSpace: 0
       ParentName: DummyPlayer
       Loop: 1
+    - PrefabPath: Assets/Resources/particle/main_eff/prefab/main/FX_PC_hammer_hit.prefab
+      NormalizedTime: 0.27207637
+      LocalPosition: {x: -0.612, y: 0.035, z: 0.962}
+      LocalRotation: {x: 90, y: 0, z: 0}
+      LocalScale: {x: 1, y: 1.0000007, z: 1.0000007}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
+  - ClipName: JumpDash_R
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_Dash_edit_2.prefab
+      NormalizedTime: 0.1575179
+      LocalPosition: {x: -0.42568898, y: 0.099, z: -0.45}
+      LocalRotation: {x: -0, y: 180, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
+  - ClipName: JumpDash_L
+    ParticleEffects:
+    - PrefabPath: Assets/Resources/particle/0925/prefab/FX_Dash_edit_2.prefab
+      NormalizedTime: 0.13530655
+      LocalPosition: {x: -0.6695197, y: 0.101, z: -0.3}
+      LocalRotation: {x: -0, y: 180, z: 0}
+      LocalScale: {x: 1, y: 1, z: 1}
+      Delay: 0
+      IsWorldSpace: 0
+      ParentName: DummyPlayer
+      Loop: 0
+  - ClipName: WallJump_R
+    ParticleEffects: []

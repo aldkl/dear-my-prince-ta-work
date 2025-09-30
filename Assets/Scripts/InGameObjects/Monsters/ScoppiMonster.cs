@@ -11,7 +11,7 @@ using Unity.Behavior;
 using UnityEngine.EventSystems;
 
 // MonsterBase를 상속받은 Ira 클래스
-public class SacoppiMonster : MonsterBase
+public class ScoppiMonster : MonsterBase
 {
     [SerializeField] private ParticleSystem hitEffect;
     [SerializeField] private ParticleSystem deathEffect;
@@ -20,7 +20,6 @@ public class SacoppiMonster : MonsterBase
 
 
     private bool isAttacking = false;
-    private Player player;
     private EventInstance tickSoundInstance;
     
     [AnimationBoolEvent("MonsterController_IsHitting")]
@@ -34,7 +33,6 @@ public class SacoppiMonster : MonsterBase
     {
         await base.Init();
         SetAnimEvents();
-        player = await BattleController.Instance.GetPlayer();
     }
     
     private void Awake()
@@ -76,6 +74,8 @@ public class SacoppiMonster : MonsterBase
 
     public void Update()
     {
+        if (!IsInited)
+            return;
         if(IsStun && !IsDieing && !isAttacking && !IsWaiting || IsChasing)
             GoToPlayerZ();
 
@@ -99,11 +99,14 @@ public class SacoppiMonster : MonsterBase
     private void GoToPlayerZ()
     {
         var zPos= player.transform.position.z;
-        transform.position = new Vector3(transform.position.x, transform.position.y, Mathf.Lerp(transform.position.z, zPos, Time.deltaTime * 10));
+        if(zPos - transform.position.z < 5)
+            transform.position = new Vector3(transform.position.x, transform.position.y, Mathf.Lerp(transform.position.z, zPos, Time.deltaTime));
     }
 
     private void FixedUpdate()
     {
+        if (!IsInited)
+            return;
         Move();
         ReturnToOriginalPosition();
     }
@@ -119,7 +122,7 @@ public class SacoppiMonster : MonsterBase
     
     public override void Move()
     {
-        if (!player)
+        if (!player||!CanMove|| IsDieing)
             return;
         
         targetPosition = player.transform.position;
@@ -154,35 +157,21 @@ public class SacoppiMonster : MonsterBase
     // 피격 구현
     public override void Hit(int damage, int stunDamage, Vector3 attackFrom)
     {
-        if (Mathf.Approximately(attackFrom.magnitude, Vector3.negativeInfinity.magnitude))
-            attackFrom = player.transform.position;
-        AnimationUtil.SetTrigger(animator, ParamHash.THit);
-		TakeDamage(damage, stunDamage);
-        WidgetManager.Instance.TryGetWidget("BattleUI", out var battleUI);
-        ((BattleUI)battleUI).AddMp(10);
-        if(LastAttackType == LastAttackType.PlayerNormalAttack)
-            catchableMonster.KnockBackHandler.ApplyKnockback(collider.bounds.center, transform.position - attackFrom, 1.3f);
-
-		// 히트 이펙트 재생
-		//if (hitEffect != null)
-		//    hitEffect.Play();
-        PlayMaterialTween("_FresnelValue",  0.0f, 1.0f, 0.2f);
-
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Monster/SFX_Mon_Hit", FMODPlus.AudioType.SFX, transform.position);
-        
-        StartCoroutine(ResetHitEffect(0.4f));
+        base.Hit(damage, stunDamage, attackFrom);   
     }
     
     
-    private IEnumerator ResetHitEffect(float hitEffectDuration)
+    protected override IEnumerator ResetHitEffect(float hitEffectDuration)
     {
-        yield return new WaitForSeconds(hitEffectDuration);
-
-        PlayMaterialTween("_FresnelValue", 1.0f, 0.0f, 0.2f);
+        yield return base.ResetHitEffect(hitEffectDuration);
     }
+    
     // 사망 구현
     public override void Die()
     {
+        if (!IsInited)
+            return;
+        
         if (IsDieing)
             return;
         // 사망 이펙트 재생
@@ -195,10 +184,20 @@ public class SacoppiMonster : MonsterBase
         AnimationUtil.SetBool(animator, ParamHash.BIsDie, true);
         AnimationUtil.ResetTrigger(animator, ParamHash.THit);
         AnimationUtil.ResetTrigger(animator, ParamHash.TGroggy);
-
+        DelayUtils.DelaySeconds(1.8f,()=>
+        {
+            //안전코드
+            if(this.isActiveAndEnabled)
+                Destroy(this.gameObject);
+        }).Forget();
         
         tickSoundInstance = FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 0, transform.position);
-        
+
+        if (TasteOfBloodDecoItem.IsTriggered)
+        {
+            var value = DecoManager.Instance.GetDeco(TasteOfBloodDecoItem.StaticItemId).Deco_BuffValue1;
+            player.AddHP(value);
+        }
         
         hpBar.gameObject.SetActive(false);
         stunBar.gameObject.SetActive(false);
@@ -228,21 +227,29 @@ public class SacoppiMonster : MonsterBase
 
         DelayUtils.DelaySeconds(0.5f,()=>
         {
+            if (!gameObject)
+                return;
+
             explosion.gameObject.SetActive(true);
-        });
+        }).Forget();
         DelayUtils.DelaySeconds(0.6f,()=>
         {
+            if (!gameObject)
+                return;
+            
             FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 1, transform.position);
             tickSoundInstance.stop(STOP_MODE.IMMEDIATE);
             explosion.gameObject.SetActive(false);
             MonsterPoolManager.Instance.ReturnToPool(gameObject);
-        });
+        }).Forget();
     }
 
     // 공격 패턴 구현
     public override void Attack(int attackType)
     {
-        if (isStunned || isAttacking)
+        if (!IsInited)
+            return;
+        if (isStunned || isAttacking || !CanMove)
             return;
         
         var dir = player.transform.position - transform.position;
@@ -374,6 +381,8 @@ public class SacoppiMonster : MonsterBase
 
     public override void Stun(float duration)
     {
+        if (!IsInited)
+            return;
         isHitting = false;
         if (isStunned || currentStunPoint > 0)
             return;
@@ -485,6 +494,8 @@ public class SacoppiMonster : MonsterBase
     // 회전 구현
     public override void RotateTo(Vector3 targetDirection)
     {
+        if (!IsInited)
+            return;
         // 기절 상태면 회전하지 않음
         if (isStunned)
             return;
