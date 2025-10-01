@@ -15,6 +15,12 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     [SerializeField] private CameraSettings defaultSettings; // 기본 카메라 설정
     [SerializeField] private CameraSettings currentSettings; // 현재 카메라 설정
     [SerializeField] private CameraSettings previousSettings; // 전 카메라 설정
+    
+    private readonly List<CameraConfinersBox> _activeBoxes = new();
+    [SerializeField] private bool preferSmallerVolume = true; // 동심원형 구역처럼 '안쪽(작은) 박스' 우선
+    [SerializeField] private float rebindDelayOneFrame = 0.0f; // 0프레임(동일 프레임) 교체. 필요시 1프레임 지연도 가능
+   
+    
     public CameraSettings zsplineSetting; // Z 카메라 설정
 
     private CinemachineTargetGroup targetGroup; // 여러 타겟을 그룹화하는 시네머신 컴포넌트
@@ -433,13 +439,34 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    // 현재 ConfinerBox를 강제로 세팅
+    private IEnumerator SwapConfiner(BoxCollider newVolume)
+    {
+        if (confiner == null)
+            yield break;
+
+        // 1) 비활성화 & null로 한 번 끊고
+        confiner.enabled = false;
+        confiner.BoundingVolume = null;
+
+        // 필요시 한 프레임 대기 (겜에 따라 0 또는 EndOfFrame/FixedUpdate)
+        if (rebindDelayOneFrame > 0f)
+            yield return null;
+
+        // 2) 새 볼륨 연결 & 재활성화
+        confiner.BoundingVolume = newVolume;
+        confiner.enabled = true;
+    }
     public void SetConfinerBox(BoxCollider box)
     {
-        if (confiner != null)
-            confiner.BoundingVolume = box;
+        if (confiner == null) return;
+
+        // 같은 볼륨이면 생략
+        if (confiner.BoundingVolume == box) return;
+
+        StartCoroutine(SwapConfiner(box));
     }
 
+    
     
     // 플레이어가 새로운 박스에 들어갔을 때 호출
     public void RequestConfinerSwitch(CameraConfinersBox newBox)
@@ -458,6 +485,47 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         switchCoroutine = StartCoroutine(DelayedSwitch(newBox));
     }
 
+    private CameraConfinersBox PickBestBox()
+    {
+        if (_activeBoxes.Count == 0) return null;
+
+        // 1) Priority 내림차순
+        var cand = _activeBoxes
+            .OrderByDescending(b => b.Priority)
+            .ToList();
+
+        if (cand.Count == 1) return cand[0];
+
+        // 2) 우선순위가 같다면: 부피로 결정 (작을수록 우선)
+        if (preferSmallerVolume)
+        {
+            return cand
+                .OrderBy(b =>
+                {
+                    var c = b.ChildCollider;
+                    var s = Vector3.Scale(c.size, c.transform.lossyScale);
+                    return s.x * s.y * s.z;
+                })
+                .First();
+        }
+        else
+        {
+            // (원하면 큰 것 우선 등 다른 정책도 가능)
+            return cand.First();
+        }
+    }
+
+// 🔹 박스 진입/이탈을 매니저가 소유
+    public void NotifyEnter(CameraConfinersBox box)
+    {
+        if (box == null) return;
+
+        if (!_activeBoxes.Contains(box))
+            _activeBoxes.Add(box);
+
+        // 안정적 전환: 지연 후 현재 최적 박스로 스위치
+        RequestConfinerSwitch(PickBestBox());
+    }
     private IEnumerator DelayedSwitch(CameraConfinersBox newBox)
     {
         yield return new WaitForSeconds(hysteresisDelay);
@@ -475,11 +543,14 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     // 현재 박스를 떠났을 때
     public void NotifyExit(CameraConfinersBox box)
     {
-        if (box == currentBox)
-        {
-            // 현재 박스에서 나간 경우 → null 처리
-            currentBox = null;
-        }
+        if (box == null) return;
+
+        _activeBoxes.Remove(box);
+
+        // 현재 후보가 바뀌므로 다시 고르기
+        var next = PickBestBox();
+        if (next != currentBox)
+            RequestConfinerSwitch(next);
     }
     
     

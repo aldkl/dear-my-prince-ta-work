@@ -18,19 +18,19 @@ public class Player : MonoBehaviour
     [Header("Health Settings")]
     [SerializeField] private HPBar hpBar;
     [SerializeField] private StunBar spBar;
-    
+
     [Header("Invincibility Settings")]
     private float invincibilityDuration = 1f;
     [SerializeField] private int blinkCount = 3;
     [SerializeField] private float fresnelStartValue = 0f;
     [SerializeField] private float fresnelEndValue = 1f;
-    
+
     [Header("Knockback Settings")]
     [SerializeField] private float KNOCKBACK_FORCE = 1.3f;
-    
-    #if UNITY_EDITOR || DEVELOPMENT_BUILD
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     public static bool CanHitMe = true;
-    #endif
+#endif
     // Health properties
     private int maxHp;
     private int maxSp;
@@ -38,10 +38,10 @@ public class Player : MonoBehaviour
     private int currentSP;
     private string fresnelPropertyName = "_FresnelValue";
     public bool IsDead => currentHP <= 0;
-    
+
     // Invincibility system
-    private bool isInvincible;
-    
+    private int isInvincibleCount;
+
     // Dependencies
     private IDataRepository<CharacterData> repo;
     private IDataRepository<CharacterData> Repo => repo ??= DataManager.Instance.GetRepository<CharacterData>();
@@ -49,7 +49,7 @@ public class Player : MonoBehaviour
     private Animator animator;
     private Rigidbody rb;
     private Renderer[] allRenderers;
-    
+
     // Constants
     private const int PLAYER_CHARACTER_ID = 11;
     private const float KNOCKBACK_DURATION = 3f;
@@ -92,7 +92,7 @@ public class Player : MonoBehaviour
     private void InitializeComponents(HPBar bar, SkillWidget skillWidget)
     {
         if (TryGetComponent<AttackSystem>(out var attackSystem))
-            attackSystem.SetData(data, ()=>Mathf.CeilToInt(GetHPPercentage()));
+            attackSystem.SetData(data, () => Mathf.CeilToInt(GetHPPercentage()));
         if (TryGetComponent<DashSystem>(out var dashSystem))
             dashSystem.SetData(data);
         if (TryGetComponent<JumpSystem>(out var jumpSystem))
@@ -103,7 +103,7 @@ public class Player : MonoBehaviour
         skillWidget.SetMP(0);
         hpBar = bar;
         SetHP(GetHPPercentage());
-        
+
         FMODManager.Instance.Stop(AudioType.BGM);
         FMODManager.Instance.CurrentBGM = 1;//TODO 이거 나중에 숲 말고 마을로 바뀔때 수정하는거로 수정해줘야함!!!
         CameraSet();
@@ -113,18 +113,18 @@ public class Player : MonoBehaviour
     {
         CameraManager.Instance.RemoveAllTargets(0.0f);
         CameraManager.Instance.AddTarget(transform, 1, 1, 0);
-
+        DevLog.Log("Camera set");
         FMODManager.Instance.Play(AudioType.BGM);
     }
     public bool TakeDamage(int damage, Vector3 attackFrom)
     {
-        if (isInvincible || IsDead)
+        if (isInvincibleCount > 0 || IsDead)
             return false;
 
-        #if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (!CanHitMe)
             return false;
-        #endif
+#endif
         ApplyDamageEffects(attackFrom);
         if (FriendShieldDecoItem.IsTriggered)
         {
@@ -140,7 +140,7 @@ public class Player : MonoBehaviour
             damage -= value;
             damage = Mathf.Clamp(damage, 0, maxHp);
         }
-        
+
         ApplyDamage(damage);
         FMODManager.Instance.PlayOneShot("event:/Master/SFX/PC/SFX_PC_Hit", FMODPlus.AudioType.SFX, transform.position);
         if (IsDead)
@@ -149,7 +149,7 @@ public class Player : MonoBehaviour
             return true;
         }
         Debug.LogError("PlayerHit");
-        StartInvincibility().Forget();
+        StartHitInvincibility().Forget();
         UpdateHealthUI();
         return false;
     }
@@ -179,7 +179,7 @@ public class Player : MonoBehaviour
     {
         AnimationUtil.SetBool(animator, ParamHash.THit, true);
         AnimationUtil.SetBool(animator, ParamHash.BHit, true);
-        
+
         DelayUtils.DelaySecondsWithKey(ParamHash.BHit.ToString(), ANIMATION_RESET_DELAY,
             () => AnimationUtil.SetBool(animator, ParamHash.BHit, false)).Forget();
     }
@@ -189,20 +189,29 @@ public class Player : MonoBehaviour
         currentHP = Mathf.Max(0, currentHP - damage);
     }
 
-    private async UniTaskVoid StartInvincibility()
+    private async UniTaskVoid StartHitInvincibility()
     {
-        isInvincible = true;
+        StartInvincibility();
         PlayInvincibilityEffect();
         Debug.LogError("Invincible ON");
         await UniTask.Delay(TimeSpan.FromSeconds(invincibilityDuration));
-        EndInvincibility();
+        EndHitInvincibility();
     }
 
-    private void EndInvincibility()
+    private void EndHitInvincibility()
     {
-        isInvincible = false;
+        EndInvincibility();
         Debug.LogError("Invincible Off");
         StopInvincibilityEffect();
+    }
+    public void StartInvincibility() {
+        isInvincibleCount++;
+    }
+
+    public void EndInvincibility() {
+        if (isInvincibleCount > 0) { 
+            isInvincibleCount--;
+        }
     }
 
     private void PlayInvincibilityEffect()
