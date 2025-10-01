@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class CameraConfinersBox : MonoBehaviour
@@ -11,10 +12,18 @@ public class CameraConfinersBox : MonoBehaviour
     public bool IsPlayerInside { get; private set; }
     public BoxCollider ChildCollider => childBoxCollider;
     public int Priority => priority;
+    
+    public static readonly HashSet<CameraConfinersBox> All = new();
 
     private void OnEnable()
     {
+        All.Add(this);
         myBoxCollider = GetComponent<BoxCollider>();
+    }
+
+    private void OnDisable()
+    {
+        All.Remove(this);
     }
 
     private void Awake()
@@ -32,7 +41,18 @@ public class CameraConfinersBox : MonoBehaviour
         // 🟢 변경: 매니저에게 "나 들어왔어"만 알림 (전환은 매니저가 결정/지연)
         CameraManager.Instance.NotifyEnter(this);
     }
+    private void OnTriggerStay(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
 
+        // 텔포로 들어온 경우 Enter가 안 올 수 있으니 보정
+        if (!IsPlayerInside)
+        {
+            IsPlayerInside = true;
+            CameraManager.Instance.NotifyEnter(this); // 전환은 매니저가 결정
+        }
+    }
+    
     private void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;
