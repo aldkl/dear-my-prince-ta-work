@@ -5,12 +5,24 @@ using System.Linq;
 using UnityEngine;
 using Unity.Cinemachine;
 using DG.Tweening;
+using LogSystem;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
 
 /// <summary>
 /// 카메라 설정과 효과를 관리하는 싱글톤 매니저 클래스
 /// </summary>
 public class CameraManager : MonoBehaviourSingleton<CameraManager>
 {
+    public enum CutsceneId : int
+    {
+        Prologue = 0,
+        BossEntrance = 1,
+        // 필요에 맞게 추가
+    }
+
+    
+    
     [SerializeField] private CinemachineCamera virtualCamera; // 시네머신 가상 카메라
     [SerializeField] private CameraSettings defaultSettings; // 기본 카메라 설정
     [SerializeField] private CameraSettings currentSettings; // 현재 카메라 설정
@@ -39,7 +51,10 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 
     private List<Tweener> activeTweeners = new List<Tweener>(); // 활성화된 트윈 애니메이션 목록
 
-
+    private PlayableDirector cutsceneDirector;
+    [Header("Cutscene")]
+    [SerializeField] private TimelineAsset[] cutsceneTimelines;  // 인덱스=CutsceneId
+    
     /// <summary>
     /// 싱글톤 초기화 메서드
     /// </summary>
@@ -64,7 +79,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             virtualCamera = FindObjectOfType<CinemachineCamera>();
             if (virtualCamera == null)
             {
-                Debug.LogError("씬에서 CinemachineVirtualCamera를 찾을 수 없습니다!");
+                DevLog.LogError("씬에서 CinemachineVirtualCamera를 찾을 수 없습니다!");
                 return;
             }
         }
@@ -72,23 +87,54 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         composer = virtualCamera.gameObject.GetComponent<CinemachinePositionComposer>();
         if (composer == null)
         {
-            Debug.LogError("가상 카메라에 Composer 컴포넌트가 없습니다!");
+            DevLog.LogError("가상 카메라에 Composer 컴포넌트가 없습니다!");
             return;
         }
 
         confiner = virtualCamera.gameObject.GetComponent<CinemachineConfiner3D>();
         if (confiner == null)
         {
-            Debug.LogError("가상 카메라에 confiner 컴포넌트가 없습니다!");
+            DevLog.LogError("가상 카메라에 confiner 컴포넌트가 없습니다!");
             return;
         }
 
         targetGroup = GetComponent<CinemachineTargetGroup>();
         
         virtualCamera.Follow = targetGroup.transform;
+        
+        cutsceneDirector = GetComponent<PlayableDirector>();
+        if (cutsceneDirector == null)
+        {
+            DevLog.LogError("cutsceneDirector 컴포넌트가 없습니다!");
+            return;
+        }
+        
+    }
+    
+    //----------------------------------------------------------------------------------------------------
+    //컷신용 함수
+    public bool PlayCutscene(CutsceneId id)
+    {
+        if (cutsceneDirector == null)
+        {
+            DevLog.LogError("PlayableDirector가 없습니다."); // 너의 LogSystem 그대로 사용
+            return false;
+        }
+
+        int index = (int)id;
+        if (cutsceneTimelines == null || index < 0 || index >= cutsceneTimelines.Length || cutsceneTimelines[index] == null)
+        {
+            DevLog.LogError($"Cutscene [{id}] 타임라인이 세팅되지 않았습니다.");
+            return false;
+        }
+
+        // Play(PlayableAsset) 오버로드: 바로 해당 타임라인으로 재생
+        cutsceneDirector.Play(cutsceneTimelines[index]);
+        return true;
     }
 
-
+    //----------------------------------------------------------------------------------------------------
+    
     /// <summary>
     /// 카메라 추적 타겟 추가
     /// </summary>
