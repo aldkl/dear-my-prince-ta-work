@@ -2,7 +2,6 @@ using UnityEngine;
 using System.Collections.Generic;
 using DG.Tweening;
 using System.Threading.Tasks;
-
 public class RaycastObjectVisibilityController : MonoBehaviour
 {
     [Header("Target Configuration")]
@@ -19,7 +18,7 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     [SerializeField] private Ease fadeEase = Ease.OutQuad;
     [SerializeField] private bool useSmoothing = true;
     
-    private Camera playerCamera;
+    private UnityEngine.Camera playerCamera;
     private HashSet<string> targetTagSet;
     private readonly List<GameObject> currentHitObjects = new List<GameObject>();
     private readonly List<GameObject> lastHitObjects = new List<GameObject>();
@@ -40,8 +39,8 @@ public class RaycastObjectVisibilityController : MonoBehaviour
     }
     
     private async void InitializeComponents()
-    {
-        playerCamera = Camera.main ?? FindObjectOfType<Camera>();
+    {   
+        playerCamera = UnityEngine.Camera.main ?? FindObjectOfType<UnityEngine.Camera>();
         
         if (player == null)
         {

@@ -255751,7 +255751,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   virtualCamera: {fileID: 1763852996}
-  defaultSettings: {fileID: 11400000, guid: c72ee676f71c72c4ba493413b69a1ed8, type: 2}
+  defaultSettings: {fileID: 11400000, guid: 8bd139cdfc508454381a9d6865fb76e0, type: 2}
   currentSettings: {fileID: 0}
   previousSettings: {fileID: 0}
   preferSmallerVolume: 1
@@ -265250,7 +265250,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1763852990
 Transform:
   m_ObjectHideFlags: 0
@@ -265345,10 +265345,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  CameraDistance: 8.64
+  CameraDistance: 19.9
   DeadZoneDepth: 0.3
   Composition:
-    ScreenPosition: {x: 0.000000059604645, y: 0.1717596}
+    ScreenPosition: {x: 0, y: 0.2}
     DeadZone:
       Enabled: 1
       Size: {x: 0, y: 0.1383331}
@@ -265388,7 +265388,7 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
-    FieldOfView: 23.2
+    FieldOfView: 28.8
     OrthographicSize: 10
     NearClipPlane: 0.1
     FarClipPlane: 1000
@@ -294346,8 +294346,8 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.1
-  far clip plane: 5000
-  field of view: 40
+  far clip plane: 1000
+  field of view: 28.8
   orthographic: 0
   orthographic size: 10
   m_Depth: -1
@@ -294374,7 +294374,7 @@ Transform:
   m_GameObject: {fileID: 2054231668}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -1.8143419, y: 25.360094, z: 18.840141}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
