@@ -21,29 +21,28 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         // 필요에 맞게 추가
     }
 
-    
-    
+
     [SerializeField] private CinemachineCamera virtualCamera; // 시네머신 가상 카메라
     [SerializeField] private CameraSettings defaultSettings; // 기본 카메라 설정
     [SerializeField] private CameraSettings currentSettings; // 현재 카메라 설정
     [SerializeField] private CameraSettings previousSettings; // 전 카메라 설정
-    
+
     private readonly List<CameraConfinersBox> _activeBoxes = new();
     [SerializeField] private bool preferSmallerVolume = true; // 동심원형 구역처럼 '안쪽(작은) 박스' 우선
     [SerializeField] private float rebindDelayOneFrame = 0.0f; // 0프레임(동일 프레임) 교체. 필요시 1프레임 지연도 가능
-   
-    
+
+
     public CameraSettings zsplineSetting; // Z 카메라 설정
 
     private CinemachineTargetGroup targetGroup; // 여러 타겟을 그룹화하는 시네머신 컴포넌트
     private CinemachinePositionComposer composer; // 카메라 구도를 제어하는 시네머신 컴포넌트
     private CinemachineConfiner3D confiner;
-    
+
     //박스 예외처리를 위한 구조
     private CameraConfinersBox currentBox;
     private Coroutine switchCoroutine;
     private float hysteresisDelay = 0.3f; // 전환 지연 시간 (조정 가능)
-    
+
     private Dictionary<Transform, CinemachineTargetGroup.Target> targetDict =
         new Dictionary<Transform, CinemachineTargetGroup.Target>(); // 타겟 참조 관리 딕셔너리
 
@@ -51,10 +50,34 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 
     private List<Tweener> activeTweeners = new List<Tweener>(); // 활성화된 트윈 애니메이션 목록
 
-    private PlayableDirector cutsceneDirector;
-    [Header("Cutscene")]
-    [SerializeField] private TimelineAsset[] cutsceneTimelines;  // 인덱스=CutsceneId
-    
+    private readonly List<(Renderer r, bool wasEnabled)> rendererCache = new();
+    private GameObject currentPlayerRoot;
+    private Rigidbody currentPlayerRb;
+    private bool subscribed;
+    private bool isPlaying;
+
+    [Header("---Cutscene---")] [SerializeField]
+    private TimelineAsset[] cutsceneTimelines; // 인덱스=CutsceneId
+
+    [SerializeField] private PlayableDirector cutsceneDirector;
+
+    [Header("Director & Timelines")] [SerializeField]
+    private DirectorWrapMode wrapModeOnPlay = DirectorWrapMode.None; // Hold 때문에 붙잡히는 문제 회피
+
+    [Header("Player & Cutscene Actor")] [SerializeField]
+    private GameObject cutscenePlayer; // 컷신용 배우(종료 시 위치/회전 복사 후 비활성화)
+
+    [SerializeField] private bool copyRotationOnReturn = true;
+    [SerializeField] private bool zeroVelocityOnReturn = true;
+
+    [Header("Player Visibility (렌더러만 끄기)")] [SerializeField]
+    private bool hideByRenderers = true; // 시작 시 플레이어/무기/외장 렌더러 OFF, 종료 시 복구
+
+    [SerializeField] private LayerMask extraRendererLayers; // 플레이어 루트 밖(무기/의상 루트 등) 레이어
+    [SerializeField] private float extraSearchRadius = 12f; // 플레이어 주변에서만 탐색
+
+    public PlayableDirector CutsceneDirector => cutsceneDirector;
+
     /// <summary>
     /// 싱글톤 초기화 메서드
     /// </summary>
@@ -99,42 +122,219 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         }
 
         targetGroup = GetComponent<CinemachineTargetGroup>();
-        
+
         virtualCamera.Follow = targetGroup.transform;
-        
+
         cutsceneDirector = GetComponent<PlayableDirector>();
         if (cutsceneDirector == null)
         {
             DevLog.LogError("cutsceneDirector 컴포넌트가 없습니다!");
             return;
         }
-        
+
+        cutsceneDirector.extrapolationMode = wrapModeOnPlay; // WrapMode Hold이면 끝나도 상태가 붙잡힘
     }
-    
+
     //----------------------------------------------------------------------------------------------------
     //컷신용 함수
+    // Box가 "아이디만" 넘겨도 동작하도록 오버로드 제공
     public bool PlayCutscene(CutsceneId id)
     {
+        return PlayCutscene(id, FindDefaultPlayer());
+    }
+
+    // Box가 플레이어 루트(트리거 진입자 root)까지 넘길 수 있으면 이 오버로드 사용
+    public bool PlayCutscene(CutsceneId id, GameObject playerRoot)
+    {
+        if (isPlaying) return false;
+
         if (cutsceneDirector == null)
         {
-            DevLog.LogError("PlayableDirector가 없습니다."); // 너의 LogSystem 그대로 사용
+            Debug.LogError("[CameraManager] PlayableDirector 없음");
             return false;
         }
 
-        int index = (int)id;
-        if (cutsceneTimelines == null || index < 0 || index >= cutsceneTimelines.Length || cutsceneTimelines[index] == null)
+        int idx = (int)id;
+        if (cutsceneTimelines == null || idx < 0 || idx >= cutsceneTimelines.Length || cutsceneTimelines[idx] == null)
         {
-            DevLog.LogError($"Cutscene [{id}] 타임라인이 세팅되지 않았습니다.");
+            Debug.LogError($"[CameraManager] 타임라인 누락: {id}");
             return false;
         }
 
-        // Play(PlayableAsset) 오버로드: 바로 해당 타임라인으로 재생
-        cutsceneDirector.Play(cutsceneTimelines[index]);
+        currentPlayerRoot = playerRoot != null ? playerRoot : FindDefaultPlayer();
+        currentPlayerRb = currentPlayerRoot ? currentPlayerRoot.GetComponent<Rigidbody>() : null;
+
+        // --- 플레이어 / 무기 / 외장 렌더러 기본 처리 ---
+        if (hideByRenderers && currentPlayerRoot != null)
+        {
+            // 기존 루틴: 플레이어 자신 + (레이어/반경으로) 외부 루트 끄기
+            HidePlayerAndExtras();
+
+            // --- Supporter 추가 처리 ---
+            // Player 컴포넌트에서 supporter 루트를 얻고, 그 자식 "Object008"(없으면 루트)에서 Renderer 끄기
+            // Player 타입명이 프로젝트마다 다를 수 있으니 root부터 InChildren으로 폭넓게 탐색
+            var playerComp = currentPlayerRoot.GetComponentInChildren<Player>(true);
+            if (playerComp != null)
+            {
+                GameObject supporterRoot = null;
+                try
+                {
+                    supporterRoot = playerComp.GetSupporterGameObject();
+                }
+                catch
+                {
+                    /* 메서드가 예외를 던져도 안전하게 무시 */
+                }
+
+                if (supporterRoot != null)
+                {
+                    // 우선 "Object008" 우선 탐색
+                    Transform entry = supporterRoot.transform.Find("Object008");
+                    if (entry == null) entry = supporterRoot.transform; // 폴백: 루트 전체
+
+                    // 이미 HidePlayerAndExtras()에서 끈 것과 중복되더라도,
+                    // '현재 켜져 있는 렌더러만' 캐시에 넣고 끄도록 해서 중복 기록 방지
+                    var rs = entry.GetComponentsInChildren<Renderer>(true);
+                    foreach (var r in rs)
+                    {
+                        if (r != null && r.enabled)
+                        {
+                            rendererCache.Add((r, true)); // 원래 상태: 켜져 있었음
+                            r.enabled = false;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 컷신 배우 ON
+        if (cutscenePlayer != null && !cutscenePlayer.activeSelf)
+            cutscenePlayer.SetActive(true);
+
+        
+        //몬스터 움직임 멈추기
+        MonsterPoolManager.Instance.MonsterAllStopPlay(false);
+        MonsterPoolManager.Instance.PlayerStopPlay(false);
+        
+        SubscribeDirector();
+        isPlaying = true;
+        cutsceneDirector.Play(cutsceneTimelines[idx]);
         return true;
     }
 
+
+    private GameObject FindDefaultPlayer()
+    {
+        var go = GameObject.FindGameObjectWithTag("Player");
+        return go ? go.transform.root.gameObject : null;
+    }
+
+    private void SubscribeDirector()
+    {
+        if (subscribed || cutsceneDirector == null) return;
+        cutsceneDirector.stopped += OnDirectorStopped;
+        subscribed = true;
+    }
+
+    private void UnsubscribeDirector()
+    {
+        if (!subscribed || cutsceneDirector == null) return;
+        cutsceneDirector.stopped -= OnDirectorStopped;
+        subscribed = false;
+    }
+
+    // CameraManager 내부: OnDirectorStopped에서 "렌더러 복구 + 위치 복귀"만 유지
+    private void OnDirectorStopped(PlayableDirector d)
+    {
+        // 1) 플레이어 위치/회전 복귀
+        if (cutscenePlayer && currentPlayerRoot)
+        {
+            currentPlayerRoot.transform.position = cutscenePlayer.transform.position;
+            if (copyRotationOnReturn)
+                currentPlayerRoot.transform.rotation = cutscenePlayer.transform.rotation;
+        }
+
+        if (zeroVelocityOnReturn && currentPlayerRb != null)
+            currentPlayerRb.linearVelocity = Vector3.zero;
+
+        // 2) 플레이어/무기/외장 렌더러 복구
+        if (hideByRenderers)
+            RestoreRenderers();
+
+        // 3) 컷씬 배우 OFF
+        if (cutscenePlayer)
+            cutscenePlayer.SetActive(false);
+
+        //몬스터 움직임 되돌리기
+        MonsterPoolManager.Instance.MonsterAllStopPlay(true);
+        MonsterPoolManager.Instance.PlayerStopPlay(true);
+        
+        // (카메라 우선순위/SetActive를 건드리는 코드는 **삭제**)
+        CleanupAfterCutscene();
+    }
+
+    private void CleanupAfterCutscene()
+    {
+        UnsubscribeDirector();
+        currentPlayerRoot = null;
+        currentPlayerRb = null;
+        isPlaying = false;
+    }
+
+    // -------------------- 렌더러 토글 --------------------
+    private void HidePlayerAndExtras()
+    {
+        rendererCache.Clear();
+
+        // 플레이어 루트 내부
+        foreach (var r in currentPlayerRoot.GetComponentsInChildren<Renderer>(true))
+        {
+            rendererCache.Add((r, r.enabled));
+            r.enabled = false;
+        }
+
+        // 플레이어 외부(무기/의상 루트 등) — 레이어/반경 기준으로 동적 수집
+        if (extraRendererLayers.value != 0 && extraSearchRadius > 0f)
+        {
+            var all = FindObjectsOfType<Renderer>(true);
+            Vector3 center = currentPlayerRoot.transform.position;
+            float r2 = extraSearchRadius * extraSearchRadius;
+
+            foreach (var r in all)
+            {
+                if (!r) continue;
+
+                // 레이어 필터
+                if (((1 << r.gameObject.layer) & extraRendererLayers.value) == 0)
+                    continue;
+
+                // 이미 플레이어 자식이면 건너뜀
+                if (r.transform.IsChildOf(currentPlayerRoot.transform))
+                    continue;
+
+                // 거리 필터
+                var delta = r.transform.position - center;
+                if (delta.sqrMagnitude > r2)
+                    continue;
+
+                rendererCache.Add((r, r.enabled));
+                r.enabled = false;
+            }
+        }
+    }
+
+    private void RestoreRenderers()
+    {
+        foreach (var (r, wasEnabled) in rendererCache)
+            if (r)
+                r.enabled = wasEnabled;
+
+        rendererCache.Clear();
+    }
+
+
     //----------------------------------------------------------------------------------------------------
-    
+
     /// <summary>
     /// 카메라 추적 타겟 추가
     /// </summary>
@@ -173,8 +373,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             UpdateTargetWeight(target, duration, actualWeight, false);
         }
     }
-    
-    
+
 
     /// <summary>
     /// 카메라 추적 타겟 제거
@@ -205,6 +404,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             UpdateTargetWeight(target, duration, 0, true);
         }
     }
+
     /// <summary>
     /// 모든 카메라 추적 타겟 제거
     /// </summary>
@@ -433,7 +633,6 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         // 데드존 크기 애니메이션
         if (settings.useDeadZone)
         {
-
             AddTweener(DOTween.To(
                 () => composer.Composition.DeadZone.Size,
                 size => composer.Composition.DeadZone.Size = size,
@@ -502,6 +701,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         confiner.BoundingVolume = newVolume;
         confiner.enabled = true;
     }
+
     public void SetConfinerBox(BoxCollider box)
     {
         if (confiner == null) return;
@@ -512,8 +712,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         StartCoroutine(SwapConfiner(box));
     }
 
-    
-    
+
     // 플레이어가 새로운 박스에 들어갔을 때 호출
     public void RequestConfinerSwitch(CameraConfinersBox newBox)
     {
@@ -572,6 +771,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         // 안정적 전환: 지연 후 현재 최적 박스로 스위치
         RequestConfinerSwitch(PickBestBox());
     }
+
     private IEnumerator DelayedSwitch(CameraConfinersBox newBox)
     {
         yield return new WaitForSeconds(hysteresisDelay);
@@ -598,8 +798,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         if (next != currentBox)
             RequestConfinerSwitch(next);
     }
-    
-    
+
 
     //------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

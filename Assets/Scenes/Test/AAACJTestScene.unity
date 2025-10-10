@@ -25530,7 +25530,6 @@ Transform:
   - {fileID: 1328814960}
   - {fileID: 497210359}
   - {fileID: 1021008630}
-  - {fileID: 305326421}
   - {fileID: 1284869439}
   - {fileID: 1405888016}
   - {fileID: 229663408}
@@ -36562,19 +36561,19 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 211759272}
+    m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -169.12
+      value: 2.300003
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -22.489998
+      value: 19.79
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -8.510002
+      value: 60.22
       objectReference: {fileID: 0}
     - target: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
       propertyPath: m_LocalRotation.w
@@ -36617,11 +36616,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
---- !u!4 &305326421 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1039927377545152555, guid: 95550d796aa95ae478489aa2e895310d, type: 3}
-  m_PrefabInstance: {fileID: 305326420}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &308682742
 GameObject:
   m_ObjectHideFlags: 0
@@ -40487,9 +40481,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1664761806}
   - {fileID: 2054231671}
   - {fileID: 785240140}
-  - {fileID: 1664761806}
   - {fileID: 1405402160}
   m_Father: {fileID: 715940063}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -55658,7 +55652,7 @@ GameObject:
   - component: {fileID: 478437248}
   - component: {fileID: 478437250}
   - component: {fileID: 478437249}
-  m_Layer: 0
+  m_Layer: 17
   m_Name: CutCinemachineCamera (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -55715,7 +55709,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Priority:
-    Enabled: 0
+    Enabled: 1
     m_Value: 0
   OutputChannel: 1
   StandbyUpdate: 2
@@ -89368,7 +89362,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Priority:
     Enabled: 0
-    m_Value: 0
+    m_Value: 19
   OutputChannel: 1
   StandbyUpdate: 2
   m_StreamingVersion: 20241001
@@ -255765,6 +255759,16 @@ MonoBehaviour:
   zsplineSetting: {fileID: 11400000, guid: 430b5b93ec2f8af4fa38b9916775e327, type: 2}
   cutsceneTimelines:
   - {fileID: 11400000, guid: 3e9458d9a9dd3c74aa808238fcf4e358, type: 2}
+  cutsceneDirector: {fileID: 1664761809}
+  wrapModeOnPlay: 2
+  cutscenePlayer: {fileID: 1240638306}
+  copyRotationOnReturn: 1
+  zeroVelocityOnReturn: 1
+  hideByRenderers: 1
+  extraRendererLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  extraSearchRadius: 12
 --- !u!320 &1664761809
 PlayableDirector:
   m_ObjectHideFlags: 0
@@ -255776,7 +255780,7 @@ PlayableDirector:
   serializedVersion: 3
   m_PlayableAsset: {fileID: 11400000, guid: 3e9458d9a9dd3c74aa808238fcf4e358, type: 2}
   m_InitialState: 0
-  m_WrapMode: 0
+  m_WrapMode: 2
   m_DirectorUpdateMode: 1
   m_InitialTime: 0
   m_SceneBindings:
@@ -263696,7 +263700,7 @@ GameObject:
   - component: {fileID: 1745153600}
   - component: {fileID: 1745153601}
   - component: {fileID: 1745153602}
-  m_Layer: 0
+  m_Layer: 17
   m_Name: CutCinemachineCamera
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -263731,8 +263735,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Priority:
-    Enabled: 0
-    m_Value: 0
+    Enabled: 1
+    m_Value: 46
   OutputChannel: 1
   StandbyUpdate: 2
   m_StreamingVersion: 20241001
@@ -265373,7 +265377,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Priority:
-    Enabled: 0
+    Enabled: 1
     m_Value: 0
   OutputChannel: 1
   StandbyUpdate: 2
@@ -312068,7 +312072,15 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 231395584291976516, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 8224773033519854389, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 3769806564603730354, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 8443682242648097495, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 4296358621686121585, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 8377894259465858699, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 55674215868063838, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
+    - {fileID: 2062704858054187277, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 1524628913992143379, guid: c67f188773eaf3b46863bd8c15b34730, type: 3}
@@ -328636,6 +328648,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
+      propertyPath: cutscenePlayer
+      value: 
+      objectReference: {fileID: 1240638306}
+    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
+      propertyPath: copyRotationOnReturn
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
+      propertyPath: zeroVelocityOnReturn
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
+      propertyPath: hideRealPlayerByRenderers
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
+      propertyPath: extraRendererLayers.m_Bits
+      value: 128
+      objectReference: {fileID: 0}
     - target: {fileID: 1428362621832143922, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_Name
       value: FO_CutSceneBox
@@ -336109,6 +336141,7 @@ SceneRoots:
   - {fileID: 919734809}
   - {fileID: 1033478095}
   - {fileID: 211759272}
+  - {fileID: 305326420}
   - {fileID: 7060536050111493666}
   - {fileID: 2971181579901425372}
   - {fileID: 2081548655}

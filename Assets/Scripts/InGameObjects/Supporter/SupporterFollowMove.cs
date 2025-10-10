@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class SupporterFollowMove : MonoBehaviour
@@ -11,8 +12,13 @@ public class SupporterFollowMove : MonoBehaviour
     
     void Start()
     {
-        
+        GetComponentInParent<Player>().SetSupporterGameObject(gameObject);
         transform.SetParent(null);
+    }
+
+    private void Update()
+    {
+        if(goingPosition == null) { Destroy(gameObject); }
     }
 
     void FixedUpdate()
@@ -20,7 +26,5 @@ public class SupporterFollowMove : MonoBehaviour
         Vector3 nextVec3 = Vector3.Lerp(transform.position, goingPosition.position, Time.deltaTime * followSpeed);
         transform.position = nextVec3;
         transform.position += Vector3.up * Time.deltaTime * sinMax * math.sin(Time.time);
-
-
     }
 }

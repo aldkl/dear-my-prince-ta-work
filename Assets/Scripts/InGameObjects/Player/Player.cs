@@ -27,6 +27,9 @@ public class Player : MonoBehaviour
 
     [Header("Knockback Settings")]
     [SerializeField] private float KNOCKBACK_FORCE = 1.3f;
+    
+    private GameObject supporterGameObject;
+    
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public static bool CanHitMe = true;
@@ -61,6 +64,14 @@ public class Player : MonoBehaviour
         CacheComponents();
     }
 
+    public void SetSupporterGameObject( GameObject supporter)
+    {
+        supporterGameObject = supporter;
+    }
+    public GameObject GetSupporterGameObject()
+    {
+        return supporterGameObject;
+    }
     private void Update()
     {
         // TODO: 이거 써도 되는지??
