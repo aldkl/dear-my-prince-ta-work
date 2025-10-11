@@ -17,7 +17,7 @@ public class ScoppiMonster : MonsterBase
     [SerializeField] private ParticleSystem deathEffect;
     [SerializeField] private ParticleSystem StunEffect;
     [SerializeField] private ExplosionTrigger explosion;
-
+    private Tween JumpAttackTween;
 
     private bool isAttacking = false;
     private EventInstance tickSoundInstance;
@@ -60,6 +60,8 @@ public class ScoppiMonster : MonsterBase
         if (player)
         {Debug.Log("Player Hit ++  " + damage);
             player.TakeDamage(damage, transform.position);
+            AttackEndFunction();
+            
         }
     }
 
@@ -157,10 +159,12 @@ public class ScoppiMonster : MonsterBase
     // 피격 구현
     public override void Hit(int damage, int stunDamage, Vector3 attackFrom)
     {
-        base.Hit(damage, stunDamage, attackFrom);   
+
+        base.Hit(damage, stunDamage, attackFrom);
+
     }
-    
-    
+
+
     protected override IEnumerator ResetHitEffect(float hitEffectDuration)
     {
         yield return base.ResetHitEffect(hitEffectDuration);
@@ -180,6 +184,10 @@ public class ScoppiMonster : MonsterBase
         DevLog.Log(LastAttackType);
         IsDieing = true;
 
+        //캐취를 당하고 있을 경우 EndCatch호출 (메소드에서 매개변수를 사용을 안해 true을 일단 적음)
+        if (isCatching)
+            CatchManager.Instance.EndCatch(true);
+
         AnimationUtil.SetTrigger(animator, ParamHash.TDie);
         AnimationUtil.SetBool(animator, ParamHash.BIsDie, true);
         AnimationUtil.ResetTrigger(animator, ParamHash.THit);
@@ -191,7 +199,7 @@ public class ScoppiMonster : MonsterBase
                 Destroy(this.gameObject);
         }).Forget();
         
-        tickSoundInstance = FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 0, transform.position);
+        tickSoundInstance = FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack/SFX_SC_Attack2_Timer", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 0, transform.position);
 
         if (TasteOfBloodDecoItem.IsTriggered)
         {
@@ -237,7 +245,7 @@ public class ScoppiMonster : MonsterBase
             if (!gameObject)
                 return;
             
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack2", FMODPlus.AudioType.SFX,"ScoppiAttack2_Type", 1, transform.position);
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack/SFX_SC_Attack2_Boom", FMODPlus.AudioType.SFX, transform.position);
             tickSoundInstance.stop(STOP_MODE.IMMEDIATE);
             explosion.gameObject.SetActive(false);
             MonsterPoolManager.Instance.ReturnToPool(gameObject);
@@ -280,7 +288,7 @@ public class ScoppiMonster : MonsterBase
         // 방향 정규화 (부호만 유지)
         float directionSignX = Mathf.Sign(directionX);
         // 이동 설정값
-        float dashDistance =  5.0f; // 최대 5미터까지 이동
+        float dashDistance =  6.0f; // 최대 5미터까지 이동
         float jumpHeight = 0.4f;  // 항상 일정한 높이
         float jumpDuration = 0.9f;
     
@@ -294,17 +302,70 @@ public class ScoppiMonster : MonsterBase
             startPosition.z
         );
         FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack1", FMODPlus.AudioType.SFX,"ScoppiAttack1_Type", 0, transform.position);
-        
+        var AnimationEndFunctionInput = animator.GetBehaviour<AnimationCallBack>();
+        if (AnimationEndFunctionInput != null) AnimationEndFunctionInput.SetEndEvent(AttackEndFunction);
         // DOTween의 DOJump를 사용하여 포물선 이동 구현
         // numJumps 매개변수를 1로 설정하여 단일 포물선 형태로 이동
-        transform.DOJump(targetPosition, jumpHeight, 1, jumpDuration)
+        JumpAttackTween = transform.DOJump(targetPosition, jumpHeight, 1, jumpDuration)
             .SetEase(Ease.OutQuad);
 
 
         // 포물선 이동이 완료될 때까지 대기
-        await UniTask.Delay(TimeSpan.FromSeconds(jumpDuration), cancellationToken: cancellationToken);
+        //await UniTask.Delay(TimeSpan.FromSeconds(jumpDuration), cancellationToken: cancellationToken);
         
     }
+
+    private void RBJumpAttack(CancellationToken cancellationToken, Vector3 asd) {
+
+        float directionX = asd.x - transform.position.x;
+        if (Mathf.Abs(directionX) < 0.1f) return;
+
+        float directionSignX = Mathf.Sign(directionX);
+        // 이동 설정값
+        float dashDistance = 6.0f; // 최대 5미터까지 이동
+        float jumpDuration = 0.9f;
+        Vector3 startPosition = transform.position;
+
+        Vector3 targetPosition = new Vector3(
+        startPosition.x + (directionSignX * dashDistance),
+        startPosition.y,
+        startPosition.z
+        );
+
+        float y0 = startPosition.y;
+        float yT = targetPosition.y;
+        float jumpHeight = y0 + 0.4f;  // 항상 일정한 높이
+
+
+
+
+        float g = Physics.gravity.y;
+        // 수직 초기속도 (위로)
+        float deltaYA = jumpHeight - y0; // >= 0
+
+        // vy = sqrt(-2 * g * (yA - y0))   (g is negative)
+        float vy = Mathf.Sqrt(-2f * g * deltaYA);
+
+        // 시간 계산
+        float t_up = vy / -g; // 상승 시간
+        float deltaY_down = jumpHeight - yT;
+        float t_down = Mathf.Sqrt(2f * deltaY_down / -g);
+
+        float totalTime = t_up + t_down;
+
+        Vector3 horizontalTarget = targetPosition;
+        horizontalTarget.y = 0f;
+        Vector3 horizontalStart = startPosition;
+        horizontalStart.y = 0f;
+        Vector3 horizDelta = horizontalTarget - horizontalStart;
+
+        Vector3 horizontalVelocity = horizDelta / totalTime;
+
+        Vector3 initialVelocity = new Vector3(horizontalVelocity.x, vy, horizontalVelocity.z);
+        rb.AddForce(initialVelocity * rb.mass, ForceMode.Impulse);
+    }
+
+
     
     private async UniTaskVoid AttackAsync(int attackType)
     {
@@ -320,9 +381,12 @@ public class ScoppiMonster : MonsterBase
             // 공격 시작 시 X축으로만 대시 공격 실행
             
             Vector3 startPosition = player.transform.position;
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack/SFX_SC_Attack1_Jump", FMODPlus.AudioType.SFX, transform.position);
             
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
-            await JumpAttack(cancellationToken, startPosition);
+            if (isHitting||!isAttacking) return;
+
+             RBJumpAttack(cancellationToken, startPosition);
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 3f / 5f), cancellationToken: cancellationToken);
             if (isStunned || isDieing)
             {
@@ -357,9 +421,28 @@ public class ScoppiMonster : MonsterBase
     {
         if (attackArea)
         {
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack1", FMODPlus.AudioType.SFX,"ScoppiAttack1_Type", 1, transform.position);
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Scoppi/SFX_SC_Attack/SFX_SC_Attack1_Butt", FMODPlus.AudioType.SFX, transform.position);
             attackArea.gameObject.SetActive(false);
         }
+    }
+
+    private void AttackEndFunction() {
+        if (isAttacking == false) return;
+        isAttacking = false;
+        //if (JumpAttackTween != null && JumpAttackTween.active == true)
+        //{
+        //    JumpAttackTween.Kill();
+            if (rb != null && player != null)
+            {
+                Vector3 dir = transform.position - player.transform.position;
+                dir.Normalize();
+                 dir.y = 2;
+                rb.linearVelocity = Vector3.zero;
+                rb.AddForce(dir, ForceMode.Impulse);
+            }
+        //}
+        AniEventAttackAreaEnd();
+        SetStateIdle();
     }
 
     private void ApplyDamageToPlayer()

@@ -217,7 +217,7 @@ public class MonsterWallDetector : MonoBehaviour
         ParticleManager.Instance.PlayParticleAsync("smoke", effectPosition).Forget();
 
         // Audio effect
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Skill/SFX_PC_Catch_Shaking", AudioType.SFX, transform.position);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Skill/SFX_PC_Catch/SFX_PC_Catch_Shaking", AudioType.SFX, transform.position);
     }
 
     /// <summary>

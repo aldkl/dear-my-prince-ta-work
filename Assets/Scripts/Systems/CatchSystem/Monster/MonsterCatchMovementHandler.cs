@@ -2,12 +2,19 @@ using System;
 using Cysharp.Threading.Tasks;
 using LogSystem;
 using UnityEngine;
+using UnityEngine.Rendering;
+using AudioType = FMODPlus.AudioType;
 
 public class MonsterCatchMovementHandler : MonoBehaviour
 {
-    private readonly float maxTensionAccumulator = 3.0f;
+    private readonly float maxTensionAccumulator = 2.0f;
     private readonly float tensionThreshold = 1.6f;
+    private CapsuleTrigger capsuleTrigger;
     private float defaultSensitivity = 1.0f;
+    private LayerMask groundLayerMask = 1 << 0; // Default layer
+
+    // 장력 사출 시스템 관련 변수
+    private bool isSlowMotion;
     private float lastCollisionTime;
 
     private CatchableMonster monster;
@@ -15,33 +22,30 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     private Vector3 movementDirection;
     private MovementTracker movementTracker;
     private CatchMonsterSO param;
+    private Player player;
     private float playerSensitivity = 1.0f;
     private Vector3 previousMousePosition;
 
     private Rigidbody rb;
 
     private float shakingIntensity;
-    private MonsterWallDetector wallDetector;
-    private Player player;
-
-    // 장력 사출 시스템 관련 변수
-    private bool isSlowMotion = false;
-    private float slowMotionFactor = 0.03f;
-    private float tensionBuildupRate = 1.0f;
-    private bool wasMonsterCaught = false;
-    private float tensionAccumulator;
+    private readonly float slowMotionFactor = 0.03f;
     private Vector3 springAnchorPoint;
+    private float tensionAccumulator;
+    private readonly float tensionBuildupRate = 1.0f;
 
     // 궤적 표시 관련 변수
     private LineRenderer trajectoryLine;
     private int trajectoryPoints = 30;
     private float trajectoryTimeStep = 0.1f;
-    private LayerMask groundLayerMask = 1 << 0; // Default layer
+    private MonsterWallDetector wallDetector;
+    private bool wasMonsterCaught;
 
     private async void Start()
     {
         try
         {
+            capsuleTrigger = GetComponentInChildren<CapsuleTrigger>();
             player = await BattleController.Instance.GetPlayer();
             SetupTrajectoryLine();
         }
@@ -55,16 +59,16 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     {
         HandleInput();
 
+
         var isCatching = monster.IsCaught();
 
+
         // 몬스터를 놓는 순간 한 번만 발사 처리
-        if (wasMonsterCaught && !isCatching)
-        {
-            LaunchWithAccumulatedTension();
-        }
+        if (wasMonsterCaught && !isCatching) LaunchWithAccumulatedTension();
 
         if (!isCatching)
             tensionAccumulator = 0;
+
 
         //안전코드 스턴이 몬스터와 부딪히는 것으로도 발생하는 경우를 방지
         if (!monster.IsCaught() && !monster.GetComponent<MonsterBase>().IsStun &&
@@ -86,34 +90,43 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// 입력을 처리하여 슬로우 모션과 장력 축적을 관리합니다
+    ///     입력을 처리하여 슬로우 모션과 장력 축적을 관리합니다
     /// </summary>
     private void HandleInput()
     {
-        if (Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl))
-        {
-            isSlowMotion = true;
-            GameConfig.Inst.StartContinuousHitLag(0.5f);
-        }
-
-        if (Input.GetKeyUp(KeyCode.LeftControl) || Input.GetKeyUp(KeyCode.RightControl))
+        // 몬스터가 캐치되지 않은 상태에서는 슬로우 모션 비활성화
+        if (!monster.IsCaught() && isSlowMotion)
         {
             isSlowMotion = false;
             GameConfig.Inst.StopContinuousHitLag();
-            
-            // 먼저 발사하고 나서 캐치 해제
-            LaunchWithAccumulatedTension();
-            
-            // 약간의 지연 후 캐치 해제 (발사가 완료된 후)
-            if (monster.IsCaught())
+            return;
+        }
+
+        // 몬스터가 캐치된 상태에서만 Control 키 입력 처리
+        if (monster.IsCaught())
+        {
+            if (Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl))
             {
-                CatchManager.Instance.EndCatch(true);
+                isSlowMotion = true;
+                GameConfig.Inst.StartContinuousHitLag(0.5f);
+            }
+
+            if (Input.GetKeyUp(KeyCode.LeftControl) || Input.GetKeyUp(KeyCode.RightControl))
+            {
+                isSlowMotion = false;
+                GameConfig.Inst.StopContinuousHitLag();
+
+                // 먼저 발사하고 나서 캐치 해제
+                LaunchWithAccumulatedTension();
+
+                // 약간의 지연 후 캐치 해제 (발사가 완료된 후)
+                if (monster.IsCaught()) CatchManager.Instance.EndCatch(true);
             }
         }
     }
 
     /// <summary>
-    /// 시간에 따라 장력을 축적합니다
+    ///     시간에 따라 장력을 축적합니다
     /// </summary>
     private void AccumulateTension()
     {
@@ -122,118 +135,133 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// 궤적 표시용 LineRenderer를 설정합니다
+    ///     궤적 표시용 LineRenderer를 설정합니다
     /// </summary>
     private void SetupTrajectoryLine()
     {
-        GameObject trajectoryObj = new GameObject("TrajectoryLine");
+        var trajectoryObj = new GameObject("TrajectoryLine");
         trajectoryObj.transform.SetParent(transform);
-        
+
         trajectoryLine = trajectoryObj.AddComponent<LineRenderer>();
-        
+
         // URP에 맞는 쉐이더 사용
         trajectoryLine.material = new Material(Shader.Find("Sprites/Default"));
         trajectoryLine.material.color = new Color(1f, 0.5f, 0f, 0.8f); // 주황색
-        
+
         // LineRenderer 기본 설정
         trajectoryLine.startWidth = 0.1f;
         trajectoryLine.endWidth = 0.05f;
         trajectoryLine.positionCount = 0;
         trajectoryLine.useWorldSpace = true;
         trajectoryLine.sortingOrder = 100; // 다른 오브젝트 위에 표시
-        
+
         // 그림자 비활성화
-        trajectoryLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        trajectoryLine.shadowCastingMode = ShadowCastingMode.Off;
         trajectoryLine.receiveShadows = false;
-        
+
         trajectoryLine.enabled = false;
-        
     }
 
     /// <summary>
-    /// 발사 궤적을 계산하고 표시합니다
+    ///     발사 궤적을 계산하고 표시합니다
     /// </summary>
     private void UpdateTrajectoryLine()
     {
-        if (trajectoryLine == null) 
+        if (trajectoryLine == null)
         {
             DevLog.LogWarning("Trajectory line is null");
             return;
         }
-        
-        if (tensionAccumulator <= 0.3f) 
+
+        if (tensionAccumulator <= 0.3f)
         {
             HideTrajectoryLine();
             return;
         }
 
-        // 테스트용 간단한 라인 (나중에 물리 계산으로 교체)
-        Vector3 startPos = transform.position;
-        Vector3 endPos = springAnchorPoint;
-        
+        var startPos = transform.position;
+        var targetDirection = (springAnchorPoint - startPos).normalized;
+
+        // 최대 길이 제한 적용
+        var maxLineLength = 5.0f; // 최대 줄 길이 설정
+        var actualDistance = Vector3.Distance(startPos, springAnchorPoint);
+        var clampedDistance = Mathf.Min(actualDistance, maxLineLength);
+
+        var endPos = startPos + targetDirection * clampedDistance;
+
         // 최소한의 라인 설정
         trajectoryLine.positionCount = 2;
         trajectoryLine.SetPosition(0, startPos);
         trajectoryLine.SetPosition(1, endPos);
-        
+
         // 장력에 따른 색상 변화
-        Color tensionColor = Color.Lerp(Color.yellow, Color.red, tensionAccumulator / maxTensionAccumulator);
+        var tensionColor = Color.Lerp(Color.yellow, Color.red, tensionAccumulator / maxTensionAccumulator);
         trajectoryLine.material.color = tensionColor;
-        
+
         trajectoryLine.enabled = true;
-        
     }
 
     /// <summary>
-    /// 궤적 라인을 숨깁니다
+    ///     궤적 라인을 숨깁니다
     /// </summary>
     private void HideTrajectoryLine()
     {
-        if (trajectoryLine != null)
-        {
-            trajectoryLine.enabled = false;
-        }
+        if (trajectoryLine != null) trajectoryLine.enabled = false;
     }
+
     /// <summary>
-    /// 축적된 장력으로 몬스터를 발사합니다
+    ///     축적된 장력으로 몬스터를 발사합니다
+    /// </summary>
+    /// <summary>
+    ///     축적된 장력으로 몬스터를 발사합니다
     /// </summary>
     private void LaunchWithAccumulatedTension()
     {
         // 장력이 0.3 이상이면 발사 (기존 1.6에서 대폭 낮춤)
         if (tensionAccumulator > 0.3f)
         {
+            capsuleTrigger.IncreaseColliderSize(1.5f);
+            DelayUtils.DelaySeconds(0.5f, () => capsuleTrigger.ResetColliderSize()).Forget();
+            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+
             // 발사 방향은 앵커 포인트 방향으로 수정 (마우스 방향으로 발사)
-            Vector3 launchDirection = (springAnchorPoint - transform.position).normalized;
-            
+            var launchDirection = (springAnchorPoint - transform.position).normalized;
+
             // Z축 성분 제거 (XY 평면으로 제한)
             launchDirection.z = 0f;
             launchDirection = launchDirection.normalized;
 
+            // 실제 거리와 최대 허용 거리를 고려한 거리 비율 계산
+            var maxLineLength = 5.0f; // UpdateTrajectoryLine과 동일한 값 사용
+            var actualDistance = Vector3.Distance(transform.position, springAnchorPoint);
+            var clampedDistance = Mathf.Min(actualDistance, maxLineLength);
+            var distanceRatio = clampedDistance / maxLineLength; // 0.0 ~ 1.0 범위
+
             // 장력에 비례한 발사 속도 계산
-            float tensionMultiplier = Mathf.Lerp(1.0f, 2.5f, tensionAccumulator / maxTensionAccumulator);
-            float launchSpeed = param.MaxSpeed * tensionMultiplier;
+            var tensionMultiplier = Mathf.Lerp(1.0f, 1.5f, tensionAccumulator / maxTensionAccumulator);
+
+            // 거리 비율을 속도에 반영 (최소 20% 속도는 보장)
+            var distanceSpeedMultiplier = Mathf.Lerp(0.2f, 1.0f, distanceRatio);
+            var launchSpeed = param.MaxSpeed * tensionMultiplier * distanceSpeedMultiplier;
 
             // 발사 속도 적용 (Z축 성분 확실히 0으로 설정)
-            Vector3 launchVelocity = launchDirection * launchSpeed;
+            var launchVelocity = launchDirection * launchSpeed;
             launchVelocity.z = 0f;
             rb.linearVelocity = launchVelocity;
 
             // 발사 피드백을 위한 카메라 흔들림 효과
             shakingIntensity = tensionAccumulator / maxTensionAccumulator;
 
-
             // 장력 리셋
             tensionAccumulator = 0;
+            monster.SetCurrentState(MonsterCatchState.Pulling);
+            DelayUtils.DelaySeconds(0.5f, () => monster.SetCurrentState(MonsterCatchState.None)).Forget();
         }
-        else
-        {
-        }
-        
+
         // 발사 후 궤적 라인 숨기기
         HideTrajectoryLine();
-        
-        
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Skill/SFX_PC_Catch", FMODPlus.AudioType.SFX,"Catch_Type", 5, transform.position);
+
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Skill/SFX_PC_Catch/SFX_PC_Catch_SmashStart", AudioType.SFX, transform.position);
     }
 
     public void Initialize(CatchableMonster monster, Rigidbody rigidbody, MonsterWallDetector detector)
@@ -250,18 +278,23 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     public void SetSO(CatchMonsterSO newParameters)
+
+
     {
         param = newParameters;
     }
+
 
     private void ConfigurePhysics()
     {
         if (rb == null) return;
 
+
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
         rb.constraints = RigidbodyConstraints.FreezeRotation;
         rb.linearDamping = 2.0f;
         rb.mass = 0.8f;
+
 
         if (monsterCollider != null && monsterCollider.material == null)
         {
@@ -291,15 +324,13 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     {
         if (!monster.IsCaught() || !player) return;
 
+
         var currentPosition = transform.position;
         var moveDirection = targetPosition - currentPosition;
         var distance = moveDirection.magnitude;
 
         // 슬로우 모션 중일 때는 앵커 포인트 업데이트
-        if (isSlowMotion)
-        {
-            springAnchorPoint = targetPosition;
-        }
+        if (isSlowMotion) springAnchorPoint = targetPosition;
 
         if (distance < param.MinDistanceThreshold && !isSlowMotion)
         {
@@ -329,6 +360,8 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     private void HandleDraggingVelocity(Vector3 targetPosition, float speed)
+
+
     {
         var dragFactor = param.DragDamping;
 
@@ -403,6 +436,7 @@ public class MonsterCatchMovementHandler : MonoBehaviour
         // 거리 기반 감속과 도착 부드러움 균형
         var approachDamping = Mathf.Lerp(0.4f, 1.0f, Mathf.Clamp01(targetDistance / 1.0f));
 
+
         // 마우스가 멈춘 상황 감지
         var isMouseStopped = mouseSpeed < 0.1f;
         if (isMouseStopped && targetDistance < 0.5f)
@@ -421,6 +455,7 @@ public class MonsterCatchMovementHandler : MonoBehaviour
 
         var targetVelocity = movementDirection * speed * speedMultiplier * approachDamping;
 
+
         // 시간에 독립적인 스무딩 적용
         var timeScaledSmoothing = Mathf.Clamp01(smoothingFactor * angleFactor * Time.deltaTime * 15.0f);
         rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, targetVelocity, timeScaledSmoothing);
@@ -434,6 +469,7 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     private bool TryDetectMovementType(Vector3 targetPosition, Vector3 moveDir)
+
     {
         if (previousMousePosition == Vector3.zero)
         {
@@ -468,6 +504,7 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     private void HandleWallCollision()
+
     {
         var wallNormal = wallDetector.GetWallNormal();
 
@@ -490,6 +527,7 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     private void CheckForCollisions()
+
     {
         if (Time.time - lastCollisionTime < param.CollisionCooldown) return;
 
@@ -532,10 +570,11 @@ public class MonsterCatchMovementHandler : MonoBehaviour
         }
     }
 
+
     private void LimitVelocity(float speed)
     {
         // 슬로우 모션 상태에서는 낮은 속도 제한 적용
-        float speedLimit = isSlowMotion ? speed * slowMotionFactor : speed;
+        var speedLimit = isSlowMotion ? speed * slowMotionFactor : speed;
 
         if (rb.linearVelocity.magnitude > speedLimit)
             rb.linearVelocity = rb.linearVelocity.normalized * speedLimit;
@@ -548,7 +587,7 @@ public class MonsterCatchMovementHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// 궤적 표시 설정을 변경합니다
+    ///     궤적 표시 설정을 변경합니다
     /// </summary>
     public void SetTrajectorySettings(int points, float timeStep, LayerMask groundMask)
     {

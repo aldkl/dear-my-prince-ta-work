@@ -227,7 +227,7 @@ public class SaccoMonster : MonsterBase
         AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
         AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
         AnimationUtil.SetInt(animator, ParamHash.IAttackType, attackType);
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_SA_Attack1_MagicCircle", FMODPlus.AudioType.SFX, transform.position);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_SA_Attack/SFX_SA_Attack1_MagicCircle", FMODPlus.AudioType.SFX, transform.position);
 
         var eventFunc = animator.GetBehaviour<AnimationCallBack>();
         if (eventFunc != null) {
@@ -249,7 +249,7 @@ public class SaccoMonster : MonsterBase
             projectiveobj.gameObject.transform.position = projectiveStartPosition.position;
         projectiveobj.init(damage, 15, ProjectiveBase.UnitNation.MONSTER, dir);
         
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_SA_Attack1_Projectile", FMODPlus.AudioType.SFX, transform.position);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_SA_Attack/SFX_SA_Attack1_Projectile", FMODPlus.AudioType.SFX, transform.position);
 
     }
 

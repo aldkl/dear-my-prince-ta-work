@@ -14,11 +14,8 @@ public class NuovoMonster : MonsterBase
     [SerializeField] private ParticleSystem hitEffect;
     [SerializeField] private ParticleSystem deathEffect;
     [SerializeField] private ParticleSystem StunEffect;
-
-
-    private Smash smash;
+    
     private bool isAttacking = false;
-    private Player player;
     private Renderer[] allRenderers;
     private int currentAttackType = 0;
     [AnimationBoolEvent("MonsterController_IsHitting")]
@@ -39,8 +36,6 @@ public class NuovoMonster : MonsterBase
     {
         await base.Init();
         SetAnimEvents();
-        player = await BattleController.Instance.GetPlayer();
-        smash = GetComponent<Smash>();
     }
     
     private void Awake()
@@ -60,6 +55,9 @@ public class NuovoMonster : MonsterBase
     [SerializeField] private bool isTest;
     public void Update()
     {
+        if (!IsInited)
+            return;
+        
         if(IsStun && !IsDieing && !isAttacking && !IsWaiting || IsChasing)
             GoToPlayerZ();
 
@@ -83,12 +81,16 @@ public class NuovoMonster : MonsterBase
     private void GoToPlayerZ()
     {
         var zPos= player.transform.position.z;
-        if(zPos - transform.position.z < 5)
+        if(Mathf.Abs(zPos - transform.position.z )< 5)
           transform.position = new Vector3(transform.position.x, transform.position.y, Mathf.Lerp(transform.position.z, zPos, Time.deltaTime));
     }
 
+
     private void FixedUpdate()
     {
+        if (!IsInited)
+            return;
+
         Move();
         ReturnToOriginalPosition();
     }
@@ -104,7 +106,8 @@ public class NuovoMonster : MonsterBase
     
     public override void Move()
     {
-        if(!player)
+
+        if(!player || !CanMove)
             return;
         targetPosition = player.transform.position;
         // 추적 상태일 때만 이동 처리
@@ -140,39 +143,20 @@ public class NuovoMonster : MonsterBase
     // 피격 구현
     public override void Hit(int damage, int stunDamage, Vector3 attackFrom)
     {
-        if (Mathf.Approximately(attackFrom.magnitude, Vector3.negativeInfinity.magnitude))
-            attackFrom = player.transform.position;
-        
-        
-        isAttacking = false;
-        AnimationUtil.SetBool(animator, ParamHash.BIsAttack, false);
-        
-        AnimationUtil.SetTrigger(animator, ParamHash.THit);
-		TakeDamage(damage, stunDamage);
-        WidgetManager.Instance.TryGetWidget("BattleUI", out var battleUI);
-        ((BattleUI)battleUI).AddMp(10);
-        isHitting = true;
-        if(LastAttackType == LastAttackType.PlayerNormalAttack)
-            catchableMonster.KnockBackHandler.ApplyKnockback(collider.bounds.center, transform.position - attackFrom, KnockbackForce);
-		// 히트 이펙트 재생
-		//if (hitEffect != null)
-		//    hitEffect.Play();
-        PlayMaterialTween("_FresnelValue",  0.0f, 1.0f, 0.2f);
-
-        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Monster/SFX_Mon_Hit", FMODPlus.AudioType.SFX, transform.position);
-        
-        StartCoroutine(ResetHitEffect(0.4f));
+        base.Hit(damage, stunDamage, attackFrom);   
     }
 
-    private IEnumerator ResetHitEffect(float hitEffectDuration)
+    protected override IEnumerator ResetHitEffect(float hitEffectDuration)
     {
-        yield return new WaitForSeconds(hitEffectDuration);
-
-        PlayMaterialTween("_FresnelValue", 1.0f, 0.0f, 0.2f);
+        yield return base.ResetHitEffect(hitEffectDuration);
     }
+    
     // 사망 구현
     public override void Die()
     {
+        if (!IsInited)
+            return;
+
         if (IsDieing)
             return;
         // 사망 이펙트 재생
@@ -180,6 +164,11 @@ public class NuovoMonster : MonsterBase
             deathEffect.Play();
         DevLog.Log(LastAttackType);
         IsDieing = true;
+
+        //캐취를 당하고 있을 경우 EndCatch호출 (메소드에서 매개변수를 사용을 안해 true을 일단 적음)
+        if (isCatching)
+            CatchManager.Instance.EndCatch(true);
+
 
         AnimationUtil.SetTrigger(animator, ParamHash.TDie);
         AnimationUtil.SetBool(animator, ParamHash.BIsDie, true);
@@ -229,7 +218,9 @@ public class NuovoMonster : MonsterBase
     // 공격 패턴 구현
     public override void Attack(int attackType)
     {
-        if (isStunned || isAttacking)
+        if (!IsInited)
+            return;
+        if (isStunned || isAttacking || !CanMove)
             return;
         
         var dir = player.transform.position - transform.position;
@@ -267,9 +258,7 @@ public class NuovoMonster : MonsterBase
     }
     public override void AniEventAttackAreaStart()
     {
-        
         ApplyDamageToPlayer(currentAttackType);
-        
     }
     
     public override void AniEventAttackAreaEnd()
@@ -278,14 +267,14 @@ public class NuovoMonster : MonsterBase
     }
     private void ApplyDamageToPlayer(int attacktype)
     {
-        var hitColliders = Physics.OverlapSphere(transform.position, AttackRange);
+        var hitColliders = Physics.OverlapSphere(transform.position + transform.forward * (AttackRange), AttackRange);
         if (attacktype == 0)//나중에 파라미터로 받아오는 것으로 수정 필요
         {
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Nuovo/SFX_NU_Attack1", FMODPlus.AudioType.SFX, transform.position);
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Nuovo/SFX_NU_Attack/SFX_NU_Attack1_Swing", FMODPlus.AudioType.SFX, transform.position);
         }
         else if (attacktype == 1)
         {
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Nuovo/SFX_NU_Attack2", FMODPlus.AudioType.SFX, transform.position);
+            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Nuovo/SFX_NU_Attack/SFX_NU_Attack2_Sting", FMODPlus.AudioType.SFX, transform.position);
         }
 
         foreach (var hitCollider in hitColliders)
@@ -294,7 +283,6 @@ public class NuovoMonster : MonsterBase
             {
                 var player = hitCollider.GetComponent<Player>();
                     
-
                 player.TakeDamage(damage,transform.position);
                 break;
             }
@@ -305,6 +293,9 @@ public class NuovoMonster : MonsterBase
 
     public override void Stun(float duration)
     {
+        if (!IsInited)
+            return;
+
         isHitting = false;
         if (isStunned || currentStunPoint > 0)
             return;
@@ -416,6 +407,8 @@ public class NuovoMonster : MonsterBase
     // 회전 구현
     public override void RotateTo(Vector3 targetDirection)
     {
+        if (!IsInited)
+            return;
         // 기절 상태면 회전하지 않음
         if (isStunned)
             return;
@@ -481,6 +474,9 @@ public class NuovoMonster : MonsterBase
 
     private bool ReturnRoutine()
     {
+        if (!IsInited)
+            return false;
+
         // 이동 애니메이션 시작
         AnimationUtil.SetBool(animator, ParamHash.BIsRun, true);
 
