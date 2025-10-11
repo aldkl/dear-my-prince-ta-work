@@ -14,7 +14,7 @@ public class SaccoMonster : MonsterBase
     [SerializeField] private ParticleSystem deathEffect;
     [SerializeField] private ParticleSystem StunEffect;
     [SerializeField] private GameObject projective;
-
+    [SerializeField] private Transform projectiveStartPosition;
 
     private bool isAttacking = false;
 
@@ -162,6 +162,11 @@ public class SaccoMonster : MonsterBase
             deathEffect.Play();
         DevLog.Log(LastAttackType);
         IsDieing = true;
+
+        //캐취를 당하고 있을 경우 EndCatch호출 (메소드에서 매개변수를 사용을 안해 true을 일단 적음)
+        if (isCatching)
+            CatchManager.Instance.EndCatch(true);
+
         CanMove = false;
 
         AnimationUtil.SetTrigger(animator, ParamHash.TDie);
@@ -222,6 +227,8 @@ public class SaccoMonster : MonsterBase
         AnimationUtil.SetBool(animator, ParamHash.BIsAttack, true);
         AnimationUtil.SetBool(animator, ParamHash.BIsRun, false);
         AnimationUtil.SetInt(animator, ParamHash.IAttackType, attackType);
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_SA_Attack1_MagicCircle", FMODPlus.AudioType.SFX, transform.position);
+
         var eventFunc = animator.GetBehaviour<AnimationCallBack>();
         if (eventFunc != null) {
             eventFunc.SetEndEvent(AttackEnd);
@@ -238,9 +245,12 @@ public class SaccoMonster : MonsterBase
         Vector3 dir = player.transform.position - transform.position;
         //Vector3 dir = transform.forward;  
         dir.Normalize();
-        projectiveobj.gameObject.transform.position = transform.position;
-        projectiveobj.gameObject.transform.position += Vector3.up * 2;
-        projectiveobj.init(damage, 5, ProjectiveBase.UnitNation.MONSTER, dir);
+        if (projectiveStartPosition != null)
+            projectiveobj.gameObject.transform.position = projectiveStartPosition.position;
+        projectiveobj.init(damage, 15, ProjectiveBase.UnitNation.MONSTER, dir);
+        
+        FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_SA_Attack1_Projectile", FMODPlus.AudioType.SFX, transform.position);
+
     }
 
     private void AttackEnd() {
@@ -267,9 +277,8 @@ public class SaccoMonster : MonsterBase
             Vector3 dir = player.transform.position - transform.position;  
             //Vector3 dir = transform.forward;  
             dir.Normalize();
-    
-            projectiveobj.gameObject.transform.position = transform.position;
-            projectiveobj.gameObject.transform.position += Vector3.up * 2;
+            if(projectiveStartPosition != null)
+            projectiveobj.gameObject.transform.position = projectiveStartPosition.position;
             projectiveobj.init(damage, 5, ProjectiveBase.UnitNation.MONSTER, dir);
             //ApplyDamageToPlayer(attackType);
             await UniTask.Delay(TimeSpan.FromSeconds(AttackSpeed * 2f / 5f), cancellationToken: cancellationToken);
@@ -301,14 +310,8 @@ public class SaccoMonster : MonsterBase
     private void ApplyDamageToPlayer(int attacktype)
     {
         var hitColliders = Physics.OverlapSphere(transform.position, AttackRange);
-        if (attacktype == 0)//나중에 파라미터로 받아오는 것으로 수정 필요
-        {
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_NU_Attack1", FMODPlus.AudioType.SFX, transform.position);
-        }
-        else if (attacktype == 1)
-        {
-            FMODManager.Instance.PlayOneShot("event:/Master/SFX/Sacco/SFX_NU_Attack2", FMODPlus.AudioType.SFX, transform.position);
-        }
+
+
 
         foreach (var hitCollider in hitColliders)
         {
