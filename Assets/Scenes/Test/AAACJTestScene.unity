@@ -328785,33 +328785,9 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: cutscenePlayer
-      value: 
-      objectReference: {fileID: 1240638306}
-    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: copyRotationOnReturn
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: zeroVelocityOnReturn
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: hideRealPlayerByRenderers
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 976778232525903451, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: extraRendererLayers.m_Bits
-      value: 128
-      objectReference: {fileID: 0}
     - target: {fileID: 1428362621832143922, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_Name
       value: FO_CutSceneBox
-      objectReference: {fileID: 0}
-    - target: {fileID: 1428362621832143922, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2106649520955095600, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_LocalPosition.x
@@ -328853,20 +328829,7 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7859419225158196224, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: m_Size.x
-      value: 4.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 7859419225158196224, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: m_Size.y
-      value: 25.02
-      objectReference: {fileID: 0}
-    - target: {fileID: 7859419225158196224, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
-      propertyPath: m_Size.z
-      value: 11.37
-      objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 1097013901741493369, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

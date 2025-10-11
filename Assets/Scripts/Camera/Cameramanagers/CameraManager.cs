@@ -119,9 +119,20 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     // ====================== 외부 공개 API (기존 시그니처 유지) ======================
 
     // --- Cutscene ---
-    public bool PlayCutscene(CutsceneId id) => cutsceneSvc?.Play(id, FindDefaultPlayer()) ?? false;
-    public bool PlayCutscene(CutsceneId id, GameObject playerRoot) => cutsceneSvc?.Play(id, playerRoot) ?? false;
-
+    public bool PlayCutscene(CutsceneId id)
+        => cutsceneSvc != null && cutsceneSvc.Play(id, FindDefaultPlayer());
+    public bool PlayCutscene(CutsceneId id, GameObject playerRoot)
+        => cutsceneSvc != null && cutsceneSvc.Play(id, playerRoot);
+    public bool PlayCutscene(
+        CutsceneId id,
+        GameObject playerRoot,
+        Transform endTeleportPoint,
+        bool useFade, float fadeOut, float fadeWait, float fadeIn)
+        => cutsceneSvc != null && cutsceneSvc.Play(
+            id, playerRoot, endTeleportPoint,
+            useFade, fadeOut, fadeWait, fadeIn
+        );
+    
     // --- Settings ---
     public void ApplySettings(CameraSettings settings, float duration = -1)
     {

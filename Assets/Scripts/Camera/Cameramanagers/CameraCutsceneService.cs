@@ -1,13 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
-/// <summary>
-/// 컷신 재생/종료 + 플레이어/Supporter 렌더러 토글을 담당
-/// </summary>
 public sealed class CameraCutsceneService
 {
+    // --- 주입 ---
     private readonly PlayableDirector director;
     private readonly TimelineAsset[] timelines;
     private readonly GameObject cutscenePlayer;
@@ -19,12 +19,17 @@ public sealed class CameraCutsceneService
     private readonly bool copyRotationOnReturn;
     private readonly bool zeroVelocityOnReturn;
 
+    // --- 상태 ---
     private readonly List<(Renderer r, bool wasEnabled)> rendererCache = new();
-
     private GameObject currentPlayerRoot;
     private Rigidbody currentPlayerRb;
     private bool subscribed;
     private bool isPlaying;
+
+    // 컷별 파라미터
+    private Transform endTeleportPoint;
+    private bool useFade;
+    private float fadeOut, fadeWait, fadeIn;
 
     public CameraCutsceneService(
         PlayableDirector director,
@@ -48,11 +53,34 @@ public sealed class CameraCutsceneService
         this.copyRotationOnReturn = copyRotationOnReturn;
         this.zeroVelocityOnReturn = zeroVelocityOnReturn;
 
-        if (this.director) this.director.extrapolationMode = this.wrapMode;
+        if (this.director)
+            this.director.extrapolationMode = this.wrapMode;
     }
 
+    // ------------------------ Public API ------------------------
+
     public bool Play(CameraManager.CutsceneId id, GameObject playerRoot)
+        => Play(id, playerRoot, null, false, 0f, 0f, 0f);
+
+    public bool Play(CameraManager.CutsceneId id, GameObject playerRoot,
+                     Transform endTeleportPoint, bool useFade, float fadeOut, float fadeWait, float fadeIn)
     {
+        if (!ValidateAndCache(id, playerRoot, out int idx)) return false;
+
+        CachePerCutParameters(endTeleportPoint, useFade, fadeOut, fadeWait, fadeIn);
+        PrepareForPlay();
+
+        SubscribeDirector();
+        isPlaying = true;
+        director.Play(timelines[idx]);
+        return true;
+    }
+
+    // ------------------------ 공통 로직 ------------------------
+
+    private bool ValidateAndCache(CameraManager.CutsceneId id, GameObject playerRoot, out int timelineIndex)
+    {
+        timelineIndex = -1;
         if (isPlaying || director == null || timelines == null) return false;
 
         int idx = (int)id;
@@ -61,54 +89,48 @@ public sealed class CameraCutsceneService
             Debug.LogError($"[CutsceneService] 타임라인 누락: {id}");
             return false;
         }
+        timelineIndex = idx;
 
-        currentPlayerRoot = playerRoot != null ? playerRoot : GameObject.FindGameObjectWithTag("Player")?.transform.root.gameObject;
-        currentPlayerRb   = currentPlayerRoot ? currentPlayerRoot.GetComponent<Rigidbody>() : null;
+        currentPlayerRoot = playerRoot != null
+            ? playerRoot
+            : GameObject.FindGameObjectWithTag("Player")?.transform.root.gameObject;
 
-        if (hideByRenderers && currentPlayerRoot != null)
-        {
-            HidePlayerAndExtras();
-
-            // Supporter(Object008) 렌더러도 OFF
-            var playerComp = currentPlayerRoot.GetComponentInChildren<Player>(true);
-            if (playerComp != null)
-            {
-                GameObject supporterRoot = null;
-                try { supporterRoot = playerComp.GetSupporterGameObject(); } catch { }
-                if (supporterRoot != null)
-                {
-                    Transform entry = supporterRoot.transform.Find("Object008") ?? supporterRoot.transform;
-                    foreach (var r in entry.GetComponentsInChildren<Renderer>(true))
-                    {
-                        if (r && r.enabled)
-                        {
-                            rendererCache.Add((r, true));
-                            r.enabled = false;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (cutscenePlayer && !cutscenePlayer.activeSelf) cutscenePlayer.SetActive(true);
-
-        // 프로젝트 로직 유지
-        MonsterPoolManager.Instance.MonsterAllStopPlay(false);
-        MonsterPoolManager.Instance.PlayerStopPlay(false);
-
-        Subscribe();
-        isPlaying = true;
-        director.Play(timelines[idx]);
+        currentPlayerRb = currentPlayerRoot ? currentPlayerRoot.GetComponent<Rigidbody>() : null;
         return true;
     }
 
-    private void Subscribe()
+    private void CachePerCutParameters(Transform endPoint, bool useFade, float outT, float waitT, float inT)
+    {
+        endTeleportPoint = endPoint;
+        this.useFade = useFade;
+        fadeOut  = Mathf.Max(0f, outT);
+        fadeWait = Mathf.Max(0f, waitT);
+        fadeIn   = Mathf.Max(0f, inT);
+    }
+
+    private void PrepareForPlay()
+    {
+        if (hideByRenderers && currentPlayerRoot != null)
+        {
+            HidePlayerAndExtras();
+            HideSupporterIfExists();
+        }
+
+        if (cutscenePlayer && !cutscenePlayer.activeSelf)
+            cutscenePlayer.SetActive(true);
+
+        // 프로젝트 로직: 정지
+        MonsterPoolManager.Instance.MonsterAllStopPlay(false);
+        MonsterPoolManager.Instance.PlayerStopPlay(false);
+    }
+
+    private void SubscribeDirector()
     {
         if (subscribed || director == null) return;
         director.stopped += OnDirectorStopped;
         subscribed = true;
     }
-    private void Unsubscribe()
+    private void UnsubscribeDirector()
     {
         if (!subscribed || director == null) return;
         director.stopped -= OnDirectorStopped;
@@ -117,34 +139,100 @@ public sealed class CameraCutsceneService
 
     private void OnDirectorStopped(PlayableDirector d)
     {
-        // 위치/회전 복귀
-        if (cutscenePlayer && currentPlayerRoot)
+        // 이벤트는 즉시 해제
+        UnsubscribeDirector();
+
+        if (useFade)
         {
-            currentPlayerRoot.transform.position = cutscenePlayer.transform.position;
-            if (copyRotationOnReturn)
-                currentPlayerRoot.transform.rotation = cutscenePlayer.transform.rotation;
+            // 원하는 순서: FadeOut -> (검은화면) 텔포 & 렌더러 ON -> FadeIn
+            HandleFadeSequence().Forget();
         }
-        if (zeroVelocityOnReturn && currentPlayerRb) currentPlayerRb.linearVelocity = Vector3.zero;
+        else
+        {
+            // 페이드 안 쓰면 즉시 적용
+            TeleportAndRestore();   // 텔포 + 렌더러 복구 + 배우 OFF + 재개
+            FinalizeAfterCut();     // 상태 정리
+        }
+    }
+
+    private async UniTask HandleFadeSequence()
+    {
+        // 1) FadeOut(완전 검은 화면)  :contentReference[oaicite:1]{index=1}
+        await FadeSystem.FadeOut(fadeOut);
+
+        // 2) 필요시 대기
+        if (fadeWait > 0.3f)
+            await UniTask.Delay(TimeSpan.FromSeconds(fadeWait), DelayType.DeltaTime, PlayerLoopTiming.Update);
+
+        // 3) (검은 화면인 채) 텔포 & 렌더러 ON & 배우 OFF & 게임 재개
+        TeleportAndRestore();
+
+        // 4) FadeIn(씬을 드러냄)  :contentReference[oaicite:2]{index=2}
+        await FadeSystem.FadeIn(fadeIn);
+
+        // 5) 상태 정리
+        FinalizeAfterCut();
+    }
+
+    // --- 텔레포트 & 렌더러 복구(상태는 남겨둠) ---
+    private void TeleportAndRestore()
+    {
+        if (currentPlayerRoot)
+        {
+            Vector3 pos; Quaternion rot;
+
+            if (endTeleportPoint != null)
+            {
+                pos = endTeleportPoint.position;
+                rot = endTeleportPoint.rotation;
+            }
+            else if (cutscenePlayer)
+            {
+                pos = cutscenePlayer.transform.position;
+                rot = cutscenePlayer.transform.rotation;
+            }
+            else
+            {
+                pos = currentPlayerRoot.transform.position;
+                rot = currentPlayerRoot.transform.rotation;
+            }
+
+            currentPlayerRoot.transform.SetPositionAndRotation(
+                pos,
+                copyRotationOnReturn ? rot : currentPlayerRoot.transform.rotation
+            );
+
+            if (zeroVelocityOnReturn && currentPlayerRb != null)
+                currentPlayerRb.linearVelocity = Vector3.zero; // 프로젝트 확장 프로퍼티 존중
+        }
 
         if (hideByRenderers) RestoreRenderers();
         if (cutscenePlayer)  cutscenePlayer.SetActive(false);
 
-        // 프로젝트 로직 되돌리기
+        // 게임 재개(화면은 아직 검은 상태, FadeIn으로 드러남)
         MonsterPoolManager.Instance.MonsterAllStopPlay(true);
         MonsterPoolManager.Instance.PlayerStopPlay(true);
-
-        currentPlayerRoot = null;
-        currentPlayerRb   = null;
-        isPlaying = false;
-        Unsubscribe();
     }
 
-    // ---- 렌더러 토글 ----
+    // --- 컷 종료 후 상태 변수 초기화 ---
+    private void FinalizeAfterCut()
+    {
+        currentPlayerRoot = null;
+        currentPlayerRb   = null;
+        isPlaying         = false;
+
+        endTeleportPoint = null;
+        useFade = false;
+        fadeOut = fadeWait = fadeIn = 0f;
+    }
+
+    // ------------------------ 렌더러 토글 ------------------------
+
     private void HidePlayerAndExtras()
     {
         rendererCache.Clear();
 
-        // 플레이어 내부
+        // 플레이어 내부 렌더러 OFF
         foreach (var r in currentPlayerRoot.GetComponentsInChildren<Renderer>(true))
         {
             rendererCache.Add((r, r.enabled));
@@ -154,7 +242,7 @@ public sealed class CameraCutsceneService
         // 플레이어 외부(무기/의상 등) : 레이어+반경 필터
         if (extraRendererLayers.value != 0 && extraSearchRadius > 0f)
         {
-            var all = Object.FindObjectsOfType<Renderer>(true);
+            var all = UnityEngine.Object.FindObjectsOfType<Renderer>(true);
             Vector3 center = currentPlayerRoot.transform.position;
             float r2 = extraSearchRadius * extraSearchRadius;
 
@@ -166,6 +254,26 @@ public sealed class CameraCutsceneService
                 if ((r.transform.position - center).sqrMagnitude > r2) continue;
 
                 rendererCache.Add((r, r.enabled));
+                r.enabled = false;
+            }
+        }
+    }
+
+    private void HideSupporterIfExists()
+    {
+        var playerComp = currentPlayerRoot.GetComponentInChildren<Player>(true);
+        if (playerComp == null) return;
+
+        GameObject supporterRoot = null;
+        try { supporterRoot = playerComp.GetSupporterGameObject(); } catch { }
+        if (supporterRoot == null) return;
+
+        Transform entry = supporterRoot.transform.Find("Object008") ?? supporterRoot.transform;
+        foreach (var r in entry.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r && r.enabled)
+            {
+                rendererCache.Add((r, true));
                 r.enabled = false;
             }
         }
