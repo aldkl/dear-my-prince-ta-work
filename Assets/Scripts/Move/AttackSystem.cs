@@ -63,6 +63,7 @@ public class AttackSystem : MonoBehaviour
     public event Action OnDashAttackEnd;
 
     // 프로퍼티
+    private Func<int> GetHp { get; set; }
     public bool IsAttacking => isAttacking || isJumpAttacking;
     public bool CanAttack => canAttack && !isJumpAttacking && !isDashAttacking;
     public bool CanJumpAttack => canJumpAttack && !isAttacking && !isDashAttacking;
@@ -120,7 +121,7 @@ public class AttackSystem : MonoBehaviour
         }
         
     }
-    public void SetData(CharacterData data)
+    public void SetData(CharacterData data, Func<int> callback)
     {
         normalAttackDmg.Add(data.Char_Atk1);
         normalAttackDmg.Add(data.Char_Atk2);
@@ -130,7 +131,10 @@ public class AttackSystem : MonoBehaviour
         normalAttackStunDmg.Add(data.Char_StunAtk2);
         normalAttackStunDmg.Add(data.Char_StunAtk3);
         normalAttackStunDmg.Add(data.Char_StunAtk4);
+        GetHp = callback;
     }
+
+
     private void ValidateComponents()
     {
         if (rb == null) Debug.LogWarning("Rigidbody 컴포넌트가 없습니다.");
@@ -224,7 +228,17 @@ public class AttackSystem : MonoBehaviour
         // 대상에게 데미지 적용 (MonsterBase의 TakeDamage 사용)
         //targetMonster.TakeDamage(damage);
         targetMonster.LastAttackType = LastAttackType.PlayerNormalAttack;
+        var remainedHP = targetMonster.GetHealthPercentage();
+        var buff1 = DecoManager.Instance.GetDeco(GeneralExecutionDecoItem.StaticItemId).Deco_BuffValue1;
+        if (GeneralExecutionDecoItem.IsTriggered && remainedHP < buff1)
+            damage = 999999;
         targetMonster.Hit(damage, stunDamage, transform.position);
+        
+        //TODO: 이거 플레이어에서 HitLag하는거로 바꿨음
+        if (currentComboCount == 3)
+        {
+            GameConfig.Inst.TriggerHitLag(0.005f, 0.15f).Forget();
+        }
         // ParticleManager.Instance.PlayParticleAsync("attack",
         //         Vector3.Lerp(transform.position + Vector3.up * 2, monsterCollider.transform.position + Vector3.back,
         //             0.8f))
@@ -247,6 +261,12 @@ public class AttackSystem : MonoBehaviour
             damage = dashAttackDamage;
         }
 
+        if (ImFineDecoItem.IsTriggered && GetHp.Invoke() == 100)
+        {
+            var value = DecoManager.Instance.GetDeco(ImFineDecoItem.StaticItemId).Deco_BuffValue1;
+            damage += value;
+        }
+        
         return damage;
     }
     

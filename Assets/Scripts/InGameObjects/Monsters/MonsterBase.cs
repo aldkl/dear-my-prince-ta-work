@@ -209,6 +209,19 @@ public abstract class MonsterBase : MonoBehaviour
         GetPlayerAsync().Forget();
         CanMove = true;
         IsInited = true;
+        SetMaterialPropertyForAll("_FresnelValue", 0f);
+
+        //자식 오브젝트 활성화
+        GameObject Capsuleobject = transform.Find("Capsule").gameObject;
+        if (Capsuleobject != null)
+        {
+            var capsulecollidercomponent = Capsuleobject.GetComponent<CapsuleCollider>(); ;
+            if (capsulecollidercomponent != null) { 
+                capsulecollidercomponent.enabled = true;
+            }
+        }
+
+
         return UniTask.CompletedTask;
     }
 
@@ -448,18 +461,25 @@ public abstract class MonsterBase : MonoBehaviour
 
     protected void PlayMaterialTween(string propertyName, float startValue, float endValue, float duration = 1)
     {
-        // 기존 트윈이 있다면 정리
-        DOTween.Kill(this, "HitEffect" + GetInstanceID());
+        string tweenId = "HitEffect" + GetInstanceID();
+        DOTween.Kill(this, tweenId);
 
-        // 0에서 1로 증가했다가 다시 0으로 감소하는 애니메이션
-        DOTween.To(() => 0f, value => SetMaterialPropertyForAll(propertyName, value), startValue, duration)
+        // 첫 번째: startValue에서 endValue로
+        DOTween.To(() => startValue, 
+                value => SetMaterialPropertyForAll(propertyName, value), 
+                endValue, 
+                duration)
             .SetEase(Ease.OutQuad)
-            .SetId("HitEffect" + GetInstanceID())
+            .SetId(tweenId)
             .OnComplete(() =>
             {
-                DOTween.To(() => 1f, value => SetMaterialPropertyForAll(propertyName, value), endValue, duration)
+                // 두 번째: endValue에서 startValue로
+                DOTween.To(() => endValue, 
+                        value => SetMaterialPropertyForAll(propertyName, value), 
+                        startValue, 
+                        duration)
                     .SetEase(Ease.InQuad)
-                    .SetId("HitEffect" + GetInstanceID());
+                    .SetId(tweenId);
             });
     }
 
@@ -482,7 +502,8 @@ public abstract class MonsterBase : MonoBehaviour
         PlayMaterialTween("_FresnelValue",  0.0f, 1.0f, 0.2f);
 
         FMODManager.Instance.PlayOneShot("event:/Master/SFX/Monster/SFX_Mon_Hit", FMODPlus.AudioType.SFX, transform.position);
-        GameConfig.Inst.TriggerHitLag(0.005f, 0.15f).Forget();
+        
+        
         
         StartCoroutine(ResetHitEffect(0.4f));
     }
@@ -495,6 +516,10 @@ public abstract class MonsterBase : MonoBehaviour
     }
     // 사망 시 호출되는 함수
     public abstract void Die();
+
+    // 사망 애니메이션이 끝날 때 objectpool로 리턴하는 함수 (애니메이션 event를 사용함)
+
+
     public abstract void Move();
 
     // 공격 패턴을 실행하는 함수
