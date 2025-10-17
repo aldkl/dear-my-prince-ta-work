@@ -82,7 +82,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     // 과도한 밝기를 방지하기 위해 light.color를 saturate()
     // 추가 조명은 가산적이므로 강도 감소
     //return litOrShadowArea * (isAdditionalLight ? _AdditionalLightIntensity : 1);
-    return saturate(light.color) * lightAttenuationRGB * (isAdditionalLight ? _AdditionalLightIntensity : 1) + specular;
+    return light.color * (lightAttenuationRGB + specular) * (isAdditionalLight ? _AdditionalLightIntensity : 1);
 }
 
 
