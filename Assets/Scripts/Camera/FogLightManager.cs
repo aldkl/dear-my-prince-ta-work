@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class FogLightManager : MonoBehaviour
 {
     public static FogLightManager Instance { get; private set; }
 
     [Header("Selection Policy")]
-    [SerializeField] private bool preferHigherPriority = true;
-    [SerializeField] private bool tiebreakNearest = true;           // 우선순위가 같으면 플레이어와 더 가까운 존 선택
-    [SerializeField] private float rebindPollSeconds = 0.5f;         // 텔포 후 짧게 폴링해서 박스 진입 시 교체
+    [SerializeField] private bool  preferHigherPriority = true;
+    [SerializeField] private bool  tiebreakNearest      = true;
+    [SerializeField] private float rebindPollSeconds    = 0.5f;
 
     [Header("Directional Light")]
     [SerializeField] private string directionalLightTag = "DirectionalLight";
@@ -19,27 +20,37 @@ public class FogLightManager : MonoBehaviour
 
     [Header("Global Fallback (optional)")]
     [Tooltip("없으면 베이스 스냅샷으로 복귀. 있으면 우선 이 볼륨 설정을 사용.")]
-    [SerializeField] private bool useGlobalFallback = false;         // 전역 폴백 세팅을 쓸지
-    [SerializeField] private FogLightSettingsSO globalFallback;      // 전역 폴백 타깃 세팅 (원하면 지정)
+    [SerializeField] private bool useGlobalFallback = false;
+    [SerializeField] private FogLightSettingsSO globalFallback;
 
     private readonly HashSet<FogLightZone> _active = new();
     private FogLightZone _current;
 
     private Tween _tween;
-    private float _lastDuration = 0.35f; // 마지막 전환 지속시간 (없으면 기본값)
+    private float _lastDuration = 0.35f;
 
-    // ---- 전역 상태 스냅샷 ----
+    // ---- 스냅샷 ----
     private struct Snapshot
     {
-        public bool fogEnabled;
+        // Fog
+        public bool  fogEnabled;
         public float fogStart;
         public float fogEnd;
         public Color fogColor;
 
-        public bool hasLight;
-        public Color lightColor;
-        public float lightIntensity;
+        // Dir Light
+        public bool   hasLight;
+        public Color  lightColor;
+        public float  lightIntensity;
         public Texture lightCookie;
+
+        // Environment Lighting (Ambient)
+        public AmbientMode ambientMode;
+        public Color ambientSky;
+        public Color ambientEq;
+        public Color ambientGround;
+        public Color ambientFlat;
+        public float ambientIntensity;
     }
 
     private Snapshot _baseSnap;
@@ -50,7 +61,6 @@ public class FogLightManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
 
-        // Directional Light 찾기
         var obj = GameObject.FindGameObjectWithTag(directionalLightTag);
         if (obj != null)
         {
@@ -69,19 +79,29 @@ public class FogLightManager : MonoBehaviour
 
     private void CaptureBaseSnapshot()
     {
+        // Fog
         _baseSnap.fogEnabled = RenderSettings.fog;
-        _baseSnap.fogStart = RenderSettings.fogStartDistance;
-        _baseSnap.fogEnd   = RenderSettings.fogEndDistance;
-        _baseSnap.fogColor = RenderSettings.fogColor;
+        _baseSnap.fogStart   = RenderSettings.fogStartDistance;
+        _baseSnap.fogEnd     = RenderSettings.fogEndDistance;
+        _baseSnap.fogColor   = RenderSettings.fogColor;
 
+        // Dir Light
         if (dirLight != null)
         {
-            _baseSnap.hasLight = true;
-            _baseSnap.lightColor = dirLight.color;
+            _baseSnap.hasLight       = true;
+            _baseSnap.lightColor     = dirLight.color;
             _baseSnap.lightIntensity = dirLight.intensity;
-            _baseSnap.lightCookie = dirLight.cookie;
+            _baseSnap.lightCookie    = dirLight.cookie;
         }
         else _baseSnap.hasLight = false;
+
+        // Environment Lighting (Ambient)
+        _baseSnap.ambientMode      = RenderSettings.ambientMode;
+        _baseSnap.ambientSky       = RenderSettings.ambientSkyColor;
+        _baseSnap.ambientEq        = RenderSettings.ambientEquatorColor;
+        _baseSnap.ambientGround    = RenderSettings.ambientGroundColor;
+        _baseSnap.ambientFlat      = RenderSettings.ambientLight;
+        _baseSnap.ambientIntensity = RenderSettings.ambientIntensity;
 
         _baseCaptured = true;
     }
@@ -101,16 +121,12 @@ public class FogLightManager : MonoBehaviour
         SwitchToBest(zone.Settings.transitionDuration);
     }
 
-    // 텔포 후 현재 좌표 기준 재바인딩
     public IEnumerator RebindAfterTeleport(Transform player)
     {
         yield return new WaitForFixedUpdate();
         Physics.SyncTransforms();
 
-        // OnTriggerStay 보정 전에 안전하게 한 번 스냅
         RebuildActiveSetByPosition(player.position);
-
-        // 즉시 스위치 & 잠깐 폴링
         SwitchToBest(_lastDuration);
 
         float t = 0f;
@@ -119,13 +135,12 @@ public class FogLightManager : MonoBehaviour
             yield return null;
             t += Time.unscaledDeltaTime;
 
-            // 이동하면서 존에 들어갈 수 있으니 재평가
             RebuildActiveSetByPosition(player.position);
             SwitchToBest(_lastDuration);
         }
     }
 
-    // ---- 내부 로직 ----
+    // ---- 내부 ----
     private void RebuildActiveSetByPosition(Vector3 worldPos)
     {
         _active.Clear();
@@ -145,7 +160,6 @@ public class FogLightManager : MonoBehaviour
 
         if (best == null)
         {
-            // 존이 없을 때: 전역 폴백 > 베이스 스냅으로 복귀
             if (useGlobalFallback && globalFallback != null)
                 ApplySettings(globalFallback, _lastDuration);
             else
@@ -158,7 +172,6 @@ public class FogLightManager : MonoBehaviour
         ApplySettings(best.Settings, best.Settings.transitionDuration);
     }
 
-
     private FogLightZone PickBestZone()
     {
         if (_active.Count == 0) return null;
@@ -166,7 +179,7 @@ public class FogLightManager : MonoBehaviour
         TryGetPlayer(out var player);
 
         var ordered = _active
-            .OrderByDescending(z => preferHigherPriority ? z.Priority : 0)  // 항상 IOrderedEnumerable 반환
+            .OrderByDescending(z => preferHigherPriority ? z.Priority : 0)
             .ThenBy(z =>
             {
                 if (!(tiebreakNearest && player != null)) return 0f;
@@ -183,22 +196,22 @@ public class FogLightManager : MonoBehaviour
         player = null;
         var bc = BattleController.Instance;
         if (bc == null) return false;
-        player = bc.ReGetPlayer().transform;
+        var reGotPlayer = bc.ReGetPlayer();
+        if (reGotPlayer == null) return false;
+        player = reGotPlayer.transform;
         return player != null;
     }
 
     private static bool ContainsPoint(Collider col, Vector3 worldPos)
     {
-        // 회전/스케일까지 포함한 OBB 판정
         if (col is BoxCollider box)
         {
             var local = box.transform.InverseTransformPoint(worldPos) - box.center;
-            var half = box.size * 0.5f;
+            var half  = box.size * 0.5f;
             return Mathf.Abs(local.x) <= half.x + 1e-4f &&
                    Mathf.Abs(local.y) <= half.y + 1e-4f &&
                    Mathf.Abs(local.z) <= half.z + 1e-4f;
         }
-        // 다른 콜라이더라면 AABB 기준으로 근사
         return col.bounds.Contains(worldPos);
     }
 
@@ -213,8 +226,12 @@ public class FogLightManager : MonoBehaviour
 
         if (target.enableFogOnTrigger) RenderSettings.fog = true;
 
+        // 미리 Ambient 모드 지정(이 모드의 값이 화면에 반영됨)
+        RenderSettings.ambientMode = target.ambientMode;
+
         var seq = DOTween.Sequence();
 
+        // Fog
         seq.Join(DOTween.To(() => RenderSettings.fogStartDistance,
                             v => RenderSettings.fogStartDistance = v,
                             target.fogStartDistance, duration)
@@ -230,14 +247,39 @@ public class FogLightManager : MonoBehaviour
                             target.fogColor, duration)
                         .SetEase(target.transitionCurve));
 
+        // Environment Lighting (모드에 상관 없이 안전하게 모두 트윈)
+        seq.Join(DOTween.To(() => RenderSettings.ambientSkyColor,
+                            v => RenderSettings.ambientSkyColor = v,
+                            target.ambientSkyColor, duration)
+                        .SetEase(target.transitionCurve));
+
+        seq.Join(DOTween.To(() => RenderSettings.ambientEquatorColor,
+                            v => RenderSettings.ambientEquatorColor = v,
+                            target.ambientEquatorColor, duration)
+                        .SetEase(target.transitionCurve));
+
+        seq.Join(DOTween.To(() => RenderSettings.ambientGroundColor,
+                            v => RenderSettings.ambientGroundColor = v,
+                            target.ambientGroundColor, duration)
+                        .SetEase(target.transitionCurve));
+
+        seq.Join(DOTween.To(() => RenderSettings.ambientLight,
+                            v => RenderSettings.ambientLight = v,
+                            target.ambientLight, duration)
+                        .SetEase(target.transitionCurve));
+
+        seq.Join(DOTween.To(() => RenderSettings.ambientIntensity,
+                            v => RenderSettings.ambientIntensity = v,
+                            target.ambientIntensity, duration)
+                        .SetEase(target.transitionCurve));
+
+        // Directional Light
         if (dirLight != null)
         {
             seq.Join(dirLight.DOIntensity(target.lightIntensity, duration)
                              .SetEase(target.transitionCurve));
             seq.Join(dirLight.DOColor(target.lightColor, duration)
                              .SetEase(target.transitionCurve));
-
-            // 쿠키는 트윈 완료 시 교체 (중간 프레임 간섭 방지)
             seq.OnComplete(() => { dirLight.cookie = target.cookie; });
         }
 
@@ -249,8 +291,10 @@ public class FogLightManager : MonoBehaviour
         if (!_baseCaptured) CaptureBaseSnapshot();
         KillTween();
 
+        // 모드 복귀는 완료 시점에 맞춰 변경(중간 전환 부드럽게)
         var seq = DOTween.Sequence();
 
+        // Fog
         seq.Join(DOTween.To(() => RenderSettings.fogStartDistance,
                             v => RenderSettings.fogStartDistance = v,
                             _baseSnap.fogStart, duration));
@@ -261,6 +305,23 @@ public class FogLightManager : MonoBehaviour
                             v => RenderSettings.fogColor = v,
                             _baseSnap.fogColor, duration));
 
+        // Environment Lighting
+        seq.Join(DOTween.To(() => RenderSettings.ambientSkyColor,
+                            v => RenderSettings.ambientSkyColor = v,
+                            _baseSnap.ambientSky, duration));
+        seq.Join(DOTween.To(() => RenderSettings.ambientEquatorColor,
+                            v => RenderSettings.ambientEquatorColor = v,
+                            _baseSnap.ambientEq, duration));
+        seq.Join(DOTween.To(() => RenderSettings.ambientGroundColor,
+                            v => RenderSettings.ambientGroundColor = v,
+                            _baseSnap.ambientGround, duration));
+        seq.Join(DOTween.To(() => RenderSettings.ambientLight,
+                            v => RenderSettings.ambientLight = v,
+                            _baseSnap.ambientFlat, duration));
+        seq.Join(DOTween.To(() => RenderSettings.ambientIntensity,
+                            v => RenderSettings.ambientIntensity = v,
+                            _baseSnap.ambientIntensity, duration));
+
         if (dirLight != null && _baseSnap.hasLight)
         {
             seq.Join(dirLight.DOIntensity(_baseSnap.lightIntensity, duration));
@@ -268,12 +329,17 @@ public class FogLightManager : MonoBehaviour
             seq.OnComplete(() =>
             {
                 RenderSettings.fog = _baseSnap.fogEnabled;
-                dirLight.cookie = _baseSnap.lightCookie;
+                dirLight.cookie    = _baseSnap.lightCookie;
+                RenderSettings.ambientMode = _baseSnap.ambientMode;
             });
         }
         else
         {
-            seq.OnComplete(() => { RenderSettings.fog = _baseSnap.fogEnabled; });
+            seq.OnComplete(() =>
+            {
+                RenderSettings.fog         = _baseSnap.fogEnabled;
+                RenderSettings.ambientMode = _baseSnap.ambientMode;
+            });
         }
 
         _tween = seq;

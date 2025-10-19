@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using UnityEngine.Rendering;
 
 public class FogLightWindow : EditorWindow
 {
@@ -13,15 +14,11 @@ public class FogLightWindow : EditorWindow
         GetWindow<FogLightWindow>("Fog Light Manager");
     }
 
-    private void OnEnable()
-    {
-        LoadAllSettings();
-    }
+    private void OnEnable() => LoadAllSettings();
 
     private void LoadAllSettings()
     {
         string[] guids = AssetDatabase.FindAssets("t:FogLightSettingsSO", new[] { folderPath });
-
         settingsList = new FogLightSettingsSO[guids.Length];
         for (int i = 0; i < guids.Length; i++)
         {
@@ -32,24 +29,18 @@ public class FogLightWindow : EditorWindow
 
     private void OnGUI()
     {
-        // 상단 버튼
         EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
         if (GUILayout.Button("SO 폴더 열기", GUILayout.Height(25)))
         {
-            // 폴더 에셋 불러오기
-            DefaultAsset folderAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(folderPath);
+            var folderAsset = AssetDatabase.LoadAssetAtPath<DefaultAsset>(folderPath);
             if (folderAsset != null)
             {
-                // Project 창에서 선택
                 Selection.activeObject = folderAsset;
                 EditorGUIUtility.PingObject(folderAsset);
             }
         }
-
         if (GUILayout.Button("다시 불러오기", GUILayout.Height(25)))
-        {
             LoadAllSettings();
-        }
         EditorGUILayout.EndHorizontal();
 
         if (settingsList == null || settingsList.Length == 0)
@@ -60,8 +51,8 @@ public class FogLightWindow : EditorWindow
 
         scrollPos = EditorGUILayout.BeginScrollView(scrollPos);
 
-        int perRow = 2; // 한 줄에 몇 개 띄울지 (2 또는 3 권장)
-        int count = 0;
+        int perRow = 2;
+        int count  = 0;
 
         EditorGUILayout.BeginHorizontal();
         foreach (var so in settingsList)
@@ -73,19 +64,14 @@ public class FogLightWindow : EditorWindow
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(so.name, EditorStyles.boldLabel);
             if (GUILayout.Button("씬에 적용", GUILayout.Width(80)))
-            {
                 ApplyToScene(so);
-            }
             EditorGUILayout.EndHorizontal();
 
-            // Script 필드 제외하고 Inspector 노출
-            SerializedObject soObj = new SerializedObject(so);
-            SerializedProperty prop = soObj.GetIterator();
+            var soObj = new SerializedObject(so);
+            var prop  = soObj.GetIterator();
             prop.NextVisible(true);
             while (prop.NextVisible(false))
-            {
                 EditorGUILayout.PropertyField(prop, true);
-            }
             soObj.ApplyModifiedProperties();
 
             EditorGUILayout.EndVertical();
@@ -106,17 +92,25 @@ public class FogLightWindow : EditorWindow
     {
         if (so == null) return;
 
-        // Fog 적용
-        RenderSettings.fog = so.enableFogOnTrigger;
+        // Fog
+        RenderSettings.fog              = so.enableFogOnTrigger;
         RenderSettings.fogStartDistance = so.fogStartDistance;
-        RenderSettings.fogEndDistance = so.fogEndDistance;
-        RenderSettings.fogColor = so.fogColor;
+        RenderSettings.fogEndDistance   = so.fogEndDistance;
+        RenderSettings.fogColor         = so.fogColor;
 
-        // Light 적용
+        // Environment Lighting (Ambient)
+        RenderSettings.ambientMode        = so.ambientMode;
+        RenderSettings.ambientSkyColor    = so.ambientSkyColor;
+        RenderSettings.ambientEquatorColor= so.ambientEquatorColor;
+        RenderSettings.ambientGroundColor = so.ambientGroundColor;
+        RenderSettings.ambientLight       = so.ambientLight;
+        RenderSettings.ambientIntensity   = so.ambientIntensity;
+
+        // Directional Light
         Light dirLight = GameObject.FindGameObjectWithTag("DirectionalLight")?.GetComponent<Light>();
         if (dirLight != null)
         {
-            dirLight.color = so.lightColor;
+            dirLight.color     = so.lightColor;
             dirLight.intensity = so.lightIntensity;
         }
 

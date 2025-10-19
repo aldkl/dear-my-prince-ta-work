@@ -1,5 +1,51 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8512747215113148438
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c01700fd266d6914ababb731e09af2eb, type: 3}
+  m_Name: DepthOfField
+  m_EditorClassIdentifier: 
+  active: 1
+  mode:
+    m_OverrideState: 1
+    m_Value: 2
+  gaussianStart:
+    m_OverrideState: 0
+    m_Value: 10
+  gaussianEnd:
+    m_OverrideState: 0
+    m_Value: 30
+  gaussianMaxRadius:
+    m_OverrideState: 0
+    m_Value: 1
+  highQualitySampling:
+    m_OverrideState: 0
+    m_Value: 0
+  focusDistance:
+    m_OverrideState: 1
+    m_Value: 23.9
+  aperture:
+    m_OverrideState: 1
+    m_Value: 3.3
+  focalLength:
+    m_OverrideState: 1
+    m_Value: 158
+  bladeCount:
+    m_OverrideState: 1
+    m_Value: 5
+  bladeCurvature:
+    m_OverrideState: 1
+    m_Value: 1
+  bladeRotation:
+    m_OverrideState: 1
+    m_Value: 0
 --- !u!114 &-7949382787447466354
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -12,16 +58,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5485954d14dfb9a4c8ead8edb0ded5b1, type: 3}
   m_Name: LiftGammaGain
   m_EditorClassIdentifier: 
-  active: 1
+  active: 0
   lift:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: 0}
+    m_Value: {x: 1, y: 1, z: 1, w: -0.020986358}
   gamma:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: -0.09615393}
+    m_Value: {x: 1, y: 1, z: 1, w: 0.3193986}
   gain:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: 0.27644226}
+    m_Value: {x: 0.9673292, y: 1, z: 0.92845124, w: 0.073152885}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32,13 +78,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7fd9488000d3734a9e00ee676215985, type: 3}
-  m_Name: VillageVolume
+  m_Name: Cave_Volume
   m_EditorClassIdentifier: 
   components:
   - {fileID: 9034423328119794163}
   - {fileID: 5617614681155819457}
   - {fileID: -7949382787447466354}
   - {fileID: 7305423630310467418}
+  - {fileID: -8512747215113148438}
 --- !u!114 &5617614681155819457
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -57,19 +104,19 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 0.6
+    m_Value: 2.86
   intensity:
     m_OverrideState: 1
-    m_Value: 0.49
+    m_Value: 0.37
   scatter:
     m_OverrideState: 1
-    m_Value: 0.753
+    m_Value: 0.628
   clamp:
     m_OverrideState: 0
     m_Value: 65472
   tint:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 0.855401, b: 0.6367924, a: 1}
+    m_Value: {r: 0.8755917, g: 0.4669811, b: 1, a: 1}
   highQualityFiltering:
     m_OverrideState: 0
     m_Value: 0

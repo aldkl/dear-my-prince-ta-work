@@ -26,9 +26,8 @@ public class SupporterAnimationController : MonoBehaviour
         if (parentMovement == null || animator == null) return;
 
         bIsLeftHash = parentMovement.IsRight;
-        // 부모의 IsRight에 따라 bIsLeft 파라미터 동기화
-        AnimationUtil.SetFloat(animator, ParamHash.BLeftTrue, bIsLeftHash ? 0 : 1);
-
+        // 부모의 IsRight에 따라 bIsLeft 파라미터 동기화 TODO: 토끼쌤 주석 처리 풀어줘야함
+        //animator.SetBool("bIsLeft", bIsLeftHash);
         // 부모 회전 처리 복제
         Vector3 directionToFace = parentTransform.forward; 
         // parentMovement에서 directionToFace를 직접 가져올 수 있다면 그 값 사용

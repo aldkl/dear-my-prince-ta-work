@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEditor;
 using System;
 using System.IO;
+using UnityEngine.Rendering;
 
 public class FogLightSaver
 {
@@ -10,37 +11,42 @@ public class FogLightSaver
     [MenuItem("TA/Save Current Fog & Light Settings")]
     public static void SaveCurrentSettings()
     {
-        // 저장 폴더 확인 및 생성
         if (!Directory.Exists(SaveFolder))
         {
             Directory.CreateDirectory(SaveFolder);
             AssetDatabase.Refresh();
         }
 
-        // 새 SO 인스턴스 생성
-        FogLightSettingsSO asset = ScriptableObject.CreateInstance<FogLightSettingsSO>();
+        var asset = ScriptableObject.CreateInstance<FogLightSettingsSO>();
 
-        // 현재 Fog 값 저장
+        // Fog
         asset.enableFogOnTrigger = RenderSettings.fog;
-        asset.fogStartDistance = RenderSettings.fogStartDistance;
-        asset.fogEndDistance = RenderSettings.fogEndDistance;
-        asset.fogColor = RenderSettings.fogColor;
+        asset.fogStartDistance   = RenderSettings.fogStartDistance;
+        asset.fogEndDistance     = RenderSettings.fogEndDistance;
+        asset.fogColor           = RenderSettings.fogColor;
 
-        // Light 저장 (DirectionalLight 태그 기준)
+        // Directional Light (tag: DirectionalLight)
         Light dirLight = GameObject.FindGameObjectWithTag("DirectionalLight")?.GetComponent<Light>();
         if (dirLight != null)
         {
-            asset.lightColor = dirLight.color;
+            asset.lightColor     = dirLight.color;
             asset.lightIntensity = dirLight.intensity;
         }
 
-        // 기본 전환값 세팅 (필요 시 수정 가능)
-        asset.transitionDuration = 2.0f;
-        asset.transitionCurve = AnimationCurve.Linear(0, 0, 1, 1);
+        // Environment Lighting (Ambient)
+        asset.ambientMode       = RenderSettings.ambientMode;
+        asset.ambientSkyColor   = RenderSettings.ambientSkyColor;
+        asset.ambientEquatorColor = RenderSettings.ambientEquatorColor;
+        asset.ambientGroundColor  = RenderSettings.ambientGroundColor;
+        asset.ambientLight      = RenderSettings.ambientLight;
+        asset.ambientIntensity  = RenderSettings.ambientIntensity;
 
-        // 고유한 이름으로 저장
+        // Defaults for transition
+        asset.transitionDuration = 2.0f;
+        asset.transitionCurve    = AnimationCurve.Linear(0, 0, 1, 1);
+
         string fileName = $"FogLightSettings_{DateTime.Now:yyyyMMdd_HHmmss}.asset";
-        string path = Path.Combine(SaveFolder, fileName);
+        string path     = Path.Combine(SaveFolder, fileName);
 
         AssetDatabase.CreateAsset(asset, path);
         AssetDatabase.SaveAssets();

@@ -10,16 +10,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a961f06b2387b6947a17927001e44b49, type: 3}
-  m_Name: FogLightSettings_DEFAULT
+  m_Name: CAVE_FLSet
   m_EditorClassIdentifier: 
   enableFogOnTrigger: 1
-  fogStartDistance: 50
-  fogEndDistance: 1404
-  fogColor: {r: 0.5707102, g: 0.8962264, b: 0.7369312, a: 1}
-  lightIntensity: 2.3
-  lightColor: {r: 1, g: 0.87824774, b: 0.6839622, a: 1}
+  fogStartDistance: 29.5
+  fogEndDistance: 413.46
+  fogColor: {r: 0.4575472, g: 0.9872363, b: 1, a: 1}
+  lightIntensity: 1.5
+  lightColor: {r: 0.5241189, g: 0.5494001, b: 0.735849, a: 1}
   cookie: {fileID: 0}
-  transitionDuration: 0
+  ambientMode: 1
+  ambientSkyColor: {r: 0.3301887, g: 0.27552947, b: 0.08877714, a: 1}
+  ambientEquatorColor: {r: 0.43921572, g: 0.5803922, b: 0.90196085, a: 1}
+  ambientGroundColor: {r: 0.1, g: 0.1, b: 0.1, a: 1}
+  ambientLight: {r: 0.9843138, g: 0.93725497, b: 0.77647066, a: 1}
+  ambientIntensity: 1
+  transitionDuration: 2
   transitionCurve:
     serializedVersion: 2
     m_Curve:
