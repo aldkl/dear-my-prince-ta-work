@@ -22,6 +22,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 // 재질 셰이더 변수는 SRP 또는 URP 셰이더 라이브러리에 정의되어 있지 않습니다.
 // 이는 _BaseColor, _BaseMap, _BaseMap_ST 및 셰이더의 Properties 섹션의 모든 변수가
 // 셰이더 자체에서 정의되어야 함을 의미합니다. UnityPerMaterial이라는 CBUFFER에 
@@ -722,7 +723,8 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
     ToonSurfaceData surfaceData = InitializeSurfaceData(input);
     ToonLightingData lightingData = InitializeLightingData(input);
     RimLightData rimlightData = InitializeRimLightData(input);
- 
+
+
     // 모든 조명 계산 적용
     half3 color = ShadeAllLights(surfaceData, lightingData, rimlightData);
     
