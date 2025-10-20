@@ -42,7 +42,7 @@ public class FogLightSaver
         asset.ambientIntensity  = RenderSettings.ambientIntensity;
 
         // Defaults for transition
-        asset.transitionDuration = 2.0f;
+        asset.transitionDuration = 0.0f;
         asset.transitionCurve    = AnimationCurve.Linear(0, 0, 1, 1);
 
         string fileName = $"FogLightSettings_{DateTime.Now:yyyyMMdd_HHmmss}.asset";
