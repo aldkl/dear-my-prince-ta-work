@@ -15,9 +15,6 @@ Material:
   m_InvalidKeywords:
   - ENABLE_RIM_LIGHT
   - ENABLE_SDF_SHADOW
-  - _USEALPHACLIPPING_ON
-  - _USEDITHERSLIDE_ON
-  - _USEDITHER_ON
   - _USESPEC_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -91,9 +88,9 @@ Material:
     - _RimLightThreshold: 0.5
     - _SDFLerp: 0.2
     - _Smoothness: 0.019
-    - _UseAlphaClipping: 1
-    - _UseDither: 1
-    - _UseDitherSlide: 1
+    - _UseAlphaClipping: 0
+    - _UseDither: 0
+    - _UseDitherSlide: 0
     - _UseEmission: 0
     - _UseOcclusion: 0
     - _UseSpec: 1
