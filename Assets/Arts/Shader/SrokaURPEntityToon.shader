@@ -291,6 +291,7 @@ Shader"Sroka/SrokaURPEntityToon"
         HLSLINCLUDE
         // 모든 패스에 이 키워드가 필요합니다
         #pragma shader_feature_local_fragment _UseAlphaClipping
+        
         ENDHLSL
 
         // [#0 패스 - ForwardLit]
@@ -380,6 +381,7 @@ Shader"Sroka/SrokaURPEntityToon"
             // - 이 패스는 단순히 ForwardLitOnly 패스이므로, 특별한 #define이 필요하지 않음
             // (특별한 #define 없음)
             #define ToonShaderUseFresnel
+            #define SROKA_ENTITY_SHADER 1
             // -------------------------------------
             // 포함 파일
             // - 모든 셰이더 로직은 이 .hlsl 안에 작성됨, #include를 작성하기 전에 모든 #define을 작성해야 함을 기억하세요
