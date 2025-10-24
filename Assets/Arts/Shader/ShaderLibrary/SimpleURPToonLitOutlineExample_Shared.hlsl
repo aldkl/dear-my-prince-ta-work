@@ -35,12 +35,12 @@
 
 // 도움이 될 몇 가지 유틸리티 .hlsl 파일을 포함하겠습니다
 #include "NiloOutlineUtil.hlsl"
-#include "NiloZOffset.hlsl" 
+#include "NiloZOffset.hlsl"
 #include "NiloInvLerpRemap.hlsl"
 
 
 #ifdef TOON_SHADER_TRANSPARENT
-    #define USE_DEPTH_TEST_OPTIMIZATION
+#define USE_DEPTH_TEST_OPTIMIZATION
 #endif
 // 참고:
 // 접미사 OS는 객체 공간을 의미합니다 (예: positionOS = position object space)
@@ -51,28 +51,28 @@
 // 모든 패스가 이 Attributes 구조체를 공유합니다 (Unity 앱에서 버텍스 셰이더로 필요한 데이터 정의)
 struct Attributes
 {
-    float3 positionOS   : POSITION;
-    half3 normalOS      : NORMAL;
-    half4 tangentOS     : TANGENT;
-    float2 uv           : TEXCOORD0;
+    float3 positionOS : POSITION;
+    half3 normalOS : NORMAL;
+    half4 tangentOS : TANGENT;
+    float2 uv : TEXCOORD0;
 
     // GPU 인스턴싱 및 Single Pass 스테레오 렌더링(VR)을 지원하기 위해 다음 섹션을 추가합니다
-    UNITY_VERTEX_INPUT_INSTANCE_ID      // PSSL이 아닌 경우, 다음과 같습니다 -> uint instanceID : SV_InstanceID;
+    UNITY_VERTEX_INPUT_INSTANCE_ID // PSSL이 아닌 경우, 다음과 같습니다 -> uint instanceID : SV_InstanceID;
 };
 
 // 모든 패스가 이 Varyings 구조체를 공유합니다 (버텍스 셰이더에서 프래그먼트 셰이더로 필요한 데이터 정의)
 struct Varyings
 {
-    float2 uv                       : TEXCOORD0;
-    float4 positionWSAndFogFactor   : TEXCOORD1;
-    half3 normalWS                  : TEXCOORD2;
-    float4 positionNDC              : TEXCOORD3;
-    float3 positionVS               : TEXCOORD4;
-    float4 screenPos                : TEXCOORD5;
-    float3 tangentWS                : TEXCOORD6;
-    float3 bitangentWS              : TEXCOORD7;
-    float4 positionCS               : SV_POSITION;
-    
+    float2 uv : TEXCOORD0;
+    float4 positionWSAndFogFactor : TEXCOORD1;
+    half3 normalWS : TEXCOORD2;
+    float4 positionNDC : TEXCOORD3;
+    float3 positionVS : TEXCOORD4;
+    float4 screenPos : TEXCOORD5;
+    float3 tangentWS : TEXCOORD6;
+    float3 bitangentWS : TEXCOORD7;
+    float4 positionCS : SV_POSITION;
+
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -83,7 +83,7 @@ struct Varyings
 ///////////////////////////////////////////////////////////////////////////////////////
 
 // 모든 sampler2D는 CBUFFER 안에 넣을 필요가 없습니다
-sampler2D _BaseMap; 
+sampler2D _BaseMap;
 sampler2D _EmissionMap;
 sampler2D _OcclusionMap;
 sampler2D _OutlineZOffsetMaskTex;
@@ -99,73 +99,72 @@ SamplerState sampler_NormalMap;
 // SRP 배처 호환을 위해 모든 uniform(보통 .shader 파일의 properties{} 안에 있는 것들)을 이 CBUFFER 안에 넣으세요
 // 참조 -> https://blogs.unity3d.com/2019/02/28/srp-batcher-speed-up-your-rendering/
 CBUFFER_START(UnityPerMaterial)
-
     float3 _PlayerPos;
     // 높은 레벨 설정
-    float   _IsFace;
+    float _IsFace;
 
 
     // 기본 색상
-    float4  _BaseMap_ST;
-    half4   _BaseColor;
+    float4 _BaseMap_ST;
+    half4 _BaseColor;
 
-    float    _SDFLerp;
+    float _SDFLerp;
 
     // 알파
-    half    _Cutoff;
-    half    _UseDither;
-    half    _DitherMinDist;
-    half    _DitherMaxDist;
-    half    _UseDitherSlide;
-    half    _DitherSlider;
+    half _Cutoff;
+    half _UseDither;
+    half _DitherMinDist;
+    half _DitherMaxDist;
+    half _UseDitherSlide;
+    half _DitherSlider;
 
     // 발광
-    float   _UseEmission;
-    half3   _EmissionColor;
-    half    _EmissionMulByBaseColor;
-    half3   _EmissionMapChannelMask;
+    float _UseEmission;
+    half3 _EmissionColor;
+    half _EmissionMulByBaseColor;
+    half3 _EmissionMapChannelMask;
 
     // 오클루전
-    float   _UseOcclusion;
-    half    _OcclusionStrength;
-    half4   _OcclusionMapChannelMask;
-    half    _OcclusionRemapStart;
-    half    _OcclusionRemapEnd;
+    float _UseOcclusion;
+    half _OcclusionStrength;
+    half4 _OcclusionMapChannelMask;
+    half _OcclusionRemapStart;
+    half _OcclusionRemapEnd;
 
     //노말
-    half    _NormalStrength;
+    half _NormalStrength;
 
     // 조명
-    half3   _IndirectLightMinColor;
-    half    _CelShadeMidPoint;
-    half    _CelShadeSoftness;
-    float   _AdditionalLightIntensity;
-    half    _UseSpec;
-    half    _Smoothness;
-    half3   _SpecColor;
+    half3 _IndirectLightMinColor;
+    half _CelShadeMidPoint;
+    half _CelShadeSoftness;
+    float _AdditionalLightIntensity;
+    half _UseSpec;
+    half _Smoothness;
+    half3 _SpecColor;
 
     // 그림자 매핑
-    half    _ReceiveShadowMappingAmount;
-    float   _ReceiveShadowMappingPosOffset;
-    half3   _ShadowMapColor;
+    half _ReceiveShadowMappingAmount;
+    float _ReceiveShadowMappingPosOffset;
+    half3 _ShadowMapColor;
 
     //림라이트
     float _RimLightOffset;
     float _RimLightThreshold;
-    half  _RimLightIntensity;
+    half _RimLightIntensity;
     half3 _RimLightColor;
 
     //효과들
-    half  _FresnelPower;
-    half  _FresnelValue;
+    half _FresnelPower;
+    half _FresnelValue;
     half3 _FresnelColor;
 
     // 아웃라인
-    float   _OutlineWidth;
-    half3   _OutlineColor;
-    float   _OutlineZOffset;
-    float   _OutlineZOffsetMaskRemapStart;
-    float   _OutlineZOffsetMaskRemapEnd;
+    float _OutlineWidth;
+    half3 _OutlineColor;
+    float _OutlineZOffset;
+    float _OutlineZOffsetMaskRemapStart;
+    float _OutlineZOffsetMaskRemapEnd;
 
 CBUFFER_END
 
@@ -175,40 +174,41 @@ float3 _LightDirection;
 
 struct ToonSurfaceData
 {
-    half3   albedo;
-    half    alpha;
-    half3   emission;
-    half    occlusion;
+    half3 albedo;
+    half alpha;
+    half3 emission;
+    half occlusion;
 };
+
 struct ToonLightingData
 {
-    half3   normalWS;
-    float3  positionWS;
-    float4  positionCS;
-    half3   viewDirectionWS;
-    float4  shadowCoord;
-    float2  uv;
+    half3 normalWS;
+    float3 positionWS;
+    float4 positionCS;
+    half3 viewDirectionWS;
+    float4 shadowCoord;
+    float2 uv;
     half shadowArea;
 };
 
 struct RimLightData
 {
-    half3   normalWS;
-    float3  positionWS;
-    float4  positionCS;
-    float3  positionVS;
-    float3  viewWS;
-    float4  positionNDC;
-    float2  uv;
+    half3 normalWS;
+    float3 positionWS;
+    float4 positionCS;
+    float3 positionVS;
+    float3 viewWS;
+    float4 positionNDC;
+    float2 uv;
     half rimShadowArea;
 };
 
 //디더링 패턴 행렬
 static const float pattern[16] = {
-    0 / 16.0,  8 / 16.0,  2 / 16.0, 10 / 16.0,
-   12 / 16.0,  4 / 16.0, 14 / 16.0,  6 / 16.0,
-    3 / 16.0, 11 / 16.0,  1 / 16.0,  9 / 16.0,
-   15 / 16.0,  7 / 16.0, 13 / 16.0,  5 / 16.0
+    0 / 16.0, 8 / 16.0, 2 / 16.0, 10 / 16.0,
+    12 / 16.0, 4 / 16.0, 14 / 16.0, 6 / 16.0,
+    3 / 16.0, 11 / 16.0, 1 / 16.0, 9 / 16.0,
+    15 / 16.0, 7 / 16.0, 13 / 16.0, 5 / 16.0
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -223,8 +223,8 @@ float3 TransformPositionWSToOutlinePositionWS(float3 positionWS, float positionV
     #if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED) || defined(UNITY_STEREO_DOUBLE_WIDE_ENABLED)
     outlineExpandAmount *= 0.5;
     #endif
-    
-    return positionWS + normalWS * outlineExpandAmount; 
+
+    return positionWS + normalWS * outlineExpandAmount;
 }
 
 // "ToonShaderIsOutline"이 정의되지 않은 경우 = 일반 MVP 변환 수행
@@ -237,10 +237,11 @@ Varyings VertexShaderWork(Attributes input)
     // 유효하지 않은/폐기된 버텍스 이후, 이 부분을 가능한 빨리 수행하세요.
     // GPU 인스턴싱 및 Single Pass 스테레오 렌더링(VR)을 지원하기 위해 다음 섹션을 추가합니다
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    UNITY_SETUP_INSTANCE_ID(input);                 // OpenGL 및 PSSL에서는 다음으로 바뀝니다 -> UnitySetupInstanceID(input.instanceID);
-    UNITY_TRANSFER_INSTANCE_ID(input, output);      // OpenGL 및 PSSL에서는 다음으로 바뀝니다 -> output.instanceID = input.instanceID;
-    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);  // OpenGL 및 PSSL에서는 다음으로 바뀝니다 -> output.stereoTargetEyeIndexAsRTArrayIdx = unity_StereoEyeIndex;
-    
+    UNITY_SETUP_INSTANCE_ID(input); // OpenGL 및 PSSL에서는 다음으로 바뀝니다 -> UnitySetupInstanceID(input.instanceID);
+    UNITY_TRANSFER_INSTANCE_ID(input, output); // OpenGL 및 PSSL에서는 다음으로 바뀝니다 -> output.instanceID = input.instanceID;
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+    // OpenGL 및 PSSL에서는 다음으로 바뀝니다 -> output.stereoTargetEyeIndexAsRTArrayIdx = unity_StereoEyeIndex;
+
     // VertexPositionInputs는 여러 공간(월드, 뷰, 균질 클립 공간, ndc)에서의 위치를 포함합니다
     // Unity 컴파일러는 사용되지 않는 모든 참조를 제거합니다(예: 뷰 공간을 사용하지 않는 경우).
     // 따라서 이 구조체를 사용하면 추가 비용 없이 더 많은 유연성을 얻을 수 있습니다.
@@ -252,16 +253,17 @@ Varyings VertexShaderWork(Attributes input)
 
     float3 positionWS = vertexInput.positionWS;
 
-#ifdef ToonShaderIsOutline
-    positionWS = TransformPositionWSToOutlinePositionWS(vertexInput.positionWS, vertexInput.positionVS.z, vertexNormalInput.normalWS);
-#endif
+    #ifdef ToonShaderIsOutline
+    positionWS = TransformPositionWSToOutlinePositionWS(vertexInput.positionWS, vertexInput.positionVS.z,
+                                                        vertexNormalInput.normalWS);
+    #endif
 
     // 버텍스별 안개 요소를 계산합니다.
     float fogFactor = ComputeFogFactor(vertexInput.positionCS.z);
 
-    
+
     // TRANSFORM_TEX는 이전 셰이더 라이브러리와 동일합니다.
-    output.uv = TRANSFORM_TEX(input.uv,_BaseMap);
+    output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
 
     // positionWS(xyz) 및 안개(w)를 vector4로 패킹
     output.positionWSAndFogFactor = float4(positionWS, fogFactor);
@@ -273,36 +275,39 @@ Varyings VertexShaderWork(Attributes input)
     //  TransformObjectToWorldDir + cross 로 계산하는 방식으로 대체해야 합니다.)
     output.tangentWS = vertexNormalInput.tangentWS;
     output.bitangentWS = vertexNormalInput.bitangentWS;
-    
-    
+
+
     float4 positionCS = TransformWorldToHClip(positionWS);
     output.positionCS = positionCS;
-    
+
     output.positionNDC = vertexInput.positionNDC;
     output.positionVS = vertexInput.positionVS;
 
     output.screenPos = ComputeScreenPos(positionCS);
-    
-#ifdef ToonShaderIsOutline
+
+    #ifdef ToonShaderIsOutline
     // [ZOffset 마스크 텍스처 읽기]
     // 래스터화 전에는 ddx 및 ddy를 알 수 없기 때문에 버텍스 셰이더에서 tex2D()를 사용할 수 없습니다,
     // 따라서 명시적 밉 레벨 0으로 tex2Dlod()를 사용합니다(명시적 밉 레벨 0을 매개변수 uv의 4번째 컴포넌트에 넣음)
     float outlineZOffsetMaskTexExplictMipLevel = 0;
-    float outlineZOffsetMask = tex2Dlod(_OutlineZOffsetMaskTex, float4(input.uv,0,outlineZOffsetMaskTexExplictMipLevel)).r; // 흑백 텍스처라고 가정합니다
+    float outlineZOffsetMask = tex2Dlod(_OutlineZOffsetMaskTex,
+                                        float4(input.uv, 0, outlineZOffsetMaskTexExplictMipLevel)).r; // 흑백 텍스처라고 가정합니다
 
     // [ZOffset 텍스처 값 리매핑]
     // 일반적으로 아웃라인 마스크 텍스처는 이 형식(검은색 = 아웃라인 숨김)을 사용하므로,
     // 텍스처 읽기 값을 뒤집어 기본 검은 영역 = ZOffset 적용하도록 합니다
-    outlineZOffsetMask = 1-outlineZOffsetMask;
-    outlineZOffsetMask = invLerpClamp(_OutlineZOffsetMaskRemapStart,_OutlineZOffsetMaskRemapEnd,outlineZOffsetMask);// 사용자가 값을 뒤집거나 리매핑할 수 있도록 허용
+    outlineZOffsetMask = 1 - outlineZOffsetMask;
+    outlineZOffsetMask = invLerpClamp(_OutlineZOffsetMaskRemapStart, _OutlineZOffsetMaskRemapEnd, outlineZOffsetMask);
+    // 사용자가 값을 뒤집거나 리매핑할 수 있도록 허용
 
     // [ZOffset 적용, 리매핑된 값을 ZOffset 마스크로 사용]
-    output.positionCS = NiloGetNewClipPosWithZOffset(output.positionCS, _OutlineZOffset * outlineZOffsetMask + 0.03 * _IsFace);
-#endif
+    output.positionCS = NiloGetNewClipPosWithZOffset(output.positionCS,
+                                                     _OutlineZOffset * outlineZOffsetMask + 0.03 * _IsFace);
+    #endif
 
     // ShadowCaster 패스는 positionCS에 특별한 처리가 필요합니다. 그렇지 않으면 그림자 아티팩트가 나타납니다
     //--------------------------------------------------------------------------------------
-#ifdef ToonShaderApplyShadowBiasFix
+    #ifdef ToonShaderApplyShadowBiasFix
     // URP/Shaders/ShadowCasterPass.hlsl의 GetShadowPositionHClip() 참조
     // https://github.com/Unity-Technologies/Graphics/blob/master/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl
     positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, output.normalWS, _LightDirection));
@@ -313,10 +318,10 @@ Varyings VertexShaderWork(Attributes input)
     positionCS.z = max(positionCS.z, positionCS.w * UNITY_NEAR_CLIP_VALUE);
     #endif
     output.positionCS = positionCS;
-#endif
+    #endif
     //--------------------------------------------------------------------------------------
 
-    
+
     return output;
 }
 #ifdef USE_DEPTH_TEST_OPTIMIZATION
@@ -331,29 +336,29 @@ struct DepthTestData
 DepthTestData InitializeDepthTestData(Varyings input)
 {
     DepthTestData depthData;
-    
+
     // 현재 프래그먼트의 깊이값
     depthData.deviceDepth = input.positionCS.z / input.positionCS.w;
-    
+
     // 스크린 UV 계산
     float2 screenUV = input.screenPos.xy / input.screenPos.w;
-    
-    // 씬 깊이 샘플링
-    #if UNITY_REVERSED_Z
-    depthData.sceneDepth = SampleSceneDepth(screenUV);
-    #else
-    depthData.sceneDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1, SampleSceneDepth(screenUV));
-    #endif
-    
-    // 가시성 판단
-    const float DEPTH_EPSILON = 0.01;
-    #if UNITY_REVERSED_Z
-    depthData.isVisible = depthData.deviceDepth >= (depthData.sceneDepth - DEPTH_EPSILON);
-    #else
-    depthData.isVisible = depthData.deviceDepth <= (depthData.sceneDepth + DEPTH_EPSILON);
-    #endif
-    
-    return depthData;
+
+// 씬 깊이 샘플링
+#if UNITY_REVERSED_Z
+depthData.sceneDepth= SampleSceneDepth(screenUV);
+#else
+depthData.sceneDepth= lerp(UNITY_NEAR_CLIP_VALUE, 1, SampleSceneDepth (screenUV));
+#endif
+
+// 가시성 판단
+const float DEPTH_EPSILON = 0.01;
+#if UNITY_REVERSED_Z
+depthData.isVisible= depthData.deviceDepth>= (depthData.sceneDepth- DEPTH_EPSILON);
+#else
+depthData.isVisible= depthData.deviceDepth<= (depthData.sceneDepth+ DEPTH_EPSILON);
+#endif
+
+return depthData;
 }
 
 void PerformEarlyDepthTest(DepthTestData depthData)
@@ -365,7 +370,6 @@ void PerformEarlyDepthTest(DepthTestData depthData)
 }
 
 #endif
-
 
 
 /*void DitherOut(Varyings input)//TODO: 이거 나중에 디더링 쉐이더 로 따로 파서 작업 할 것.
@@ -398,7 +402,6 @@ void PerformEarlyDepthTest(DepthTestData depthData)
     
     clip(remapDist - ditherOut * _UseDither);
 }*/
-
 
 
 /*void DitherOut(Varyings input)
@@ -461,8 +464,8 @@ void DitherOut(Varyings input)
 
     // 플레이어 위치와 픽셀 위치 간의 XZ 평면 거리
     float2 playerXZ = _PlayerPos.xz;
-    float2 objXZ    = worldPos.xz;
-    float distXZ    = distance(objXZ, playerXZ);
+    float2 objXZ = worldPos.xz;
+    float distXZ = distance(objXZ, playerXZ);
 
     // 거리값을 [0,1]로 매핑
     float remapDist = saturate((distXZ - _DitherMinDist) / (_DitherMaxDist - _DitherMinDist));
@@ -478,7 +481,6 @@ void DitherOut(Varyings input)
     clip(remapDist - ditherOut * _UseDither);
 }
 
-
 ///////////////////////////////////////////////////////////////////////////////////////
 // 프래그먼트 공유 함수 (1단계: 조명 계산을 위한 데이터 구조체 준비)
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -486,27 +488,27 @@ half4 GetFinalBaseColor(Varyings input)
 {
     return tex2D(_BaseMap, input.uv) * _BaseColor;
 }
+
 half3 GetFinalEmissionColor(Varyings input)
 {
     half3 result = 0;
-    if(_UseEmission)
-    {
-        result = tex2D(_EmissionMap, input.uv).rgb * _EmissionMapChannelMask * _EmissionColor.rgb;
-    }
+
+    result = tex2D(_EmissionMap, input.uv).rgb * _EmissionMapChannelMask * _EmissionColor.rgb * _UseEmission;
+
 
     return result;
 }
+
 half GetFinalOcculsion(Varyings input)
 {
     half result = 1;
-    if(_UseOcclusion)
-    {
-        half4 texValue = tex2D(_OcclusionMap, input.uv);
-        half occlusionValue = dot(texValue, _OcclusionMapChannelMask);
-        occlusionValue = lerp(1, occlusionValue, _OcclusionStrength);
-        occlusionValue = invLerpClamp(_OcclusionRemapStart, _OcclusionRemapEnd, occlusionValue);
-        result = occlusionValue;
-    }
+
+    half4 texValue = tex2D(_OcclusionMap, input.uv) * _UseOcclusion;
+    half occlusionValue = dot(texValue, _OcclusionMapChannelMask);
+    occlusionValue = lerp(1, occlusionValue, _OcclusionStrength);
+    occlusionValue = invLerpClamp(_OcclusionRemapStart, _OcclusionRemapEnd, occlusionValue);
+    result = occlusionValue;
+
     #if defined(_SCREEN_SPACE_OCCLUSION)
     float2 ssuv = GetNormalizedScreenSpaceUV(input.positionCS.xy);
     half ssao = SAMPLE_TEXTURE2D_X(_ScreenSpaceOcclusionTexture,
@@ -515,11 +517,14 @@ half GetFinalOcculsion(Varyings input)
     #endif
     return result;
 }
-void DoClipTestToTargetAlphaValue(half alpha) 
+
+void DoClipTestToTargetAlphaValue(half alpha)
 {
-    
+    #if defined(_UseAlphaClipping)
     clip(alpha - _Cutoff);
+    #endif
 }
+
 ToonSurfaceData InitializeSurfaceData(Varyings input)
 {
     ToonSurfaceData output;
@@ -528,7 +533,7 @@ ToonSurfaceData InitializeSurfaceData(Varyings input)
     float4 baseColorFinal = GetFinalBaseColor(input);
     output.albedo = baseColorFinal.rgb;
     output.alpha = baseColorFinal.a;
-    DoClipTestToTargetAlphaValue(output.alpha);// 가능하면 빠른 종료
+    DoClipTestToTargetAlphaValue(output.alpha); // 가능하면 빠른 종료
 
     // 발광
     output.emission = GetFinalEmissionColor(input);
@@ -538,19 +543,20 @@ ToonSurfaceData InitializeSurfaceData(Varyings input)
 
     return output;
 }
+
 ToonLightingData InitializeLightingData(Varyings input)
 {
     ToonLightingData lightingData;
     lightingData.positionWS = input.positionWSAndFogFactor.xyz;
     lightingData.positionCS = input.positionCS;
-    lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);  
+    lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);
     lightingData.shadowArea = 0;
     lightingData.uv = input.uv;
     //기존 노말 주석
     //lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
     // ===== NormalMap 샘플링 추가 =====
     float3 tangentNormal = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv));
-    tangentNormal = normalize(lerp(float3(0,0,1), tangentNormal, _NormalStrength));
+    tangentNormal = normalize(lerp(float3(0, 0, 1), tangentNormal, _NormalStrength));
 
     // input.tangentWS, input.bitangentWS, input.normalWS 필요
     float3x3 TBN = float3x3(normalize(input.tangentWS),
@@ -560,7 +566,7 @@ ToonLightingData InitializeLightingData(Varyings input)
     lightingData.normalWS = normalize(mul(tangentNormal, TBN));
     // =================================
 
-    
+
     return lightingData;
 }
 
@@ -577,7 +583,6 @@ RimLightData InitializeRimLightData(Varyings input)
     // View
     rimLightData.viewWS = GetWorldSpaceNormalizeViewDir(rimLightData.positionWS);
     return rimLightData;
-    
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////
@@ -618,21 +623,20 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
 
     // 그림자
     //half4 shadowCoord = TransformWorldToShadowCoord(lightingData.positionWS);
-    
+
     Light mainLight = GetMainLight();
 
-    
-    
+
     float3 shadowTestPosWS = lightingData.positionWS + mainLight.direction * (_ReceiveShadowMappingPosOffset + _IsFace);
     half4 shadowCoord = TransformWorldToShadowCoord(shadowTestPosWS);
     mainLight.shadowAttenuation = MainLightRealtimeShadow(shadowCoord);
 
     float3 lightCoord = mul(_MainLightWorldToLight, float4(lightingData.positionWS, 1.0)).xyz;
-    float2 cookieUV   = lightCoord.xy * 0.5 + 0.5;   // -1~1 → 0~1 변환
-    float cookie      = SAMPLE_TEXTURE2D(_MainLightCookieTexture, sampler_MainLightCookieTexture, cookieUV).r;
+    float2 cookieUV = lightCoord.xy * 0.5 + 0.5; // -1~1 → 0~1 변환
+    float cookie = SAMPLE_TEXTURE2D(_MainLightCookieTexture, sampler_MainLightCookieTexture, cookieUV).r;
 
     mainLight.color.rgb *= cookie;
-    
+
     /*#ifdef _MAIN_LIGHT_SHADOWS
     // 이 변경 사항으로 인해 이제 프래그먼트 셰이더에서 그림자 좌표를 계산합니다
     // https://forum.unity.com/threads/shadow-cascades-weird-since-7-2-0.828453/#post-5516425
@@ -650,10 +654,10 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
 
 
     #ifdef ToonShaderUseFresnel
-    half3 fresnelResult = CalculateFresnel(rimlightData.normalWS, rimlightData.viewWS, _FresnelPower) * _FresnelColor * _FresnelValue;
+    half3 fresnelResult = CalculateFresnel(rimlightData.normalWS, rimlightData.viewWS, _FresnelPower) * _FresnelColor *
+        _FresnelValue;
 
 
-    
     RimlightResult += fresnelResult;
     #endif
     //==============================================================================================
@@ -661,30 +665,32 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
 
     half3 additionalLightSumResult = 0;
 
-#ifdef _ADDITIONAL_LIGHTS
+    #ifdef _ADDITIONAL_LIGHTS
     // 렌더링되는 객체에 영향을 미치는 빛의 양을 반환합니다.
     // 이러한 빛은 URP의 포워드 렌더러에서 객체별로 컬링됩니다.
-    InputData inputData = (InputData) 0;
+    InputData inputData = (InputData)0;
     inputData.positionWS = lightingData.positionWS;
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(lightingData.positionCS.xy);
     uint additionalLightsCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(additionalLightsCount)
-        int perObjectLightIndex = lightIndex;
-        Light light = GetAdditionalPerObjectLight(perObjectLightIndex, lightingData.positionWS); // 조명에는 원래 positionWS를 사용
-        light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS); // 그림자 테스트에는 오프셋된 positionWS를 사용
+    int perObjectLightIndex = lightIndex;
+    Light light = GetAdditionalPerObjectLight(perObjectLightIndex, lightingData.positionWS); // 조명에는 원래 positionWS를 사용
+    light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS);
+    // 그림자 테스트에는 오프셋된 positionWS를 사용
 
-        additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
+    additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
     LIGHT_LOOP_END
-#endif
+    #endif
     //==============================================================================================
 
     // 발광
     half3 emissionResult = ShadeEmission(surfaceData, lightingData);
 
 
-    half3 results = CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult, RimlightResult, surfaceData, lightingData);
+    half3 results = CompositeAllLightResults(indirectResult, mainLightResult, additionalLightSumResult, emissionResult,
+                                             RimlightResult, surfaceData, lightingData);
 
-    
+
     return results;
 }
 
@@ -692,6 +698,7 @@ half3 ConvertSurfaceColorToOutlineColor(half3 originalSurfaceColor)
 {
     return originalSurfaceColor * _OutlineColor;
 }
+
 half3 ApplyFog(half3 color, Varyings input)
 {
     half fogFactor = input.positionWSAndFogFactor.w;
@@ -699,10 +706,8 @@ half3 ApplyFog(half3 color, Varyings input)
     // 안개 색상을 사용자 지정 색상으로 재정의할 수 있습니다.
     color = MixFog(color, fogFactor);
 
-    return color;  
+    return color;
 }
-
-
 
 
 // .shader 파일만이 다음을 통해 이 함수를 호출합니다
@@ -711,14 +716,14 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-    
-    
+
+
     #ifdef USE_DEPTH_TEST_OPTIMIZATION
     // 깊이 테스트 수행 - 보이지 않는 픽셀은 조기 제거
     DepthTestData depthData = InitializeDepthTestData(input);
     PerformEarlyDepthTest(depthData);
     #endif
-    
+
     // 기존 표면 데이터 초기화
     ToonSurfaceData surfaceData = InitializeSurfaceData(input);
     ToonLightingData lightingData = InitializeLightingData(input);
@@ -727,9 +732,8 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
 
     // 모든 조명 계산 적용
     half3 color = ShadeAllLights(surfaceData, lightingData, rimlightData);
-    
-    
-    
+
+
     #ifdef ToonShaderIsOutline
     color = ConvertSurfaceColorToOutlineColor(color);
     #endif
@@ -737,7 +741,7 @@ half4 ShadeFinalColor(Varyings input) : SV_TARGET
     color = ApplyFog(color, input);
 
     DitherOut(input);
-    
+
     return half4(color, surfaceData.alpha);
 }
 
@@ -762,13 +766,14 @@ half DepthOnlyFragment(Varyings input) : SV_TARGET
 
     return input.positionCS.z;
 }
+
 // LitDepthNormalsPass.hlsl의 복사 및 편집
 void DepthNormalsFragment(
     Varyings input
     , out half4 outNormalWS : SV_Target0
-#ifdef _WRITE_RENDERING_LAYERS
+    #ifdef _WRITE_RENDERING_LAYERS
     , out float4 outRenderingLayers : SV_Target1
-#endif
+    #endif
 )
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -776,43 +781,44 @@ void DepthNormalsFragment(
     AlphaClipAndLODTest(input);
 
     #if defined(_GBUFFER_NORMALS_OCT)
-        float3 normalWS = normalize(input.normalWS);
-        float2 octNormalWS = PackNormalOctQuadEncode(normalWS);           // [-1, +1] 사이의 값, 일부 플랫폼에서는 fp32를 사용해야 함
-        float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5);   // [0, 1] 사이의 값
-        half3 packedNormalWS = PackFloat2To888(remappedOctNormalWS);      // [0, 1] 사이의 값
-        outNormalWS = half4(packedNormalWS, 0.0);
+    float3 normalWS = normalize(input.normalWS);
+    float2 octNormalWS = PackNormalOctQuadEncode(normalWS); // [-1, +1] 사이의 값, 일부 플랫폼에서는 fp32를 사용해야 함
+    float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5); // [0, 1] 사이의 값
+    half3 packedNormalWS = PackFloat2To888(remappedOctNormalWS); // [0, 1] 사이의 값
+    outNormalWS = half4(packedNormalWS, 0.0);
     #else
-        float2 uv = input.uv;
-        #if defined(_PARALLAXMAP)
-            #if defined(REQUIRES_TANGENT_SPACE_VIEW_DIR_INTERPOLATOR)
-                half3 viewDirTS = input.viewDirTS;
-            #else
-                half3 viewDirTS = GetViewDirectionTangentSpace(input.tangentWS, input.normalWS, input.viewDirWS);
-            #endif
-            ApplyPerPixelDisplacement(viewDirTS, uv);
-        #endif
+    float2 uv = input.uv;
+    #if defined(_PARALLAXMAP)
+    #if defined(REQUIRES_TANGENT_SPACE_VIEW_DIR_INTERPOLATOR)
+    half3 viewDirTS = input.viewDirTS;
+    #else
+    half3 viewDirTS = GetViewDirectionTangentSpace(input.tangentWS, input.normalWS, input.viewDirWS);
+    #endif
+    ApplyPerPixelDisplacement(viewDirTS, uv);
+    #endif
 
-        #if defined(_NORMALMAP) || defined(_DETAIL)
-            float sgn = input.tangentWS.w;      // +1 또는 -1이어야 함
-            float3 bitangent = sgn * cross(input.normalWS.xyz, input.tangentWS.xyz);
-            float3 normalTS = SampleNormal(uv, TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale);
+    #if defined(_NORMALMAP) || defined(_DETAIL)
+    float sgn = input.tangentWS.w; // +1 또는 -1이어야 함
+    float3 bitangent = sgn * cross(input.normalWS.xyz, input.tangentWS.xyz);
+    float3 normalTS = SampleNormal(uv, TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale);
 
-            #if defined(_DETAIL)
-                half detailMask = SAMPLE_TEXTURE2D(_DetailMask, sampler_DetailMask, uv).a;
-                float2 detailUv = uv * _DetailAlbedoMap_ST.xy + _DetailAlbedoMap_ST.zw;
-                normalTS = ApplyDetailNormal(detailUv, normalTS, detailMask);
-            #endif
+    #if defined(_DETAIL)
+    half detailMask = SAMPLE_TEXTURE2D(_DetailMask, sampler_DetailMask, uv).a;
+    float2 detailUv = uv * _DetailAlbedoMap_ST.xy + _DetailAlbedoMap_ST.zw;
+    normalTS = ApplyDetailNormal(detailUv, normalTS, detailMask);
+    #endif
 
-            float3 normalWS = TransformTangentToWorld(normalTS, half3x3(input.tangentWS.xyz, bitangent.xyz, input.normalWS.xyz));
-        #else
-            float3 normalWS = input.normalWS;
-        #endif
+    float3 normalWS =
+        TransformTangentToWorld(normalTS, half3x3(input.tangentWS.xyz, bitangent.xyz, input.normalWS.xyz));
+    #else
+    float3 normalWS = input.normalWS;
+    #endif
 
-        outNormalWS = half4(NormalizeNormalPerPixel(normalWS), 0.0);
+    outNormalWS = half4(NormalizeNormalPerPixel(normalWS), 0.0);
     #endif
 
     #ifdef _WRITE_RENDERING_LAYERS
-        uint renderingLayers = GetMeshRenderingLayer();
-        outRenderingLayers = float4(EncodeMeshRenderingLayer(renderingLayers), 0, 0, 0);
+    uint renderingLayers = GetMeshRenderingLayer();
+    outRenderingLayers = float4(EncodeMeshRenderingLayer(renderingLayers), 0, 0, 0);
     #endif
 }
