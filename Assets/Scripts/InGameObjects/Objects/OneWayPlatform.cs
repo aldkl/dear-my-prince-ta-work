@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(BoxCollider))]
@@ -12,14 +13,17 @@ public class OneWayPlatform : MonoBehaviour
     private bool allowPlayerToPass = false;
     private bool playerToPass = false;
     private Collider playerCollider = null;
+    private List<Transform> objectsOnPlatform = new List<Transform>();
+    [SerializeField] private string[] objectTags = { "Player", "MovableObject" };
+
+// 원부모 저장용
+    private readonly Dictionary<Transform, Transform> originalParents = new Dictionary<Transform, Transform>();
 
     private void Awake()
     {
-        // 메인 콜라이더 설정
         collider = GetComponent<BoxCollider>();
         collider.isTrigger = false;
-        
-        // 할당된 자식 오브젝트 확인
+
         if (triggerChild != null)
         {
             triggerChild.SetupPlatform(this);
@@ -29,7 +33,6 @@ public class OneWayPlatform : MonoBehaviour
             Debug.LogError("OneWayPlatform: Trigger child not assigned in inspector!");
         }
     }
-
 
     public void HandleTriggerEnter(Collider other)
     {
@@ -41,8 +44,6 @@ public class OneWayPlatform : MonoBehaviour
             playerCollider = other;
 
             Vector3 approachDirection;
-
-            // 속도로 방향 파악, 속도가 너무 낮으면 위치 기반으로 판단
             if (rb.linearVelocity.magnitude > 0.1f)
             {
                 approachDirection = -rb.linearVelocity.normalized;
@@ -54,16 +55,20 @@ public class OneWayPlatform : MonoBehaviour
 
             playerToPass = CheckShouldPassPlatform(approachDirection);
 
+            if (ShouldManageObject(other.gameObject) && !playerToPass)
+            {
+                if (!objectsOnPlatform.Contains(other.transform))
+                {
+                    AddObjectToPlatform(other.transform);
+                }
+            }
+
             Physics.IgnoreCollision(collider, other, playerToPass);
-            // 디버그 로그
+
             if (playerToPass)
-            {
                 Debug.Log("플랫폼 통과 허용: " + other.name);
-            }
             else
-            {
                 Debug.Log("플랫폼 충돌 활성화: " + other.name);
-            }
         }
     }
 
@@ -71,10 +76,12 @@ public class OneWayPlatform : MonoBehaviour
     {
         if (other.CompareTag("Player") && other == playerCollider)
         {
-            // 충돌 상태 복원
-            Physics.IgnoreCollision(collider, playerCollider, false);
+            if (objectsOnPlatform.Contains(other.transform))
+            {
+                RemoveObjectFromPlatform(other.transform);
+            }
 
-            // 플레이어 참조 제거
+            Physics.IgnoreCollision(collider, playerCollider, false);
             playerCollider = null;
             allowPlayerToPass = false;
 
@@ -88,14 +95,10 @@ public class OneWayPlatform : MonoBehaviour
         }
     }
 
-    // 아래 점프용 메서드 - 플레이어 충돌 상태를 무조건 통과로 설정
     public void IgnorePlatformCollision(Collider other)
     {
-        // 충돌 상태를 통과로 설정
         allowPlayerToPass = true;
-        // 즉시 적용
         Physics.IgnoreCollision(collider, other, true);
-
         Debug.Log($"아래 점프 요청: 플랫폼 {gameObject.name}과 플레이어 간의 충돌 무시 설정");
     }
 
@@ -104,11 +107,9 @@ public class OneWayPlatform : MonoBehaviour
         Vector3 platformDirection = GetPlatformDirection();
         float dot = Vector3.Dot(platformDirection, approachDirection);
 
-        // 디버그 정보
         Debug.DrawRay(transform.position, platformDirection * 2f, Color.green, 1f);
         Debug.DrawRay(transform.position, approachDirection * 2f, Color.red, 1f);
 
-        // 엔트리 방향의 반대 방향에서 접근하면 통과 허용
         return dot < -entryThreshold;
     }
 
@@ -124,7 +125,6 @@ public class OneWayPlatform : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        // 플랫폼 방향 시각화
         Vector3 direction = localDirection
             ? transform.TransformDirection(entryDirection.normalized)
             : entryDirection.normalized;
@@ -138,10 +138,84 @@ public class OneWayPlatform : MonoBehaviour
 
     private void OnDestroy()
     {
-        // 충돌 무시 상태 초기화
         if (playerCollider != null)
         {
             Physics.IgnoreCollision(collider, playerCollider, false);
+        }
+    }
+
+// 원부모 저장/복원 버전
+    private void AddObjectToPlatform(Transform objectTransform)
+    {
+        if (!originalParents.ContainsKey(objectTransform))
+        {
+            originalParents[objectTransform] = objectTransform.parent;
+        }
+
+        objectTransform.SetParent(transform, true);
+
+        if (!objectsOnPlatform.Contains(objectTransform))
+            objectsOnPlatform.Add(objectTransform);
+
+        Debug.Log($"{objectTransform.name}이(가) 플랫폼에 추가되었습니다.");
+    }
+
+    private void RemoveObjectFromPlatform(Transform objectTransform)
+    {
+        Transform originalParent = null;
+        originalParents.TryGetValue(objectTransform, out originalParent);
+
+        objectTransform.SetParent(originalParent, true);
+
+        objectsOnPlatform.Remove(objectTransform);
+        originalParents.Remove(objectTransform);
+
+        Debug.Log($"{objectTransform.name}이(가) 플랫폼에서 제거되었습니다.");
+    }
+
+    private bool ShouldManageObject(GameObject obj)
+    {
+        if (obj.GetComponent<Rigidbody>() == null)
+            return false;
+
+        foreach (string tag in objectTags)
+        {
+            if (obj.CompareTag(tag))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+// 외부에서 탑승자 강제 분리(원부모 복원)
+    public void ForceDetach(Transform t)
+    {
+        if (t == null) return;
+
+        if (objectsOnPlatform.Contains(t))
+        {
+            RemoveObjectFromPlatform(t);
+        }
+        else
+        {
+            if (t.parent == transform)
+            {
+                Transform originalParent = null;
+                originalParents.TryGetValue(t, out originalParent);
+                t.SetParent(originalParent, true);
+                originalParents.Remove(t);
+            }
+        }
+    }
+
+    public void ForceDetachAll()
+    {
+        var copy = new List<Transform>(objectsOnPlatform);
+        foreach (var t in copy)
+        {
+            RemoveObjectFromPlatform(t);
         }
     }
 }
