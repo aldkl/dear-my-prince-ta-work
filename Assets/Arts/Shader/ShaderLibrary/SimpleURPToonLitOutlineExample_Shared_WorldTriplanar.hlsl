@@ -72,9 +72,6 @@ CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     half4  _BaseColor;
 
-    // --- World Triplanar / Ground Platform settings ---
-    // 0 or 1. >0.5면 UV 대신 월드 좌표 기반 트라이플래너 샘플 사용
-    float _UseWorldTriplanar;
     // 월드 공간 타일링 스케일 (값이 클수록 더 촘촘하게 반복)
     float _WorldTiling;
     // 축별(blend) 샤프니스. 높을수록 면 전환이 딱딱해짐
@@ -338,6 +335,80 @@ float4 SampleWorldTriplanarBaseMap(float3 worldPos, float3 worldNormal)
     float4 blended = cx * w.x + cy * w.y + cz * w.z;
     return blended;
 }
+// 월드 좌표 기반 트라이플래너 노말맵 샘플
+// worldPos      : 픽셀의 월드 위치 (input.positionWSAndFogFactor.xyz 같은 거)
+// worldGeomNrm  : 메시에서 온 월드 기하 노멀 (input.normalWS)
+//
+// 반환값        : 최종 월드 공간 노말 (정규화됨)
+float3 SampleWorldTriplanarNormalWS(float3 worldPos, float3 worldGeomNrm)
+{
+    // 월드 좌표에 타일 스케일 적용 (알베도랑 동일한 방식)
+    float3 wp = worldPos * _WorldTiling;
+
+    // 각 축별 투영 UV
+    //   X면은 YZ 평면, Y면은 XZ 평면, Z면은 XY 평면
+    float2 uvX = wp.zy; // X쪽 면
+    float2 uvY = wp.xz; // Y쪽 면
+    float2 uvZ = wp.xy; // Z쪽 면
+
+    // 트라이플래너 블렌드 가중치 (알베도와 동일 로직)
+    float3 n = normalize(worldGeomNrm);
+    float3 sharp = float3(_TriplanarBlendSharpness,
+                          _TriplanarBlendSharpness,
+                          _TriplanarBlendSharpness);
+    float3 w = pow(abs(n), sharp);
+    w /= (w.x + w.y + w.z + 1e-5);
+
+    // ----- 각 축별 노말맵 샘플 (탠젠트 스페이스)
+    float3 tnX = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uvX));
+    float3 tnY = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uvY));
+    float3 tnZ = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uvZ));
+
+    // 노말 세기(_NormalStrength) 반영
+    // (0,0,1)에서 샘플 노말로 lerp하는 기존 방식 그대로 쓴다
+    tnX = normalize(lerp(float3(0,0,1), tnX, _NormalStrength));
+    tnY = normalize(lerp(float3(0,0,1), tnY, _NormalStrength));
+    tnZ = normalize(lerp(float3(0,0,1), tnZ, _NormalStrength));
+
+    // ----- 각 투영 면별 TBN을 '월드 기준'으로 가정해서
+    //      탠젠트 노말(tn*)을 월드 노말로 변환
+    //
+    // X면 (uvX = zy):
+    //   u = +Z, v = +Y, n = +X
+    float3x3 TBN_X = float3x3(
+        float3(0,0,1),   // tangent  (u -> Z)
+        float3(0,1,0),   // bitangent(v -> Y)
+        float3(1,0,0)    // normal   -> X
+    );
+    // Y면 (uvY = xz):
+    //   u = +X, v = +Z, n = +Y
+    float3x3 TBN_Y = float3x3(
+        float3(1,0,0),   // tangent  (u -> X)
+        float3(0,0,1),   // bitangent(v -> Z)
+        float3(0,1,0)    // normal   -> Y
+    );
+    // Z면 (uvZ = xy):
+    //   u = +X, v = +Y, n = +Z
+    float3x3 TBN_Z = float3x3(
+        float3(1,0,0),   // tangent  (u -> X)
+        float3(0,1,0),   // bitangent(v -> Y)
+        float3(0,0,1)    // normal   -> Z
+    );
+
+    float3 nWS_X = normalize(mul(tnX, TBN_X));
+    float3 nWS_Y = normalize(mul(tnY, TBN_Y));
+    float3 nWS_Z = normalize(mul(tnZ, TBN_Z));
+
+    // 가중치로 블렌드
+    float3 blendedWS = normalize(
+        nWS_X * w.x +
+        nWS_Y * w.y +
+        nWS_Z * w.z
+    );
+
+    return blendedWS;
+}
+
 
 // 월드 Y 기준으로 아래쪽을 _BottomColor 쪽으로 그라디언트 블렌딩
 float4 ApplyBottomFadeToColor(float4 baseCol, float worldY)
@@ -354,8 +425,7 @@ half4 GetFinalBaseColor(Varyings input)
     // 기본: UV로 샘플
     // 옵션: _UseWorldTriplanar > 0.5 면 월드기반 트라이플래너
     float4 sampledColor;
-    if (_UseWorldTriplanar > 0.5)
-    {
+
         sampledColor = SampleWorldTriplanarBaseMap(
             input.positionWSAndFogFactor.xyz,
             input.normalWS
@@ -363,11 +433,6 @@ half4 GetFinalBaseColor(Varyings input)
 
         // 하단 페이드(물가같은 느낌) 적용
         sampledColor = ApplyBottomFadeToColor(sampledColor, input.positionWSAndFogFactor.y);
-    }
-    else
-    {
-        sampledColor = tex2D(_BaseMap, input.uv);
-    }
 
     return sampledColor * _BaseColor;
 }
@@ -464,19 +529,12 @@ ToonLightingData InitializeLightingData(Varyings input)
     lightingData.viewDirectionWS = SafeNormalize(GetCameraPositionWS() - lightingData.positionWS);
     lightingData.shadowArea = 0;
     lightingData.uv = input.uv;
-    //기존 노말 주석
-    //lightingData.normalWS = normalize(input.normalWS); // 보간된 법선은 단위 벡터가 아니므로 정규화해야 합니다
-    // ===== NormalMap 샘플링 추가 =====
-    float3 tangentNormal = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv));
-    tangentNormal = normalize(lerp(float3(0, 0, 1), tangentNormal, _NormalStrength));
-
-    // input.tangentWS, input.bitangentWS, input.normalWS 필요
-    float3x3 TBN = float3x3(normalize(input.tangentWS),
-                            normalize(input.bitangentWS),
-                            normalize(input.normalWS));
-
-    lightingData.normalWS = normalize(mul(tangentNormal, TBN));
-    // =================================
+    
+    // 월드 트라이플래너 기반 노말맵
+    lightingData.normalWS = SampleWorldTriplanarNormalWS(
+        lightingData.positionWS,   // worldPos
+        input.normalWS             // 메시 월드 노멀(가중치 계산용)
+    );
 
 
     return lightingData;
@@ -489,7 +547,10 @@ RimLightData InitializeRimLightData(Varyings input)
     rimLightData.positionCS = input.positionCS;
     rimLightData.positionVS = input.positionVS;
     rimLightData.positionNDC = input.positionNDC;
-    rimLightData.normalWS = normalize(input.normalWS);
+    rimLightData.normalWS = SampleWorldTriplanarNormalWS(
+        rimLightData.positionWS,
+        input.normalWS
+    );
     rimLightData.uv = input.uv;
     rimLightData.rimShadowArea = 1;
     // View

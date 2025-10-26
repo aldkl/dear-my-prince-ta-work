@@ -6,6 +6,16 @@ Shader "Sroka/SrokaURPToon_WorldTriplanar"
         [MainTexture]_BaseMap("Base Map", 2D) = "white" {}
         [HDR][MainColor]_BaseColor("Base Color", Color) = (1,1,1,1)
 
+        
+        [Header(World Triplanar Mapping)]
+        _WorldTiling("World Tiling Scale", Float) = 0.2
+        _TriplanarBlendSharpness("Triplanar Blend Sharpness", Range(1,8)) = 4
+        _BottomFadeHeight("Bottom Fade Height (World Y)", Float) = 0.0
+        _BottomFadeRange("Bottom Fade Range", Float) = 1.0
+        [HDR]_BottomColor("Bottom Blend Color", Color) = (0.3,0.5,0.6,1)
+        
+        
+        
         [Header(Alpha Clipping)]
         [Toggle(_UseAlphaClipping)] _UseAlphaClipping("Enable?", Float) = 0
         _Cutoff("    Cutoff", Range(0.0, 1.0)) = 0.5
@@ -66,13 +76,6 @@ Shader "Sroka/SrokaURPToon_WorldTriplanar"
         _OutlineZOffsetMaskRemapStart("    RemapStart", Range(0,1)) = 0
         _OutlineZOffsetMaskRemapEnd("    RemapEnd", Range(0,1)) = 1
 
-        [Header(World Triplanar Mapping)]
-        [Toggle]_UseWorldTriplanar("Use World Triplanar?", Float) = 0
-        _WorldTiling("World Tiling Scale", Float) = 0.2
-        _TriplanarBlendSharpness("Triplanar Blend Sharpness", Range(1,8)) = 4
-        _BottomFadeHeight("Bottom Fade Height (World Y)", Float) = 0.0
-        _BottomFadeRange("Bottom Fade Range", Float) = 1.0
-        [HDR]_BottomColor("Bottom Blend Color", Color) = (0.3,0.5,0.6,1)
     }
 
     SubShader

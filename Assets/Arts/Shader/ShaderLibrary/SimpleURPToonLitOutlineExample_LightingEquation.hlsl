@@ -27,71 +27,76 @@ half3 ShadeGI(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 // 이 함수는 모든 직접 조명(방향/포인트/스팟)에 사용됩니다
 half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingData, Light light, bool isAdditionalLight)
 {
-    half3 N = lightingData.normalWS;
-    half3 L = light.direction;
+    // 노말 / 라이트 방향
+    half3 N = normalize(lightingData.normalWS);
+    half3 L = normalize(light.direction);
 
-    half NoL = dot(N, L);
-    
+    // 기본 램버트(연속값) : 이게 노말맵 디테일을 제대로 반영하는 값
+    half NoL = saturate(dot(N, L));
 
-    
+    // 기존 셀셰이딩 스텝(경계 뚜렷하게)
+    half toonStep = smoothstep(
+        _CelShadeMidPoint - _CelShadeSoftness,
+        _CelShadeMidPoint + _CelShadeSoftness,
+        NoL
+    );
 
-    
-// Blinn-Phong half vector
+    // AO 적용
+    toonStep *= surfaceData.occlusion;
+
+    // 얼굴/ SDF 그림자 쪽 로직 그대로 유지
+    // (너 파일엔 줄이 잘려서 ... 으로 보이는데 실제로는 이런 식일 거야)
+    half3 Lnorm = L;
+    // 얼굴이면 SDFShadow로 치환하고, 추가 라이트에는 안 씌우는 로직
+    toonStep = _IsFace ? SDFShadow(half2(Lnorm.x, Lnorm.z), lightingData.uv) * !isAdditionalLight : toonStep;
+
+    // 라이트 그림자맵 반영
+    toonStep *= lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
+
+    // ---------------------------
+    // ★ 핵심 변경 포인트 ★
+    // toonStep(=경계 깎은 값) 만 쓰면 노말 디테일이 다 죽어.
+    // 그래서 toonStep과 연속값 NoL을 블렌딩해서 디테일을 살려주자.
+    //
+    // 0.0이면 완전 셀셰이드(지금처럼 밋밋)
+    // 1.0이면 완전 램버트(일반 라이트, 노말맵 확 살아남)
+    // 여기선 0.5 고정으로 섞어서 둘 다 보이게 함. 필요하면 숫자만 바꿔.
+    // ---------------------------
+    half diffuseFactor = lerp(toonStep, NoL, 0.5h);
+
+    // 그림자색 ↔ 1 사이 보간
+    half3 litOrShadowColor = lerp(_ShadowMapColor, 1, diffuseFactor);
+
+    // 포인트/스팟 라이트 거리 감쇠 (URP식)
+    half distanceAttenuation = min(4, light.distanceAttenuation);
+
+    // 최종 디퓨즈 항
+    half3 diffuseTerm = litOrShadowColor * distanceAttenuation;
+
+
     half3 halfDir = normalize(L + lightingData.viewDirectionWS);
-    half NoH = saturate(dot(lightingData.normalWS, halfDir));
+    half NoH = saturate(dot(N, halfDir));
 
-    // Smoothness → 지수 변환
     half shininess = lerp(1.0, 128.0, _Smoothness);
+    half specTerm  = pow(NoH, shininess);
 
-    // Blinn-Phong
-    half specTerm = pow(NoH, shininess);
-
-    // 스무스니스가 낮을수록 specular 크기는 넓고, 세기는 낮게
-    // 높을수록 specular 크기는 좁고, 세기는 강하게
-    half energyComp = (shininess + 2.0) / 8.0;
+    // 에너지 보정
+    half energyComp = (shininess + 2.0h) / 8.0h;
     half spec = specTerm * energyComp;
-    
+
     half3 specular = _SpecColor.rgb * spec * light.color * _UseSpec;
-    
-    // 포인트 라이트 및 스팟 라이트의 거리 및 각도 페이드(Lighting.hlsl의 GetAdditionalPerObjectLight(...) 참조)
-    // Lighting.hlsl -> https://github.com/Unity-Technologies/Graphics/blob/master/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl
-    half distanceAttenuation = min(4, light.distanceAttenuation); // 포인트/스팟 라이트가 정점에 너무 가까울 경우 빛이 너무 밝아지는 것을 방지하기 위해 제한
 
-    // N dot L
-    // 가장 간단한 한 줄의 셀 셰이딩, 항상 이 줄을 자신의 방법으로 대체할 수 있습니다!
-    half litOrShadowArea = smoothstep(_CelShadeMidPoint-_CelShadeSoftness, _CelShadeMidPoint+_CelShadeSoftness, NoL);
+    // 라이트 결과
+    half3 result = light.color * (diffuseTerm + specular)
+                 * (isAdditionalLight ? _AdditionalLightIntensity : 1);
 
-    // 오클루전
-    litOrShadowArea *= surfaceData.occlusion;
-
-    // 얼굴은 일반적으로 NoL 방법을 사용하면 매우 못생기기 때문에 셀셰이드를 무시합니다 //SDF를 위한 코드 추가
-    //litOrShadowArea = _IsFace ? lerp(0.5, 1, litOrShadowArea) : litOrShadowArea; <- 기존 방식!
-    half3 normalizeL = normalize(L);
-    //#ifdef ENABLE_SDF_SHADOW
-    litOrShadowArea = _IsFace ? SDFShadow(half2(normalizeL.x, normalizeL.z), lightingData.uv) * !isAdditionalLight : litOrShadowArea;
-    
-    // 조명의 그림자 맵
-    litOrShadowArea *= lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
-    //lightingData.shadowArea = litOrShadowArea; TODO: 넘기는 방법 생각 해봐야해!
-    
-    
-    half3 litOrShadowColor = lerp(_ShadowMapColor, 1, litOrShadowArea);
-
-    half3 lightAttenuationRGB = litOrShadowColor * distanceAttenuation;
-
-    // 과도한 밝기를 방지하기 위해 light.color를 saturate()
-    // 추가 조명은 가산적이므로 강도 감소
-    //return litOrShadowArea * (isAdditionalLight ? _AdditionalLightIntensity : 1);
-    half3 result = light.color * (lightAttenuationRGB + specular) * ( isAdditionalLight ? _AdditionalLightIntensity : 1 );
     #ifdef SROKA_ENTITY_SHADER
-    {
-        result = saturate(result);
-    }
+    result = saturate(result);
     #endif
-    return result;
 
-    
+    return result;
 }
+
 
 
 
