@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 299f44df39d5ee042806a74848b0dc9c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _UseAlphaClipping
   m_InvalidKeywords:
   - ENABLE_RIM_LIGHT
   - ENABLE_SDF_SHADOW
@@ -60,7 +61,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AdditionalLightIgnoreCelShade: 0.9
-    - _AdditionalLightIntensity: 0.25
+    - _AdditionalLightIntensity: 1
     - _CelShadeMidPoint: -0.5
     - _CelShadeSoftness: 0.05
     - _Cutoff: 0.5

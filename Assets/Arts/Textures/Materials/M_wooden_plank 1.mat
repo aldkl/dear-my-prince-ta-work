@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 299f44df39d5ee042806a74848b0dc9c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _UseAlphaClipping
   m_InvalidKeywords:
   - _USEALPHACLIPPING_ON
   - _USEDITHERSLIDE_ON
@@ -95,7 +96,7 @@ Material:
     m_Floats:
     - _AddPrecomputedVelocity: 0
     - _AdditionalLightIgnoreCelShade: 0.9
-    - _AdditionalLightIntensity: 0.25
+    - _AdditionalLightIntensity: 1
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
@@ -151,7 +152,7 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.3207547, g: 0.25267, b: 0.25267, a: 1}
+    - _BaseColor: {r: 0.1509434, g: 0.12032752, b: 0.12032752, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _EmissionMapChannelMask: {r: 1, g: 1, b: 1, a: 0}

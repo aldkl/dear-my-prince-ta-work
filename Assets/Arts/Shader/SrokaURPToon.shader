@@ -1,4 +1,4 @@
-/*
+﻿/*
 이 셰이더는 "최소한의" 셰이더 코드로 첫 번째 URP 커스텀 툰 라이팅 셰이더를 작성하는 방법을 보여주는 간단하고 짧은 예제입니다.
 이 셰이더를 시작점으로 사용하여 URP14(Unity2022.3) 이상을 위한 자신만의 커스텀 툰 라이팅 셰이더를 개발하기 위해 코드를 추가/편집할 수 있습니다.
 
@@ -224,7 +224,7 @@ Shader "Sroka/SrokaURPToon"
 
         [Header(Additional Light)]
         _AdditionalLightIgnoreCelShade("Remove Shadow", Range(0,1)) = 0.9
-        _AdditionalLightIntensity("Light Intensity", Range(0,1)) = 0.25
+        _AdditionalLightIntensity("Light Intensity", Range(0,1)) = 1
         
         [Header(Shadow Mapping)]
         _ReceiveShadowMappingAmount("Strength", Range(0,1)) = 0.65

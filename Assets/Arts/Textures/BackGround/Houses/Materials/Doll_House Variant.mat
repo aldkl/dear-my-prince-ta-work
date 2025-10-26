@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Doll_House Variant
+  m_Shader: {fileID: 4800000, guid: 299f44df39d5ee042806a74848b0dc9c, type: 3}
+  m_Parent: {fileID: 2100000, guid: 9b770faebc4c8df4c953d6ee70564822, type: 2}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _UseAlphaClipping
+  m_InvalidKeywords:
+  - _ALPHATEST_ON
+  - _EMISSION
+  - _USEALPHACLIPPING_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 340a69f640cf30241ba5ecfad04096a4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AdditionalLightIntensity: 1
+    m_Colors:
+    - _ShadowMapColor: {r: 0.68907976, g: 0.8555369, b: 0.8962264, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
