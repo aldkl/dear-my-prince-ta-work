@@ -6,25 +6,31 @@ public class PlatformDecoratorWindow : EditorWindow
 {
     private PlatformPropSet propSet;
 
-    // 공통 옵션
+    // 기본 옵션
     private bool autoUpdate = true;
     private bool decorateNow = true;
 
-    // 엣지 스폰 관련
+    // 엣지(캡) 옵션
     private PlatformDecorator.EdgeSpawnMode edgeMode =
         PlatformDecorator.EdgeSpawnMode.Both;
-    private bool autoDetectEdges = true; // 기본값은 자동 켠 상태로 해보자
+
+    private bool autoDetectEdges = false; // 수동 제어 우선
+
+    // 줄(앞/뒤) 옵션
+    private PlatformDecorator.RowMode rowMode =
+        PlatformDecorator.RowMode.DoubleFrontAndBack;
 
     // 레이아웃 파라미터
     private float startOffsetX = 0f;
-    private float spacingX = 1f;
-    private float maxLengthX = -1f;
+    private float spacingX     = 1f;
+    private float maxLengthX   = -1f;
 
-    // 오프셋 오버라이드
-    private float yOffsetOverride = 0f;
-    private float zOffsetOverride = 0f;
+    // 높이/깊이 파라미터
+    private float yOffsetOverride     = 0f;
+    private float baseZOffsetOverride = 0f;
+    private float rowHalfGapZ         = 0.25f;
 
-    [MenuItem("Tools/Platform Decorator Batch")]
+    [MenuItem("TA/Tools/Platform Decorator Batch")]
     public static void Open()
     {
         GetWindow<PlatformDecoratorWindow>("Platform Decorator");
@@ -37,30 +43,48 @@ public class PlatformDecoratorWindow : EditorWindow
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Options", EditorStyles.boldLabel);
-        autoUpdate = EditorGUILayout.Toggle("Auto Update", autoUpdate);
-        decorateNow = EditorGUILayout.Toggle("Decorate This Platform", decorateNow);
+        EditorGUILayout.LabelField("General Options", EditorStyles.boldLabel);
+        autoUpdate   = EditorGUILayout.Toggle("Auto Update", autoUpdate);
+        decorateNow  = EditorGUILayout.Toggle("Decorate This Platform", decorateNow);
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Edge Spawn", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Edge Caps", EditorStyles.boldLabel);
         edgeMode = (PlatformDecorator.EdgeSpawnMode)EditorGUILayout.EnumPopup("Edge Mode", edgeMode);
-        autoDetectEdges = EditorGUILayout.Toggle(new GUIContent("Auto Detect Edges", "양옆 박스를 보고 왼/오 캡 자동 판단"), autoDetectEdges);
+        autoDetectEdges = EditorGUILayout.Toggle(
+            new GUIContent("Auto Detect Edges", "양 옆 박스와 높이를 비교해서 캡을 자동으로 뺄지/넣을지 추정"),
+            autoDetectEdges
+        );
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Layout (Per Platform)", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Row Layout (Front / Back)", EditorStyles.boldLabel);
+        rowMode = (PlatformDecorator.RowMode)EditorGUILayout.EnumPopup("Row Mode", rowMode);
+        EditorGUILayout.HelpBox(
+            "SingleFront = 앞줄만 (캡 있음)\nSingleBack = 뒷줄만 (캡 있음)\nDoubleFrontAndBack = 앞줄+뒷줄, 캡은 앞줄만",
+            MessageType.None
+        );
+
+        rowHalfGapZ = EditorGUILayout.FloatField(
+            new GUIContent("Row Half Gap Z", "앞/뒤 줄이 얼마나 벌어질지 절반값. 앞은 +, 뒤는 -."),
+            rowHalfGapZ
+        );
+
+        EditorGUILayout.Space();
+
+        EditorGUILayout.LabelField("Horizontal Layout", EditorStyles.boldLabel);
         startOffsetX = EditorGUILayout.FloatField(new GUIContent("Start Offset X", "왼쪽에서 얼마나 띄우고 시작할지"), startOffsetX);
-        spacingX     = EditorGUILayout.FloatField(new GUIContent("Spacing X", "타일 간격 / 타일 폭"), spacingX);
-        maxLengthX   = EditorGUILayout.FloatField(new GUIContent("Max Length X", "-1이면 콜라이더 폭 전부"), maxLengthX);
+        spacingX     = EditorGUILayout.FloatField(new GUIContent("Desired Spacing X", "원하는 기본 간격(폭). 실제 배치 시 우측에 빈칸 없도록 약간 보정됨"), spacingX);
+        maxLengthX   = EditorGUILayout.FloatField(new GUIContent("Max Length X", "-1이면 박스 전체 폭 사용"), maxLengthX);
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Offset Override", EditorStyles.boldLabel);
-        yOffsetOverride = EditorGUILayout.FloatField("Y Offset", yOffsetOverride);
-        zOffsetOverride = EditorGUILayout.FloatField("Z Offset", zOffsetOverride);
+        EditorGUILayout.LabelField("Vertical / Depth Offsets", EditorStyles.boldLabel);
+        yOffsetOverride     = EditorGUILayout.FloatField(new GUIContent("Y Offset Override", "장식이 바닥 위로 얼마나 뜰지"), yOffsetOverride);
+        baseZOffsetOverride = EditorGUILayout.FloatField(new GUIContent("Base Z Offset", "기준 Z 오프셋"), baseZOffsetOverride);
 
         EditorGUILayout.Space();
+
         if (GUILayout.Button("Decorate Selection"))
         {
             DecorateSelection();
@@ -99,14 +123,14 @@ public class PlatformDecoratorWindow : EditorWindow
                 decorateNow,
                 edgeMode,
                 autoDetectEdges,
+                rowMode,
                 startOffsetX,
                 spacingX,
                 maxLengthX,
                 yOffsetOverride,
-                zOffsetOverride
+                baseZOffsetOverride,
+                rowHalfGapZ
             );
-
-            EditorUtility.SetDirty(deco);
         }
     }
 
@@ -119,7 +143,6 @@ public class PlatformDecoratorWindow : EditorWindow
 
             Undo.RecordObject(deco, "Clear PlatformDecorator Generated");
             deco.ClearGenerated();
-            EditorUtility.SetDirty(deco);
         }
     }
 }
