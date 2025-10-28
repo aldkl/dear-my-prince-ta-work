@@ -7,69 +7,52 @@ using UnityEditor;
 [ExecuteAlways]
 public class PlatformDecorator : MonoBehaviour
 {
-    public enum EdgeSpawnMode
-    {
-        Both,       // [====]  왼/오 캡 모두
-        LeftOnly,   // [====   왼캡만
-        RightOnly,  // ====]   오른캡만
-        None        // ====    캡 없이 중간만
-    }
-
-    public enum RowMode
-    {
-        SingleFront,        // 앞줄만
-        SingleBack,         // 뒷줄만
-        DoubleFrontAndBack  // 앞줄 + 뒷줄
-    }
+    public enum EdgeSpawnMode { Both, LeftOnly, RightOnly, None }
+    public enum RowMode { SingleFront, SingleBack, DoubleFrontAndBack }
 
     [Header("Refs")]
     [SerializeField] private BoxCollider targetCollider;
     [SerializeField] private PlatformPropSet propSet;
 
-    [Header("Use / Auto")]
+    [Header("Auto / Use")]
     [SerializeField] private bool decorateThisPlatform = true;
     [SerializeField] private bool autoUpdate = true;
 
-    [Tooltip("캡을 어디에 둘지 / 중간을 어떻게 깔지")]
-    [SerializeField] private EdgeSpawnMode edgeMode = EdgeSpawnMode.Both;
-
-    [Tooltip("양옆 플랫폼을 보고 자동으로 EdgeMode 추정해서 위 설정을 덮어쓸지")]
+    [Header("Edge Detection")]
+    [SerializeField] private EdgeSpawnMode edgeMode = EdgeSpawnMode.Both;   // 수동 모드(오토 꺼졌을 때 사용)
     [SerializeField] private bool autoDetectEdges = false;
+    [Tooltip("X축 인접 허용 오차")]
+    [SerializeField] private float edgeXSnapTolerance = 0.06f;
+    [Tooltip("이웃 상단이 이 값 이상 낮으면 열린 것으로 간주")]
+    [SerializeField] private float edgeMinDropY = 0.15f;
+    [SerializeField] private bool debugAutoEdges = false;
+    [SerializeField] private bool showAutoEdgeGizmos = false;
 
-    [Tooltip("앞줄만 / 뒷줄만 / 둘 다 깔지")]
+    [Header("Row Layout")]
     [SerializeField] private RowMode rowMode = RowMode.DoubleFrontAndBack;
-
-    [Header("Horizontal Layout")]
-    [Tooltip("왼쪽에서 얼마나 띄우고 시작할지")]
-    [SerializeField] private float startOffsetX = 0f;
-
-    [Tooltip("원하는 간격(폭). 실제로는 끝까지 맞추기 위해 약간 보정됨")]
-    [SerializeField] private float spacingX = 1f;
-
-    [Tooltip("이 길이만큼 장식. -1이면 BoxCollider 폭만큼, 양수면 그 수치만큼(박스보다 길어도 됨)")]
-    [SerializeField] private float maxLengthX = -1f;
-
-    [Header("Vertical / Depth Offsets")]
-    [Tooltip("기준 Y 오프셋. NaN이면 propSet.defaultYOffset 사용")]
-    [SerializeField] private float yOffsetOverride = float.NaN;
-
-    [Tooltip("기준 Z 오프셋. NaN이면 propSet.defaultZOffset 사용")]
-    [SerializeField] private float baseZOffsetOverride = float.NaN;
-
-    [Tooltip(
-        "중앙 Z라인(centerZ)에서 얼마나 앞/뒤로 벌릴지. " +
-        "앞줄은 centerZ + rowGapZ, 뒷줄은 centerZ - rowGapZ 로 배치된다. " +
-        "왼/오른쪽 캡은 항상 centerZ(갭 0)에 한 번만 생성된다."
-    )]
+    [Tooltip("중앙Z에서의 앞/뒤 오프셋. 앞줄=centerZ+rowGapZ, 뒷줄=centerZ-rowGapZ")]
     [SerializeField] private float rowGapZ = 0.5f;
+
+    [Header("Length / Offset")]
+    [SerializeField] private float startOffsetX = 0f;
+    [SerializeField] private float spacingX = 1f;
+    [SerializeField] private float maxLengthX = -1f;   // -1이면 콜라이더 폭 사용
+    [Tooltip("MaxLengthX=-1일 때만 유효. 좌/우 끝을 이만큼씩 연장(+)/축소(-)")]
+    [SerializeField] private float edgePadX = 0f;
+
+    [Header("Offsets (Y/Z)")]
+    [Tooltip("NaN이면 propSet.defaultYOffset 사용")]
+    [SerializeField] private float yOffsetOverride = float.NaN;
+    [Tooltip("NaN이면 propSet.defaultZOffset 사용")]
+    [SerializeField] private float baseZOffsetOverride = float.NaN;
 
     [Header("Generated Root")]
     [SerializeField] private string generatedRootName = "__DECOR_GENERATED__";
     [SerializeField, HideInInspector] private Transform generatedRoot;
 
     [Header("Random")]
-    [SerializeField] private int randomSeed = 0;
     [SerializeField] private bool lockRandomSeed = false;
+    [SerializeField] private int randomSeed = 0;
 
     private void Reset()
     {
@@ -78,164 +61,129 @@ public class PlatformDecorator : MonoBehaviour
 
     private void OnValidate()
     {
+#if UNITY_EDITOR
         if (!targetCollider) targetCollider = GetComponent<BoxCollider>();
-
         if (!Application.isPlaying && autoUpdate)
         {
-            Regenerate();
+            EditorApplication.delayCall -= _DoDelayedRegenerate;
+            EditorApplication.delayCall += _DoDelayedRegenerate;
         }
+#endif
     }
+
+#if UNITY_EDITOR
+    private void _DoDelayedRegenerate()
+    {
+        if (this == null || !autoUpdate) return;
+        Regenerate();
+    }
+#endif
 
     [ContextMenu("Regenerate Props")]
     public void Regenerate()
     {
-        if (!decorateThisPlatform)
-        {
-            ClearGenerated();
-            return;
-        }
-
-        if (!propSet) return;
-        if (!targetCollider) return;
+        if (!decorateThisPlatform) { ClearGenerated(); return; }
+        if (!propSet || !targetCollider) return;
 
         Bounds b = targetCollider.bounds;
 
-        // 1) 실제로 깔고 싶은 전체 길이
-        float wantedLen = (maxLengthX < 0f) ? b.size.x : maxLengthX;
-        if (wantedLen <= 0f)
+        // ====== 길이/경계 계산 ======
+        float leftEdge = b.min.x;
+        float rightEdge = b.max.x;
+        float wantedLen;
+
+        if (maxLengthX < 0f)
         {
-            ClearGenerated();
-            return;
+            wantedLen = (rightEdge - leftEdge) + edgePadX * 2f;
+            leftEdge  -= edgePadX;
+            rightEdge += edgePadX;
+        }
+        else
+        {
+            wantedLen = maxLengthX;
         }
 
-        // 2) 원하는 간격 기반으로 개수 추정 -> 끝까지 맞추도록 spacing 보정
-        float desiredSpacingX = Mathf.Max(0.0001f, spacingX);
-        int tileCount = Mathf.Max(1, Mathf.RoundToInt(wantedLen / desiredSpacingX));
-        float actualSpacing = wantedLen / tileCount;
+        float desiredSpacing = Mathf.Max(0.001f, spacingX);
+        int   tileCount      = Mathf.Max(1, Mathf.RoundToInt(wantedLen / desiredSpacing));
+        float actualSpacing  = wantedLen / tileCount;
 
-        // 3) 높이 / 기본 Z 오프셋
-        float yOff     = float.IsNaN(yOffsetOverride)     ? propSet.defaultYOffset : yOffsetOverride;
-        float zBaseOff = float.IsNaN(baseZOffsetOverride) ? propSet.defaultZOffset : baseZOffsetOverride;
+        float firstCenterX = leftEdge + startOffsetX + actualSpacing * 0.5f;
 
-        float y = b.max.y + yOff;
+        float yOff = float.IsNaN(yOffsetOverride)     ? propSet.defaultYOffset : yOffsetOverride;
+        float zOff = float.IsNaN(baseZOffsetOverride) ? propSet.defaultZOffset : baseZOffsetOverride;
 
-        // 4) 첫 타일의 중심 X
-        float firstCenterX = b.min.x + startOffsetX + actualSpacing * 0.5f;
+        float y       = b.max.y;
+        y += yOff;
 
-        // 5) EdgeMode 최종 결정
-        EdgeSpawnMode finalEdgeMode = autoDetectEdges
-            ? GuessEdgeMode(b)
-            : edgeMode;
+        float centerZ = b.center.z + zOff;
+        float frontZ  = centerZ + rowGapZ;
+        float backZ   = centerZ - rowGapZ;
 
-        // 6) 생성 준비
         EnsureGeneratedRoot();
         ClearChildren(generatedRoot);
 
-        // 랜덤 고정
+        // ====== 엣지 모드 결정 (오토가 꺼져있으면 수동 edgeMode 사용) ======
+        EdgeSpawnMode mode = autoDetectEdges ? GuessEdgeMode(b) : edgeMode;
+
+#if UNITY_EDITOR
+        if (debugAutoEdges)
+            Debug.Log($"[{name}] AutoEdges → {mode} (auto:{autoDetectEdges})");
+#endif
+
+        // 랜덤 시드 고정(옵션)
         Random.State oldState = Random.state;
         if (lockRandomSeed) Random.InitState(randomSeed);
 
-        // 7) 줄들의 Z 위치 계산
-        // centerZ: 캡은 항상 여기(Zgap=0)에만 생성됨
-        float centerZ = b.center.z + zBaseOff;
+        // ====== 중앙 세로 이음새 먼저 배치 ======
+        SpawnVerticalSeams(leftEdge, rightEdge, y, centerZ, mode);
 
-        // 앞줄은 centerZ + rowGapZ, 뒷줄은 centerZ - rowGapZ
-        float frontZ = centerZ + rowGapZ;
-        float backZ  = centerZ - rowGapZ;
-
-        // 8) 어떤 줄을 만들지 결정
+        // ====== 줄 생성 (코너 L + 중간 프랍) ======
         switch (rowMode)
         {
             case RowMode.SingleFront:
-                // 앞줄 한 줄만 뿌리되,
-                // 양 끝 캡은 centerZ로 강제해서 "Zgap 0에 한 번만" 찍는다.
-                SpawnFullRow(
-                    firstCenterX,
-                    actualSpacing,
-                    tileCount,
-                    y,
-                    frontZ,
-                    finalEdgeMode,
-                    centerZ // 캡은 중앙 Z
-                );
+                SpawnFullRow(firstCenterX, actualSpacing, tileCount, y, frontZ, mode, true);
                 break;
-
             case RowMode.SingleBack:
-                // 뒷줄 한 줄만, 동일하게 캡은 centerZ.
-                SpawnFullRow(
-                    firstCenterX,
-                    actualSpacing,
-                    tileCount,
-                    y,
-                    backZ,
-                    finalEdgeMode,
-                    centerZ // 캡은 중앙 Z
-                );
+                SpawnFullRow(firstCenterX, actualSpacing, tileCount, y, backZ,  mode, false);
                 break;
-
             case RowMode.DoubleFrontAndBack:
-                // 앞줄: 캡 포함, 근데 캡만 centerZ
-                SpawnFullRow(
-                    firstCenterX,
-                    actualSpacing,
-                    tileCount,
-                    y,
-                    frontZ,
-                    finalEdgeMode,
-                    centerZ // 캡은 중앙 Z
-                );
-
-                // 뒷줄: 중간 프랍만 (캡 없음)
-                SpawnFullRow(
-                    firstCenterX,
-                    actualSpacing,
-                    tileCount,
-                    y,
-                    backZ,
-                    EdgeSpawnMode.None,
-                    null // 캡이 없으니 override 불필요
-                );
+                SpawnFullRow(firstCenterX, actualSpacing, tileCount, y, frontZ, mode, true);
+                SpawnFullRow(firstCenterX, actualSpacing, tileCount, y, backZ,  mode, false);
                 break;
         }
 
-        // 랜덤 복구
         Random.state = oldState;
     }
 
-    [ContextMenu("Clear Generated Props")]
+    [ContextMenu("Clear Generated")]
     public void ClearGenerated()
     {
-        if (generatedRoot)
-        {
-            ClearChildren(generatedRoot);
-        }
+        if (generatedRoot) ClearChildren(generatedRoot);
     }
 
-    /// <summary>
-    /// 한 줄(row) 전체를 생성한다.
-    /// mode 해석:
-    /// Both      => [====]
-    /// LeftOnly  => [==== 
-    /// RightOnly => ====]
-    /// None      => ====    (캡 없이 중간만)
-    ///
-    /// capZOverride:
-    ///   - null이면 무시
-    ///   - 값이 있으면, 왼/오 캡(양 끝)만 그 Z로 강제로 찍는다.
-    ///     (= 어떤 모드든 캡은 항상 중앙 Zgap 0에서 한 번만 존재)
-    /// </summary>
-    private void SpawnFullRow(
-        float firstCenterX,
-        float spacing,
-        int tileCount,
-        float y,
-        float zRow,
-        EdgeSpawnMode mode,
-        float? capZOverride
-    )
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 스폰 유틸
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    private void SpawnVerticalSeams(float leftX, float rightX, float y, float zCenter, EdgeSpawnMode mode)
     {
-        bool useLeft  = (mode == EdgeSpawnMode.Both || mode == EdgeSpawnMode.LeftOnly);
-        bool useRight = (mode == EdgeSpawnMode.Both || mode == EdgeSpawnMode.RightOnly);
+        if (!propSet.verticalSeamPrefab) return;
+
+        bool openLeft  = (mode == EdgeSpawnMode.Both || mode == EdgeSpawnMode.LeftOnly);
+        bool openRight = (mode == EdgeSpawnMode.Both || mode == EdgeSpawnMode.RightOnly);
+
+        if (openLeft)
+            SpawnOne(propSet.verticalSeamPrefab, leftX,  y, zCenter, -1);
+        if (openRight)
+            SpawnOne(propSet.verticalSeamPrefab, rightX, y, zCenter, -2);
+    }
+
+    private void SpawnFullRow(
+        float firstCenterX, float spacing, int tileCount,
+        float y, float zRow, EdgeSpawnMode mode, bool isFrontRow)
+    {
+        bool openLeft  = (mode == EdgeSpawnMode.Both || mode == EdgeSpawnMode.LeftOnly);
+        bool openRight = (mode == EdgeSpawnMode.Both || mode == EdgeSpawnMode.RightOnly);
 
         for (int i = 0; i < tileCount; i++)
         {
@@ -243,35 +191,26 @@ public class PlatformDecorator : MonoBehaviour
             bool isFirst = (i == 0);
             bool isLast  = (i == tileCount - 1);
 
-            GameObject prefabToUse = null;
-            bool isLeftCap  = false;
-            bool isRightCap = false;
+            GameObject prefabToUse;
 
-            if (isFirst && useLeft && propSet.leftCapPrefab != null)
+            // 끝칸: 열린 방향이면 코너(L), 아니면 중앙 프랍
+            if (isFirst && openLeft)
             {
-                prefabToUse = propSet.leftCapPrefab;
-                isLeftCap = true;
+                prefabToUse = isFrontRow ? propSet.cornerFrontPrefab : propSet.cornerBackPrefab;
+                if (!prefabToUse) prefabToUse = PickMiddleOrFallback();
             }
-            else if (isLast && useRight && propSet.rightCapPrefab != null)
+            else if (isLast && openRight)
             {
-                prefabToUse = propSet.rightCapPrefab;
-                isRightCap = true;
+                prefabToUse = isFrontRow ? propSet.cornerFrontPrefab : propSet.cornerBackPrefab;
+                if (!prefabToUse) prefabToUse = PickMiddleOrFallback();
             }
             else
             {
                 prefabToUse = PickMiddleOrFallback();
             }
 
-            if (prefabToUse == null) continue;
-
-            // 캡이면 capZOverride(중앙Z)로 덮어써서 항상 Zgap 0에 스폰
-            float zForThis = zRow;
-            if (capZOverride.HasValue && (isLeftCap || isRightCap))
-            {
-                zForThis = capZOverride.Value;
-            }
-
-            SpawnOne(prefabToUse, x, y, zForThis, i);
+            if (!prefabToUse) continue;
+            SpawnOne(prefabToUse, x, y, zRow, i);
         }
     }
 
@@ -279,139 +218,84 @@ public class PlatformDecorator : MonoBehaviour
     {
         if (propSet.middlePrefabs != null && propSet.middlePrefabs.Count > 0)
         {
-            int idx = WeightedPickIndex(
-                propSet.middlePrefabs.Count,
-                propSet.middlePrefabWeights
-            );
+            int idx = WeightedPickIndex(propSet.middlePrefabs.Count, propSet.middlePrefabWeights);
             return propSet.middlePrefabs[idx];
         }
-        // fallback: 없으면 leftCap이라도 써준다
-        return propSet.leftCapPrefab;
+        // 안전 폴백
+        if (propSet.leftCapPrefab) return propSet.leftCapPrefab;
+        if (propSet.rightCapPrefab) return propSet.rightCapPrefab;
+        return null;
     }
-    
-    // weights가 null/비어있거나 길이가 다르면 모두 1로 균등 취급
+
     private int WeightedPickIndex(int count, List<float> weights)
     {
-        // 1) 안전 처리: count 검증
         if (count <= 1) return 0;
 
-        // 2) 유효 가중치 배열 준비
-        //    - 비었거나 길이 불일치면 1로 채운다
-        //    - 0 이하 값들은 0으로 클램프
         float total = 0f;
         float[] w = new float[count];
 
         if (weights == null || weights.Count != count)
         {
-            for (int i = 0; i < count; i++)
-            {
-                w[i] = 1f;
-                total += 1f;
-            }
+            for (int i = 0; i < count; i++) { w[i] = 1f; total += 1f; }
         }
         else
         {
-            for (int i = 0; i < count; i++)
-            {
-                float wi = weights[i];
-                if (wi < 0f) wi = 0f;
-                w[i] = wi;
-                total += wi;
-            }
-
-            // 전부 0 이하였다면(합이 0) → 균등 랜덤 폴백
-            if (total <= 0f)
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    w[i] = 1f;
-                }
-                total = count;
-            }
+            for (int i = 0; i < count; i++) { w[i] = Mathf.Max(0f, weights[i]); total += w[i]; }
+            if (total <= 0f) { for (int i = 0; i < count; i++) w[i] = 1f; total = count; }
         }
 
-        // 3) 룰렛 휠 선택
         float r = Random.value * total;
         float acc = 0f;
         for (int i = 0; i < count; i++)
         {
             acc += w[i];
-            if (r <= acc)
-                return i;
+            if (r <= acc) return i;
         }
-        // 부동소수 안전망
         return count - 1;
     }
-    /// <summary>
-    /// 프리팹을 하나 실제로 생성.
-    /// 부모 스케일이 어떻게 되어 있든 간에
-    /// 결과 월드 스케일을 prefab 원본처럼 유지하도록 보정한다.
-    /// </summary>
+
     private void SpawnOne(GameObject prefab, float x, float y, float z, int indexForName)
     {
-        Vector3 spawnPos = new Vector3(x, y, z);
+        Vector3 pos = new Vector3(x, y, z);
         Quaternion rot = prefab.transform.rotation;
-
-        // 우리가 유지하고 싶은 "최종 월드 스케일"
-        // (prefab의 현재 localScale을 그대로 이상적인 월드스케일로 취급)
         Vector3 desiredWorldScale = prefab.transform.localScale;
 
 #if UNITY_EDITOR
         if (!Application.isPlaying)
         {
             GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, generatedRoot);
-            go.transform.SetPositionAndRotation(spawnPos, rot);
-
-            // 월드 스케일 보정
+            go.transform.SetPositionAndRotation(pos, rot);
             ApplyWorldScale(go.transform, desiredWorldScale);
-
             go.name = prefab.name + "_" + indexForName;
             return;
         }
 #endif
-        var inst = Object.Instantiate(prefab, spawnPos, rot, generatedRoot);
-
-        // 월드 스케일 보정
+        var inst = Instantiate(prefab, pos, rot, generatedRoot);
         ApplyWorldScale(inst.transform, desiredWorldScale);
-
         inst.name = prefab.name + "_" + indexForName;
     }
 
-    /// <summary>
-    /// 부모(generatedRoot)의 lossyScale을 역보정해서
-    /// 자식의 최종 월드 스케일이 desiredWorldScale이 되도록 만든다.
-    /// 즉 부모를 2배 키워도 잔디는 안 뚱뚱해진다.
-    /// </summary>
-    private void ApplyWorldScale(Transform t, Vector3 desiredWorldScale)
+    private void ApplyWorldScale(Transform t, Vector3 worldScale)
     {
-        if (!generatedRoot)
-            return;
-
-        Vector3 parentLossy = generatedRoot.lossyScale;
-
-        // 0 나누기 방지
-        float sx = parentLossy.x == 0f ? 1f : desiredWorldScale.x / parentLossy.x;
-        float sy = parentLossy.y == 0f ? 1f : desiredWorldScale.y / parentLossy.y;
-        float sz = parentLossy.z == 0f ? 1f : desiredWorldScale.z / parentLossy.z;
-
-        t.localScale = new Vector3(sx, sy, sz);
+        if (!generatedRoot) return;
+        Vector3 parent = generatedRoot.lossyScale;
+        t.localScale = new Vector3(
+            parent.x == 0 ? 1 : worldScale.x / parent.x,
+            parent.y == 0 ? 1 : worldScale.y / parent.y,
+            parent.z == 0 ? 1 : worldScale.z / parent.z
+        );
     }
 
     private void EnsureGeneratedRoot()
     {
-        if (generatedRoot == null)
+        if (generatedRoot) return;
+        Transform found = transform.Find(generatedRootName);
+        if (found) generatedRoot = found;
+        else
         {
-            Transform existing = transform.Find(generatedRootName);
-            if (existing != null)
-            {
-                generatedRoot = existing;
-            }
-            else
-            {
-                GameObject rootGO = new GameObject(generatedRootName);
-                rootGO.transform.SetParent(transform, worldPositionStays: false);
-                generatedRoot = rootGO.transform;
-            }
+            GameObject go = new GameObject(generatedRootName);
+            go.transform.SetParent(transform, false);
+            generatedRoot = go.transform;
         }
     }
 
@@ -419,56 +303,88 @@ public class PlatformDecorator : MonoBehaviour
     {
         for (int i = t.childCount - 1; i >= 0; i--)
         {
+            var g = t.GetChild(i).gameObject;
 #if UNITY_EDITOR
-            if (!Application.isPlaying)
-                DestroyImmediate(t.GetChild(i).gameObject);
-            else
-                Object.Destroy(t.GetChild(i).gameObject);
+            if (!Application.isPlaying) Undo.DestroyObjectImmediate(g);
+            else Destroy(g);
 #else
-            Object.Destroy(t.GetChild(i).gameObject);
+            Destroy(g);
 #endif
         }
     }
 
-    /// <summary>
-    /// 주변 플랫폼을 보고 자동으로 EdgeMode 추정.
-    /// - 내 왼쪽이 비어있고 오른쪽도 비어있으면      Both
-    /// - 내 왼쪽만 비어있고 오른쪽은 붙어있으면      LeftOnly
-    /// - 내 오른쪽만 비어있고 왼쪽은 붙어있으면      RightOnly
-    /// - 양쪽 다 붙어있으면                         None
-    /// </summary>
-    private EdgeSpawnMode GuessEdgeMode(Bounds myBounds)
+    // ─────────────────────────────────────────────────────────────────────────────
+    // Auto Edge 판정: 옆이 충분히 낮으면 OPEN, 그렇지 않으면 BLOCK
+    // ─────────────────────────────────────────────────────────────────────────────
+    private EdgeSpawnMode GuessEdgeMode(Bounds my)
     {
-        bool neighborLeft  = false;
-        bool neighborRight = false;
-        const float eps = 0.05f;
+        bool leftBlock = false, rightBlock = false;
 
-        var all = FindObjectsOfType<PlatformDecorator>();
-        foreach (var other in all)
+        float xTol = Mathf.Max(0.001f, edgeXSnapTolerance);
+        float minDrop = Mathf.Max(0f, edgeMinDropY);
+
+        float myLeft  = my.min.x;
+        float myRight = my.max.x;
+        float myTop   = my.max.y;
+
+        foreach (var other in FindObjectsOfType<PlatformDecorator>())
         {
-            if (other == this) continue;
-            if (!other || !other.targetCollider) continue;
+            if (!other || other == this || !other.targetCollider) continue;
 
             Bounds ob = other.targetCollider.bounds;
+            float oLeft = ob.min.x, oRight = ob.max.x, oTop = ob.max.y;
 
-            bool sameTop = Mathf.Abs(ob.max.y - myBounds.max.y) < eps;
-            if (!sameTop) continue;
+            // 왼쪽 인접
+            if (Mathf.Abs(oRight - myLeft) <= xTol)
+            {
+                float dy = myTop - oTop; // +면 내가 더 높음(이웃이 낮음)
+                if (dy < minDrop) leftBlock = true; // 충분히 낮지 않으면 막힘
+            }
 
-            // 왼쪽이 막혀 있나?
-            if (Mathf.Abs(ob.max.x - myBounds.min.x) < eps)
-                neighborLeft = true;
+            // 오른쪽 인접
+            if (Mathf.Abs(oLeft - myRight) <= xTol)
+            {
+                float dy = myTop - oTop;
+                if (dy < minDrop) rightBlock = true;
+            }
 
-            // 오른쪽이 막혀 있나?
-            if (Mathf.Abs(ob.min.x - myBounds.max.x) < eps)
-                neighborRight = true;
+            if (leftBlock && rightBlock) break;
         }
 
-        if (!neighborLeft && !neighborRight) return EdgeSpawnMode.Both;
-        if (!neighborLeft && neighborRight)  return EdgeSpawnMode.LeftOnly;
-        if (neighborLeft && !neighborRight)  return EdgeSpawnMode.RightOnly;
+#if UNITY_EDITOR
+        if (debugAutoEdges)
+            Debug.Log($"[{name}] Probe L:{(leftBlock ? "BLOCK" : "OPEN")} R:{(rightBlock ? "BLOCK" : "OPEN")}  (minDrop:{minDrop}, xTol:{xTol})");
+#endif
+
+        if (!leftBlock && !rightBlock) return EdgeSpawnMode.Both;
+        if (!leftBlock &&  rightBlock) return EdgeSpawnMode.LeftOnly;
+        if ( leftBlock && !rightBlock) return EdgeSpawnMode.RightOnly;
         return EdgeSpawnMode.None;
     }
 
+#if UNITY_EDITOR
+    private void OnDrawGizmosSelected()
+    {
+        if (!showAutoEdgeGizmos || !targetCollider) return;
+        var b = targetCollider.bounds;
+        float yTop = b.max.y;
+
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawLine(new Vector3(b.min.x, yTop - 0.5f, b.center.z),
+                        new Vector3(b.min.x, yTop + 0.5f, b.center.z));
+        Gizmos.DrawLine(new Vector3(b.max.x, yTop - 0.5f, b.center.z),
+                        new Vector3(b.max.x, yTop + 0.5f, b.center.z));
+
+        Gizmos.color = new Color(1f, 0.5f, 0f, 0.8f);
+        float threshold = yTop - Mathf.Max(0, edgeMinDropY);
+        Gizmos.DrawLine(new Vector3(b.min.x, threshold, b.center.z),
+                        new Vector3(b.max.x, threshold, b.center.z));
+    }
+#endif
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // ★ 윈도우 연동: 기존 호출 시그니처 유지 (복구)
+    // ─────────────────────────────────────────────────────────────────────────────
 #if UNITY_EDITOR
     public void ConfigureFromWindow(
         PlatformPropSet set,
@@ -482,25 +398,25 @@ public class PlatformDecorator : MonoBehaviour
         float _maxLengthX,
         float _yOffOverride,
         float _baseZOffOverride,
-        float _rowGapZ
+        float _rowHalfGapZ   // 윈도우는 절반 개념으로 넘겨옴 → 현재 rowGapZ에 그대로 대입
     )
     {
         propSet              = set;
         autoUpdate           = _autoUpdate;
         decorateThisPlatform = _decorate;
 
-        edgeMode             = _edgeMode;
-        autoDetectEdges      = _autoDetectEdges;
+        edgeMode        = _edgeMode;
+        autoDetectEdges = _autoDetectEdges;
 
-        rowMode              = _rowMode;
+        rowMode             = _rowMode;
+        startOffsetX        = _startOffsetX;
+        spacingX            = _spacingX;
+        maxLengthX          = _maxLengthX;
+        yOffsetOverride     = _yOffOverride;
+        baseZOffsetOverride = _baseZOffOverride;
 
-        startOffsetX         = _startOffsetX;
-        spacingX             = _spacingX;
-        maxLengthX           = _maxLengthX;
-
-        yOffsetOverride      = _yOffOverride;
-        baseZOffsetOverride  = _baseZOffOverride;
-        rowGapZ              = _rowGapZ;
+        // 현재 구현은 "centerZ ± rowGapZ"이므로, 윈도우에서 주는 절반 값을 그대로 사용
+        rowGapZ = _rowHalfGapZ;
 
         Regenerate();
         EditorUtility.SetDirty(this);
