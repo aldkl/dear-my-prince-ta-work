@@ -37,7 +37,7 @@ public class PlatformDecoratorWindow : EditorWindow
     // 스크롤 상태
     private Vector2 scrollPos;
 
-    [MenuItem("Tools/Platform Decorator")]
+    [MenuItem("TA/Tools/Platform Decorator")]
     public static void ShowWindow()
     {
         var win = GetWindow<PlatformDecoratorWindow>("Platform Decorator");
