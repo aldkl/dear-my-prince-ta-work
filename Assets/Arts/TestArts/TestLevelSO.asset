@@ -12,11 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d7542dff6e14149b831f537d3f0364b, type: 3}
   m_Name: TestLevelSO
   m_EditorClassIdentifier: 
-  leftCapPrefab: {fileID: 6605075925870953181, guid: 2cc6514a8b87c164197bb5eda9d73c57, type: 3}
-  rightCapPrefab: {fileID: 6605075925870953181, guid: 2e6009cfed743dd40891be93421bf351, type: 3}
-  verticalSeamPrefab: {fileID: 919132149155446097, guid: 9cbe38683c1578f4da6553a51c292fb4, type: 3}
-  cornerFrontPrefab: {fileID: 919132149155446097, guid: 9cbe38683c1578f4da6553a51c292fb4, type: 3}
-  cornerBackPrefab: {fileID: 919132149155446097, guid: 9cbe38683c1578f4da6553a51c292fb4, type: 3}
   middlePrefabs:
   - {fileID: 919132149155446097, guid: c7a50faf3a9c2e343965c3e3e9b806e9, type: 3}
   - {fileID: 919132149155446097, guid: 724adf463f666984fa6ca45fcef9e9f0, type: 3}
@@ -27,6 +22,27 @@ MonoBehaviour:
   - 7.12
   - 2
   - 3
-  defaultSpacingX: 1
+  verticalSeamPrefab: {fileID: 919132149155446097, guid: 0a376f670f754f54e9a52ad8899c6df5, type: 3}
+  leftFrontCornerPrefab: {fileID: 840702949049730523, guid: 8ad325fd4e740f14cbe5a9d22ac38f1f, type: 3}
+  leftBackCornerPrefab: {fileID: 6176444510116812000, guid: 515233021ba60dd48b5ef675dc80a3f7, type: 3}
+  rightFrontCornerPrefab: {fileID: 761731715671014489, guid: ae09ece2f4601e54fb52be7b9d563ddd, type: 3}
+  rightBackCornerPrefab: {fileID: 7185723216516311957, guid: 22263b9106e4f994f93284734c2a6c13, type: 3}
+  defaultStartOffsetX: 0
+  defaultSpacingX: 1.2
+  defaultMaxLengthX: -1
+  defaultEdgePadX: 0
+  defaultSeamPadX: -0.25
   defaultYOffset: 0
   defaultZOffset: 0
+  defaultRowGapZ: 2.5
+  defaultRowMode: 2
+  defaultEdgeMode: 0
+  defaultAutoDetectEdges: 1
+  defaultEdgeXSnapTolerance: 0.06
+  defaultEdgeMinDropY: 0.15
+  defaultDebugAutoEdges: 0
+  defaultShowAutoEdgeGizmos: 0
+  defaultAutoUpdate: 1
+  defaultDecorateNow: 1
+  defaultLockRandomSeed: 0
+  defaultRandomSeed: 0

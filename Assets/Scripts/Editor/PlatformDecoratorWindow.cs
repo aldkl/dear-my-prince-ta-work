@@ -4,84 +4,171 @@ using UnityEngine;
 
 public class PlatformDecoratorWindow : EditorWindow
 {
-    private PlatformPropSet propSet;
+    [SerializeField] private PlatformPropSet propSet;
 
-    // 기본 옵션
-    private bool autoUpdate = true;
-    private bool decorateNow = true;
+    // UI 상태(이걸 선택된 오브젝트에 적용)
+    private bool autoUpdate         = true;
+    private bool decorateNow        = true;
 
-    // 엣지(캡) 옵션
-    private PlatformDecorator.EdgeSpawnMode edgeMode =
-        PlatformDecorator.EdgeSpawnMode.Both;
-
-    private bool autoDetectEdges = false; // 수동 제어 우선
-
-    // 줄(앞/뒤) 옵션
     private PlatformDecorator.RowMode rowMode =
         PlatformDecorator.RowMode.DoubleFrontAndBack;
+    private float rowGapZ           = 0.5f;
 
-    // 레이아웃 파라미터
-    private float startOffsetX = 0f;
-    private float spacingX     = 1f;
-    private float maxLengthX   = -1f;
+    private float startOffsetX      = 0f;
+    private float spacingX          = 1f;
+    private float maxLengthX        = -1f;
+    private float edgePadX          = 0f;
+    private float seamPadX          = 0f;
 
-    // 높이/깊이 파라미터
     private float yOffsetOverride     = 0f;
     private float baseZOffsetOverride = 0f;
-    private float rowHalfGapZ         = 0.25f;
 
-    [MenuItem("TA/Tools/Platform Decorator Batch")]
-    public static void Open()
+    private bool autoDetectEdges    = false;
+    private PlatformDecorator.EdgeSpawnMode edgeMode =
+        PlatformDecorator.EdgeSpawnMode.Both;
+    private float edgeXSnapTolerance = 0.06f;
+    private float edgeMinDropY       = 0.15f;
+    private bool debugAutoEdges      = false;
+    private bool showAutoEdgeGizmos  = false;
+
+    private bool lockRandomSeed      = false;
+    private int  randomSeed          = 0;
+
+    // 스크롤 상태
+    private Vector2 scrollPos;
+
+    [MenuItem("Tools/Platform Decorator")]
+    public static void ShowWindow()
     {
-        GetWindow<PlatformDecoratorWindow>("Platform Decorator");
+        var win = GetWindow<PlatformDecoratorWindow>("Platform Decorator");
+        win.minSize = new Vector2(320, 480);
+    }
+
+    private void OnEnable()
+    {
+        if (propSet != null)
+        {
+            LoadDefaultsFromSO();
+        }
     }
 
     private void OnGUI()
     {
-        EditorGUILayout.LabelField("Prop Settings", EditorStyles.boldLabel);
-        propSet = (PlatformPropSet)EditorGUILayout.ObjectField("Prop Set", propSet, typeof(PlatformPropSet), false);
+        // 상단: PropSet 선택 및 SO 동기화 버튼들 (스크롤 밖, 항상 보이게)
+        EditorGUILayout.LabelField("Prop Set", EditorStyles.boldLabel);
+        propSet = (PlatformPropSet)EditorGUILayout.ObjectField(
+            "Prop Set",
+            propSet,
+            typeof(PlatformPropSet),
+            false
+        );
+
+        EditorGUILayout.BeginHorizontal();
+        GUI.enabled = (propSet != null);
+
+        if (GUILayout.Button("기본값으로 되돌리기 (SO → UI & 적용)"))
+        {
+            LoadDefaultsFromSO();
+            DecorateSelection();
+        }
+
+        if (GUILayout.Button("현재 값을 SO에 저장"))
+        {
+            SaveDefaultsToSO();
+        }
+
+        GUI.enabled = true;
+        EditorGUILayout.EndHorizontal();
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("General Options", EditorStyles.boldLabel);
-        autoUpdate   = EditorGUILayout.Toggle("Auto Update", autoUpdate);
-        decorateNow  = EditorGUILayout.Toggle("Decorate This Platform", decorateNow);
+        // 본문은 스크롤뷰 안에 넣는다
+        scrollPos = EditorGUILayout.BeginScrollView(scrollPos);
+
+        // Core
+        EditorGUILayout.LabelField("Core", EditorStyles.boldLabel);
+        autoUpdate  = EditorGUILayout.Toggle("Auto Update", autoUpdate);
+        decorateNow = EditorGUILayout.Toggle("Decorate This Platform", decorateNow);
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Edge Caps", EditorStyles.boldLabel);
-        edgeMode = (PlatformDecorator.EdgeSpawnMode)EditorGUILayout.EnumPopup("Edge Mode", edgeMode);
-        autoDetectEdges = EditorGUILayout.Toggle(
-            new GUIContent("Auto Detect Edges", "양 옆 박스와 높이를 비교해서 캡을 자동으로 뺄지/넣을지 추정"),
-            autoDetectEdges
+        // Row / Layout
+        EditorGUILayout.LabelField("Row / Layout", EditorStyles.boldLabel);
+        rowMode  = (PlatformDecorator.RowMode)EditorGUILayout.EnumPopup("Row Mode", rowMode);
+        rowGapZ  = EditorGUILayout.FloatField(
+            new GUIContent("Row Gap Z", "frontZ = centerZ - rowGapZ, backZ = centerZ + rowGapZ"),
+            rowGapZ
+        );
+
+        startOffsetX = EditorGUILayout.FloatField(
+            new GUIContent("Start Offset X", "왼쪽에서 얼마나 띄우고 시작할지 (첫 타일 위치 오프셋)"),
+            startOffsetX
+        );
+
+        spacingX = EditorGUILayout.FloatField(
+            new GUIContent("Spacing X", "원하는 기본 간격(폭)"),
+            spacingX
+        );
+
+        maxLengthX = EditorGUILayout.FloatField(
+            new GUIContent("Max Length X", "-1 = collider width"),
+            maxLengthX
+        );
+
+        edgePadX = EditorGUILayout.FloatField(
+            new GUIContent("Edge Pad X", "행 전체 좌우 연장"),
+            edgePadX
+        );
+
+        seamPadX = EditorGUILayout.FloatField(
+            new GUIContent("Seam Pad X", "vertical seam(\"|\")만 별도로 바깥/안쪽으로 이동"),
+            seamPadX
         );
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Row Layout (Front / Back)", EditorStyles.boldLabel);
-        rowMode = (PlatformDecorator.RowMode)EditorGUILayout.EnumPopup("Row Mode", rowMode);
-        EditorGUILayout.HelpBox(
-            "SingleFront = 앞줄만 (캡 있음)\nSingleBack = 뒷줄만 (캡 있음)\nDoubleFrontAndBack = 앞줄+뒷줄, 캡은 앞줄만",
-            MessageType.None
+        // Offsets
+        EditorGUILayout.LabelField("Offsets", EditorStyles.boldLabel);
+        yOffsetOverride = EditorGUILayout.FloatField(
+            new GUIContent("Y Offset Override", "장식이 플랫폼 위로 얼마나 뜨는지"),
+            yOffsetOverride
         );
 
-        rowHalfGapZ = EditorGUILayout.FloatField(
-            new GUIContent("Row Half Gap Z", "앞/뒤 줄이 얼마나 벌어질지 절반값. 앞은 +, 뒤는 -."),
-            rowHalfGapZ
+        baseZOffsetOverride = EditorGUILayout.FloatField(
+            new GUIContent("Base Z Offset Override", "장식의 기준 Z 라인"),
+            baseZOffsetOverride
         );
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Horizontal Layout", EditorStyles.boldLabel);
-        startOffsetX = EditorGUILayout.FloatField(new GUIContent("Start Offset X", "왼쪽에서 얼마나 띄우고 시작할지"), startOffsetX);
-        spacingX     = EditorGUILayout.FloatField(new GUIContent("Desired Spacing X", "원하는 기본 간격(폭). 실제 배치 시 우측에 빈칸 없도록 약간 보정됨"), spacingX);
-        maxLengthX   = EditorGUILayout.FloatField(new GUIContent("Max Length X", "-1이면 박스 전체 폭 사용"), maxLengthX);
+        // Edge Detect
+        EditorGUILayout.LabelField("Edge Detect", EditorStyles.boldLabel);
+        autoDetectEdges = EditorGUILayout.Toggle("Auto Detect Edges", autoDetectEdges);
+
+        edgeMode = (PlatformDecorator.EdgeSpawnMode)EditorGUILayout.EnumPopup(
+            new GUIContent("Manual Edge Mode", "Auto Detect 껐을 때 사용"),
+            edgeMode
+        );
+
+        edgeXSnapTolerance = EditorGUILayout.FloatField(
+            new GUIContent("Edge X Snap Tol", "X축 인접 허용 오차"),
+            edgeXSnapTolerance
+        );
+
+        edgeMinDropY = EditorGUILayout.FloatField(
+            new GUIContent("Edge Min Drop Y", "이웃이 이만큼 낮아야 열린 것으로 간주"),
+            edgeMinDropY
+        );
+
+        debugAutoEdges     = EditorGUILayout.Toggle("Debug Auto Edges",     debugAutoEdges);
+        showAutoEdgeGizmos = EditorGUILayout.Toggle("Show Edge Gizmos",     showAutoEdgeGizmos);
 
         EditorGUILayout.Space();
 
-        EditorGUILayout.LabelField("Vertical / Depth Offsets", EditorStyles.boldLabel);
-        yOffsetOverride     = EditorGUILayout.FloatField(new GUIContent("Y Offset Override", "장식이 바닥 위로 얼마나 뜰지"), yOffsetOverride);
-        baseZOffsetOverride = EditorGUILayout.FloatField(new GUIContent("Base Z Offset", "기준 Z 오프셋"), baseZOffsetOverride);
+        // Random
+        EditorGUILayout.LabelField("Random", EditorStyles.boldLabel);
+        lockRandomSeed = EditorGUILayout.Toggle("Lock Random Seed", lockRandomSeed);
+        randomSeed     = EditorGUILayout.IntField("Random Seed", randomSeed);
 
         EditorGUILayout.Space();
 
@@ -94,8 +181,77 @@ public class PlatformDecoratorWindow : EditorWindow
         {
             ClearSelection();
         }
+
+        EditorGUILayout.EndScrollView();
     }
 
+    // SO -> UI 값 로드
+    private void LoadDefaultsFromSO()
+    {
+        if (!propSet) return;
+
+        autoUpdate         = propSet.defaultAutoUpdate;
+        decorateNow        = propSet.defaultDecorateNow;
+
+        rowMode            = propSet.defaultRowMode;
+        rowGapZ            = propSet.defaultRowGapZ;
+
+        startOffsetX       = propSet.defaultStartOffsetX;
+        spacingX           = propSet.defaultSpacingX;
+        maxLengthX         = propSet.defaultMaxLengthX;
+        edgePadX           = propSet.defaultEdgePadX;
+        seamPadX           = propSet.defaultSeamPadX;
+
+        yOffsetOverride     = propSet.defaultYOffset;
+        baseZOffsetOverride = propSet.defaultZOffset;
+
+        autoDetectEdges     = propSet.defaultAutoDetectEdges;
+        edgeMode            = propSet.defaultEdgeMode;
+        edgeXSnapTolerance  = propSet.defaultEdgeXSnapTolerance;
+        edgeMinDropY        = propSet.defaultEdgeMinDropY;
+        debugAutoEdges      = propSet.defaultDebugAutoEdges;
+        showAutoEdgeGizmos  = propSet.defaultShowAutoEdgeGizmos;
+
+        lockRandomSeed      = propSet.defaultLockRandomSeed;
+        randomSeed          = propSet.defaultRandomSeed;
+    }
+
+    // UI -> SO 기본값 저장
+    private void SaveDefaultsToSO()
+    {
+        if (!propSet) return;
+
+        Undo.RecordObject(propSet, "Save PlatformPropSet Defaults");
+
+        propSet.defaultAutoUpdate         = autoUpdate;
+        propSet.defaultDecorateNow        = decorateNow;
+
+        propSet.defaultRowMode            = rowMode;
+        propSet.defaultRowGapZ            = rowGapZ;
+
+        propSet.defaultStartOffsetX       = startOffsetX;
+        propSet.defaultSpacingX           = spacingX;
+        propSet.defaultMaxLengthX         = maxLengthX;
+        propSet.defaultEdgePadX           = edgePadX;
+        propSet.defaultSeamPadX           = seamPadX;
+
+        propSet.defaultYOffset            = yOffsetOverride;
+        propSet.defaultZOffset            = baseZOffsetOverride;
+
+        propSet.defaultAutoDetectEdges    = autoDetectEdges;
+        propSet.defaultEdgeMode           = edgeMode;
+        propSet.defaultEdgeXSnapTolerance = edgeXSnapTolerance;
+        propSet.defaultEdgeMinDropY       = edgeMinDropY;
+        propSet.defaultDebugAutoEdges     = debugAutoEdges;
+        propSet.defaultShowAutoEdgeGizmos = showAutoEdgeGizmos;
+
+        propSet.defaultLockRandomSeed     = lockRandomSeed;
+        propSet.defaultRandomSeed         = randomSeed;
+
+        EditorUtility.SetDirty(propSet);
+    }
+
+    // 현재 UI 값으로 선택한 오브젝트들 꾸며주기
     private void DecorateSelection()
     {
         if (!propSet)
@@ -127,13 +283,22 @@ public class PlatformDecoratorWindow : EditorWindow
                 startOffsetX,
                 spacingX,
                 maxLengthX,
+                edgePadX,
+                seamPadX,
                 yOffsetOverride,
                 baseZOffsetOverride,
-                rowHalfGapZ
+                rowGapZ,
+                edgeXSnapTolerance,
+                edgeMinDropY,
+                debugAutoEdges,
+                showAutoEdgeGizmos,
+                lockRandomSeed,
+                randomSeed
             );
         }
     }
 
+    // 선택된 오브젝트들에서 생성된 데코만 지우기
     private void ClearSelection()
     {
         foreach (GameObject go in Selection.gameObjects)
