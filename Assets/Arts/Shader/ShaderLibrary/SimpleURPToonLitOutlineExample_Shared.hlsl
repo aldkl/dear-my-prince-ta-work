@@ -592,12 +592,14 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(lightingData.positionCS.xy);
     uint additionalLightsCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(additionalLightsCount)
+    
     int perObjectLightIndex = lightIndex;
     Light light = GetAdditionalPerObjectLight(perObjectLightIndex, lightingData.positionWS); // 조명에는 원래 positionWS를 사용
     light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS);
     // 그림자 테스트에는 오프셋된 positionWS를 사용
 
     additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
+    
     LIGHT_LOOP_END
     #endif
     //==============================================================================================

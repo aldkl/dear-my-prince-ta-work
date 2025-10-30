@@ -68,7 +68,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     half3 litOrShadowColor = lerp(_ShadowMapColor, 1, diffuseFactor);
 
     // 포인트/스팟 라이트 거리 감쇠 (URP식)
-    half distanceAttenuation = min(4, light.distanceAttenuation);
+    half distanceAttenuation = light.distanceAttenuation * light.shadowAttenuation;
 
     // 최종 디퓨즈 항
     half3 diffuseTerm = litOrShadowColor * distanceAttenuation;
