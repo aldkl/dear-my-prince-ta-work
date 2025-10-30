@@ -341,7 +341,7 @@ Shader "Sroka/SrokaURPToon"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES//쿠키
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION//SSAO
             #pragma multi_compile _ _FORWARD_PLUS
-            
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
             // -------------------------------------
