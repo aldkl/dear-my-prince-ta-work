@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d7542dff6e14149b831f537d3f0364b, type: 3}
+  m_Name: VillagePlatformTopSO
+  m_EditorClassIdentifier: 
+  middlePrefabs:
+  - {fileID: 8352329904708798440, guid: be4d4ed6d26f7a745bb0bda4561e4c9f, type: 3}
+  middlePrefabWeights:
+  - 1
+  verticalSeamPrefab: {fileID: 6088380460742350797, guid: 6428691707e6f2e49a61c4cf77a8f027, type: 3}
+  leftFrontCornerPrefab: {fileID: 5324022209873141308, guid: a114f19517a4c6f4292633e824245711, type: 3}
+  leftBackCornerPrefab: {fileID: 7441536347901218104, guid: 5867439e4a2acd941ac161c45235eafc, type: 3}
+  rightFrontCornerPrefab: {fileID: 6100143307603487701, guid: d6d5f6e2800e2304a8ea2b6d69d8a1d7, type: 3}
+  rightBackCornerPrefab: {fileID: 8389904564554484896, guid: 55d1738e4ada4ed46905cfbc38d8d32b, type: 3}
+  defaultStartOffsetX: 0
+  defaultSpacingX: 1.35
+  defaultMaxLengthX: -1
+  defaultEdgePadX: 0.42
+  defaultSeamPadX: -0.2
+  defaultYOffset: -0.03
+  defaultZOffset: 0
+  defaultRowGapZ: 2.284
+  defaultRowMode: 2
+  defaultEdgeMode: 0
+  defaultAutoDetectEdges: 1
+  defaultMiddleYFlipTarget: 1
+  defaultVerticalSeamYFlipTarget: 2
+  defaultEdgeXSnapTolerance: 0.52
+  defaultEdgeMinDropY: 0.15
+  defaultDebugAutoEdges: 0
+  defaultShowAutoEdgeGizmos: 0
+  defaultAutoUpdate: 1
+  defaultDecorateNow: 1
+  defaultLockRandomSeed: 0
+  defaultRandomSeed: 0

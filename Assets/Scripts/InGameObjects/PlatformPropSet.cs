@@ -65,6 +65,14 @@ public class PlatformPropSet : ScriptableObject
 
     [Tooltip("기본 autoDetectEdges 여부")]
     public bool defaultAutoDetectEdges = false;
+    
+    [Tooltip("기본 Middle Y Flip (Front/Back)")]
+    public PlatformDecorator.MiddleYFlipTarget defaultMiddleYFlipTarget =
+        PlatformDecorator.MiddleYFlipTarget.None;
+
+    [Tooltip("기본 Vertical Seam Y Flip (Left/Right)")]
+    public PlatformDecorator.VerticalSeamYFlipTarget defaultVerticalSeamYFlipTarget =
+        PlatformDecorator.VerticalSeamYFlipTarget.None;
 
     [Header("Default Edge Detect Tunables")]
     [Tooltip("기본 edgeXSnapTolerance (X축 인접 허용 오차)")]
