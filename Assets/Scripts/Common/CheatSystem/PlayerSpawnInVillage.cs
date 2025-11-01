@@ -12,25 +12,25 @@ public class PlayerSpawnInVillage : CheatModule
     [CheatMethod("Spawn at Entrance", Category = "Teleport", Description = "입구에 플레이어를 스폰합니다")]
     public void SpawnAtEntrance()
     {
-        SpawnPlayerAsync(new Vector3(6.8f, 20.7f, 60f)).Forget();
+        SpawnPlayerAsync(new Vector3(-114.637535f,31.655386f,61.6115913f)).Forget();
     }
 
-    [CheatMethod("Spawn Outside Cave", Category = "Teleport", Description = "동굴 밖에 플레이어를 스폰합니다")]
+    [CheatMethod("Spawn In Cave", Category = "Teleport", Description = "동굴 밖에 플레이어를 스폰합니다")]
     public void SpawnOutsideCave()
     {
-        SpawnPlayerAsync(new Vector3(172.52f, 40.25f, 60.11474f)).Forget();
+        SpawnPlayerAsync(new Vector3(93.8795547f,31.0839462f,61.0688248f)).Forget();
     }
 
     [CheatMethod("Spawn at Drag Gimmick", Category = "Teleport", Description = "드래그 기믹 위치에 플레이어를 스폰합니다")]
     public void SpawnAtDragGimmick()
     {
-        SpawnPlayerAsync(new Vector3(336.88f, 31.15f, 65.5f)).Forget();
+        SpawnPlayerAsync(new Vector3(514.463623f,31.3691807f,60.646019f)).Forget();
     }
 
-    [CheatMethod("Spawn at Monster Area", Category = "Teleport", Description = "몬스터 위치에 플레이어를 스폰합니다")]
+    [CheatMethod("Road", Category = "Teleport", Description = "몬스터 위치에 플레이어를 스폰합니다")]
     public void SpawnAtMonsterArea()
     {
-        SpawnPlayerAsync(new Vector3(423.57f, 35f, 65.5f)).Forget();
+        SpawnPlayerAsync(new Vector3(1490.31665f,32.1707726f,61.0092506f)).Forget();
     }
 
     [CheatMethod("Spawn at Village Entrance", Category = "Teleport", Description = "마을 입구에 플레이어를 스폰합니다")]
@@ -39,23 +39,6 @@ public class PlayerSpawnInVillage : CheatModule
         SpawnPlayerAsync(new Vector3(531.35f, 35f, 65.5f)).Forget();
     }
 
-    [CheatMethod("Spawn Inside Clock Tower", Category = "Teleport", Description = "시계탑 안에 플레이어를 스폰합니다")]
-    public void SpawnInsideClockTower()
-    {
-        SpawnPlayerAsync(new Vector3(721f, 33.79f, -65.16f)).Forget();
-    }
-    
-    [CheatMethod("Spawn Inside Clock Tower on Top", Category = "Teleport", Description = "시계탑 정상에 플레이어를 스폰합니다")]
-    public void SpawnInsideClockTowerOnTop()
-    {
-        SpawnPlayerAsync(new Vector3(728.84f, 90.54f, -65.77f)).Forget();
-    }
-    
-    [CheatMethod("Spawn Outside Clock Tower", Category = "Teleport", Description = "시계탑 밖에 플레이어를 스폰합니다")]
-    public void SpawnOutsideClockTower()
-    {
-        SpawnPlayerAsync(new Vector3(768.7f, 32.45f, 110f)).Forget();
-    }
 
     [CheatMethod("Custom Spawn", Category = "Teleport", Description = "원하는 좌표에 플레이어를 스폰합니다")]
     public void SpawnPlayerAt(
