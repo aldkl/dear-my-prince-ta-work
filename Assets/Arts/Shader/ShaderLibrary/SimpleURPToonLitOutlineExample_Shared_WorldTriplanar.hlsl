@@ -86,7 +86,7 @@ CBUFFER_START(UnityPerMaterial)
 
     // 알파 / 디더
     half _Cutoff;
-    half _UseDitherValue;
+    half _UseDither;
     half _DitherMinDist;
     half _DitherMaxDist;
     half _UseDitherSlide;
@@ -518,7 +518,7 @@ void DitherOut(Varyings input)
     float ditherOut = 1.0f - pattern[index];
 
     // 디더링 적용
-    clip(remapDist - ditherOut * _UseDitherValue);
+    clip(remapDist - ditherOut * _UseDither);
 }
 
 ToonLightingData InitializeLightingData(Varyings input)
