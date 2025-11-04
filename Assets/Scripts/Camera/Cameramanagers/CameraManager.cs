@@ -15,7 +15,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     public enum CutsceneId : int
     {
         Prologue = 0,
-        BossEntrance = 1,
+        WallJump = 1,
         // 필요시 추가
     }
 
@@ -104,10 +104,16 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         confiner = virtualCamera.GetComponent<CinemachineConfiner3D>();
         if (!confiner) { DevLog.LogError("가상 카메라에 CinemachineConfiner3D 가 없습니다!"); return; }
 
-        targetGroup = GetComponent<CinemachineTargetGroup>();
-        if (!targetGroup) { DevLog.LogError("CameraManager 에 CinemachineTargetGroup 가 필요합니다!"); return; }
-
-        virtualCamera.Follow = targetGroup.transform;
+        targetGroup = GetComponent<CinemachineTargetGroup>()
+                      ?? virtualCamera.GetComponent<CinemachineTargetGroup>()
+                      ?? FindObjectOfType<CinemachineTargetGroup>();
+        if (!targetGroup)
+        {
+            DevLog.LogError("씬에 CinemachineTargetGroup 이 없습니다! (CameraManager 또는 VCam 또는 씬 어디든 하나 필요)");
+            return;
+        }
+        if (virtualCamera.Follow != targetGroup.transform)
+            virtualCamera.Follow = targetGroup.transform;
 
         if (!cutsceneDirector)
         {
@@ -119,19 +125,26 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     // ====================== 외부 공개 API (기존 시그니처 유지) ======================
 
     // --- Cutscene ---
-    public bool PlayCutscene(CutsceneId id)
-        => cutsceneSvc != null && cutsceneSvc.Play(id, FindDefaultPlayer());
-    public bool PlayCutscene(CutsceneId id, GameObject playerRoot)
-        => cutsceneSvc != null && cutsceneSvc.Play(id, playerRoot);
+    public bool PlayCutscene(CutsceneId id, Action onCutsceneEnded = null)
+        => cutsceneSvc != null && cutsceneSvc.Play(id, FindDefaultPlayer(), onCutsceneEnded);
+    public bool PlayCutscene(CutsceneId id, GameObject playerRoot, Action onCutsceneEnded = null)
+        => cutsceneSvc != null && cutsceneSvc.Play(id, playerRoot, onCutsceneEnded);
     public bool PlayCutscene(
         CutsceneId id,
         GameObject playerRoot,
         Transform endTeleportPoint,
-        bool useFade, float fadeOut, float fadeWait, float fadeIn)
+        bool useFade, float fadeOut, float fadeWait, float fadeIn,
+        Action onCutsceneEnded = null)
         => cutsceneSvc != null && cutsceneSvc.Play(
             id, playerRoot, endTeleportPoint,
-            useFade, fadeOut, fadeWait, fadeIn
+            useFade, fadeOut, fadeWait, fadeIn, onCutsceneEnded
         );
+
+    public void CutSceneEnd()
+    {
+        cutsceneSvc.OnCutSceneEnd();
+    }
+    
     
     // --- Settings ---
     public void ApplySettings(CameraSettings settings, float duration = -1)
@@ -163,8 +176,27 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
 
     
     // --- TargetGroup (기존 동작 그대로 유지) ---
+    
+    private bool EnsureTargetGroupBound()
+    {
+        if (!targetGroup)
+        {
+            targetGroup = GetComponent<CinemachineTargetGroup>()
+                          ?? virtualCamera?.GetComponent<CinemachineTargetGroup>()
+                          ?? FindObjectOfType<CinemachineTargetGroup>();
+        }
+        if (!targetGroup || !virtualCamera) return false;
+
+        if (virtualCamera.Follow != targetGroup.transform)
+            virtualCamera.Follow = targetGroup.transform;
+
+        return true;
+    }
+    
+    
     public void AddTarget(Transform target, float radius = 0.5f, float weight = -1, float duration = 0.5f)
     {
+        if (!EnsureTargetGroupBound()) { DevLog.LogError("TargetGroup/Follow not ready"); return; }
         if (!target) return;
         if (targetDict.ContainsKey(target)) return;
 
