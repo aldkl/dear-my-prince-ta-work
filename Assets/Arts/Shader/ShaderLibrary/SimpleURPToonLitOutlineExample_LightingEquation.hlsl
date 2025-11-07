@@ -49,7 +49,6 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     toonStep = _IsFace ? SDFShadow(half2(Lnorm.x, Lnorm.z), lightingData.uv) * !isAdditionalLight : toonStep;
 
     // ✅ 섀도 감쇠는 따로 저장(이제 toonStep에 직접 곱하지 않음)
-    half shadowTerm = lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
 
     // toonStep(계단)과 NoL(연속)을 블렌딩해서 노말 디테일 살리기
     half diffuseFactor = lerp(toonStep, NoL, 0.5h);
@@ -57,11 +56,13 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     // 그림자색 ↔ 1 사이 보간
     half3 litOrShadowColor = lerp(_ShadowMapColor, 1, diffuseFactor);
 
+    half shadowTerm  = lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
     // ✅ 최종 감쇠(브랜치 없이 곱만 사용): 거리 * 스팟 * 섀도
-    half att = light.distanceAttenuation * shadowTerm;
+    half att = saturate(light.distanceAttenuation * light.distanceAttenuation * light.shadowAttenuation);
 
     // 디퓨즈 항(감쇠 포함)
-    half3 diffuseTerm = litOrShadowColor * att;
+    half attDiffuse  = saturate(light.distanceAttenuation * shadowTerm);
+    half3 diffuseTerm = litOrShadowColor * attDiffuse;
 
     // 스페큘러
     half3 V = normalize(lightingData.viewDirectionWS);
@@ -75,14 +76,12 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
     half energyComp = (shininess + 2.0h) / 8.0h;
     half spec = specTerm * energyComp;
 
-    // ✅ 스페큘러에도 같은 감쇠를 곱한다
-    // ⚠️ 기존 버그: 여기서 light.color를 곱하고 아래 result에서도 light.color를 한 번 더 곱해 이중 적용됨
-    half3 specular = _SpecColor.rgb * spec * _UseSpec * att;
+    half attSpec     = max(pow(attDiffuse, 0.5h), 0.05h);
+    half3 specular   = _SpecColor.rgb * spec * _UseSpec * attSpec;
 
     // 최종 라이트 결과(여기서 한 번만 light.color 곱하기)
     half3 result = light.color * (diffuseTerm + specular)
                  * (isAdditionalLight ? _AdditionalLightIntensity : 1);
-
     #ifdef SROKA_ENTITY_SHADER
     result = saturate(result);
     #endif

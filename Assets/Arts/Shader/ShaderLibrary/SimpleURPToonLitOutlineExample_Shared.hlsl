@@ -595,7 +595,9 @@ half3 ShadeAllLights(ToonSurfaceData surfaceData, ToonLightingData lightingData,
     
     int perObjectLightIndex = lightIndex;
     Light light = GetAdditionalPerObjectLight(perObjectLightIndex, lightingData.positionWS); // 조명에는 원래 positionWS를 사용
-    light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS);
+    float3 addShadowPosWS = lightingData.positionWS + normalize(light.direction) * _ReceiveShadowMappingPosOffset;
+    light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, addShadowPosWS);
+    //light.shadowAttenuation = AdditionalLightRealtimeShadow(perObjectLightIndex, shadowTestPosWS);
     // 그림자 테스트에는 오프셋된 positionWS를 사용
 
     additionalLightSumResult += ShadeSingleLight(surfaceData, lightingData, light, true);
