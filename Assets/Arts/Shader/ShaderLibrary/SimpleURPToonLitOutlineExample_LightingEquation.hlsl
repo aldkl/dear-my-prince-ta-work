@@ -28,11 +28,11 @@ half3 ShadeGI(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingData, Light light, bool isAdditionalLight)
 {
     // 노말/라이트 방향
-    half3 N = normalize(lightingData.normalWS);
-    half3 L = normalize(light.direction);
+    half3 N = lightingData.normalWS;
+    half3 L = light.direction;
 
     // 연속 램버트
-    half NoL = saturate(dot(N, L));
+    half NoL = dot(N, L);
 
     // 셀셰이드 스텝
     half toonStep = smoothstep(
