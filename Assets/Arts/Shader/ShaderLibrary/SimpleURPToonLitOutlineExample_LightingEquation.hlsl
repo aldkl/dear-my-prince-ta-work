@@ -27,66 +27,59 @@ half3 ShadeGI(ToonSurfaceData surfaceData, ToonLightingData lightingData)
 // 이 함수는 모든 직접 조명(방향/포인트/스팟)에 사용됩니다
 half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingData, Light light, bool isAdditionalLight)
 {
-    // 노말 / 라이트 방향
+    // 노말/라이트 방향
     half3 N = normalize(lightingData.normalWS);
     half3 L = normalize(light.direction);
 
-    // 기본 램버트(연속값) : 이게 노말맵 디테일을 제대로 반영하는 값
+    // 연속 램버트
     half NoL = saturate(dot(N, L));
 
-    // 기존 셀셰이딩 스텝(경계 뚜렷하게)
+    // 셀셰이드 스텝
     half toonStep = smoothstep(
         _CelShadeMidPoint - _CelShadeSoftness,
         _CelShadeMidPoint + _CelShadeSoftness,
         NoL
     );
 
-    // AO 적용
+    // AO
     toonStep *= surfaceData.occlusion;
 
-    // 얼굴/ SDF 그림자 쪽 로직 그대로 유지
-    // (너 파일엔 줄이 잘려서 ... 으로 보이는데 실제로는 이런 식일 거야)
+    // 얼굴용 SDF 그림자(추가 라이트에는 미적용)
     half3 Lnorm = L;
-    // 얼굴이면 SDFShadow로 치환하고, 추가 라이트에는 안 씌우는 로직
     toonStep = _IsFace ? SDFShadow(half2(Lnorm.x, Lnorm.z), lightingData.uv) * !isAdditionalLight : toonStep;
 
-    // 라이트 그림자맵 반영
-    toonStep *= lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
+    // ✅ 섀도 감쇠는 따로 저장(이제 toonStep에 직접 곱하지 않음)
+    half shadowTerm = lerp(1, light.shadowAttenuation, _ReceiveShadowMappingAmount);
 
-    // ---------------------------
-    // ★ 핵심 변경 포인트 ★
-    // toonStep(=경계 깎은 값) 만 쓰면 노말 디테일이 다 죽어.
-    // 그래서 toonStep과 연속값 NoL을 블렌딩해서 디테일을 살려주자.
-    //
-    // 0.0이면 완전 셀셰이드(지금처럼 밋밋)
-    // 1.0이면 완전 램버트(일반 라이트, 노말맵 확 살아남)
-    // 여기선 0.5 고정으로 섞어서 둘 다 보이게 함. 필요하면 숫자만 바꿔.
-    // ---------------------------
+    // toonStep(계단)과 NoL(연속)을 블렌딩해서 노말 디테일 살리기
     half diffuseFactor = lerp(toonStep, NoL, 0.5h);
 
     // 그림자색 ↔ 1 사이 보간
     half3 litOrShadowColor = lerp(_ShadowMapColor, 1, diffuseFactor);
 
-    // 포인트/스팟 라이트 거리 감쇠 (URP식)
-    half distanceAttenuation = light.distanceAttenuation * light.shadowAttenuation;
+    // ✅ 최종 감쇠(브랜치 없이 곱만 사용): 거리 * 스팟 * 섀도
+    half att = light.distanceAttenuation * shadowTerm;
 
-    // 최종 디퓨즈 항
-    half3 diffuseTerm = litOrShadowColor * distanceAttenuation;
+    // 디퓨즈 항(감쇠 포함)
+    half3 diffuseTerm = litOrShadowColor * att;
 
+    // 스페큘러
+    half3 V = normalize(lightingData.viewDirectionWS);
+    half3 H = normalize(L + V);
+    half NoH = saturate(dot(N, H));
 
-    half3 halfDir = normalize(L + lightingData.viewDirectionWS);
-    half NoH = saturate(dot(N, halfDir));
-
-    half shininess = lerp(1.0, 128.0, _Smoothness);
+    half shininess = lerp(1.0h, 128.0h, _Smoothness);
     half specTerm  = pow(NoH, shininess);
 
     // 에너지 보정
     half energyComp = (shininess + 2.0h) / 8.0h;
     half spec = specTerm * energyComp;
 
-    half3 specular = _SpecColor.rgb * spec * light.color * _UseSpec;
+    // ✅ 스페큘러에도 같은 감쇠를 곱한다
+    // ⚠️ 기존 버그: 여기서 light.color를 곱하고 아래 result에서도 light.color를 한 번 더 곱해 이중 적용됨
+    half3 specular = _SpecColor.rgb * spec * _UseSpec * att;
 
-    // 라이트 결과
+    // 최종 라이트 결과(여기서 한 번만 light.color 곱하기)
     half3 result = light.color * (diffuseTerm + specular)
                  * (isAdditionalLight ? _AdditionalLightIntensity : 1);
 
@@ -96,6 +89,7 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
 
     return result;
 }
+
 
 
 
