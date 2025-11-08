@@ -27,7 +27,7 @@ Material:
   m_ValidKeywords:
   - ENABLE_RIM_LIGHT
   m_InvalidKeywords:
-  - _USEEMISSION_ON
+  - _USEOCCLUSION_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -149,8 +149,8 @@ Material:
     - _MainLightIgnoreCelShade: 0
     - _Metallic: 0
     - _OcclusionRemapEnd: 1
-    - _OcclusionRemapStart: 0.516
-    - _OcclusionStrength: 1
+    - _OcclusionRemapStart: 0
+    - _OcclusionStrength: 0
     - _OutlineWidth: 1
     - _OutlineZOffset: 0.001
     - _OutlineZOffsetMaskRemapEnd: 1
@@ -172,8 +172,8 @@ Material:
     - _SrcBlendAlpha: 1
     - _Surface: 0
     - _UseAlphaClipping: 0
-    - _UseEmission: 1
-    - _UseOcclusion: 0
+    - _UseEmission: 0
+    - _UseOcclusion: 1
     - _UseSpec: 0
     - _WorkflowMode: 1
     - _ZWrite: 1
