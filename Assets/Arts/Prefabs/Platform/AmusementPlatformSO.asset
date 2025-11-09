@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d7542dff6e14149b831f537d3f0364b, type: 3}
+  m_Name: AmusementPlatformSO
+  m_EditorClassIdentifier: 
+  middlePrefabs:
+  - {fileID: 5802210622412578092, guid: ea8b722686db3b843ad5f9ba29740cb7, type: 3}
+  - {fileID: 3630986050134886532, guid: b308ada1fe606af4ab413e47fa470ce9, type: 3}
+  - {fileID: 4829937163256514886, guid: cccf8d18712a86449b301b6929b56d46, type: 3}
+  - {fileID: 2509324146902119334, guid: f84194792420fef4ebe9fba08df29837, type: 3}
+  middlePrefabWeights:
+  - 1
+  - 2
+  - 2
+  - 1
+  verticalSeamPrefab: {fileID: 7782342812006239674, guid: c02ff433bb3e3594c8398b86e44dd359, type: 3}
+  leftFrontCornerPrefab: {fileID: 840702949049730523, guid: 8ad325fd4e740f14cbe5a9d22ac38f1f, type: 3}
+  leftBackCornerPrefab: {fileID: 6176444510116812000, guid: 515233021ba60dd48b5ef675dc80a3f7, type: 3}
+  rightFrontCornerPrefab: {fileID: 761731715671014489, guid: ae09ece2f4601e54fb52be7b9d563ddd, type: 3}
+  rightBackCornerPrefab: {fileID: 7185723216516311957, guid: 22263b9106e4f994f93284734c2a6c13, type: 3}
+  defaultStartOffsetX: 0
+  defaultSpacingX: 1.2
+  defaultMaxLengthX: -1
+  defaultEdgePadX: 0.13
+  defaultSeamPadX: -0.12
+  defaultYOffset: 0
+  defaultZOffset: 0
+  defaultRowGapZ: 2.5
+  defaultRowMode: 2
+  defaultEdgeMode: 0
+  defaultAutoDetectEdges: 1
+  defaultMiddleYFlipTarget: 1
+  defaultVerticalSeamYFlipTarget: 2
+  defaultEdgeXSnapTolerance: 0.5
+  defaultEdgeMinDropY: 0.15
+  defaultDebugAutoEdges: 0
+  defaultShowAutoEdgeGizmos: 0
+  defaultAutoUpdate: 1
+  defaultDecorateNow: 1
+  defaultLockRandomSeed: 0
+  defaultRandomSeed: 0

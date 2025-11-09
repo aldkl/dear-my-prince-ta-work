@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a961f06b2387b6947a17927001e44b49, type: 3}
+  m_Name: Amusement_FLSet
+  m_EditorClassIdentifier: 
+  enableFogOnTrigger: 1
+  fogStartDistance: 163.6
+  fogEndDistance: 751.3
+  fogColor: {r: 1, g: 0.76470596, b: 0.72156864, a: 1}
+  lightIntensity: 0.6
+  lightColor: {r: 0.91372555, g: 0.62352943, b: 0.5921569, a: 1}
+  cookie: {fileID: 0}
+  ambientMode: 1
+  ambientSkyColor: {r: 0.60382754, g: 0.42326775, b: 0.4341537, a: 1}
+  ambientEquatorColor: {r: 0.4125427, g: 0.1470273, b: 0.30054384, a: 1}
+  ambientGroundColor: {r: 0.14995982, g: 0.043735042, b: 0.111932434, a: 1}
+  ambientLight: {r: 0.60382754, g: 0.42326775, b: 0.4341537, a: 1}
+  ambientIntensity: 1
+  transitionDuration: 0
+  transitionCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
