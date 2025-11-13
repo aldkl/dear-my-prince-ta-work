@@ -13,6 +13,7 @@ public class ParamHash : MonoBehaviour
     public static readonly int THit = Animator.StringToHash("tHit");
     public static readonly int TDie = Animator.StringToHash("tDie");
     public static readonly int BIsDie = Animator.StringToHash("bIsDie");
+    public static readonly int BIsNB = Animator.StringToHash("bIsNB");
     public static readonly int TGroggy = Animator.StringToHash("tGroggy");
     public static readonly int BIsRun = Animator.StringToHash("bIsRun");
     public static readonly int IAttackType = Animator.StringToHash("iAttackType");
@@ -29,4 +30,15 @@ public class ParamHash : MonoBehaviour
     public static readonly int BIsWallCling = Animator.StringToHash("bIsWallCling");
     public static readonly int BIsWallSlideOn = Animator.StringToHash("bIsWallSlideOn");
     public static readonly int BIsWallJump = Animator.StringToHash("bIsWallJump");
+    public static readonly int BIsHammer = Animator.StringToHash("bIsHammer");
+    public static readonly int BIsHammerReady = Animator.StringToHash("bIsHammerReady");
+    public static readonly int BIsFlick = Animator.StringToHash("bIsFlick");
+    public static readonly int BIsSmash = Animator.StringToHash("bIsSmash");
+    public static readonly int BIsSmashReady = Animator.StringToHash("bIsSmashReady");
+    public static readonly int BIsLaser = Animator.StringToHash("bIsLaser");
+    public static readonly int BIsLinear = Animator.StringToHash("bIsLinear");
+    public static readonly int BIsCircular = Animator.StringToHash("bIsCircular");
+    public static readonly int TIsHit_L = Animator.StringToHash("tIsHit_L");
+    public static readonly int TIsHit_R = Animator.StringToHash("tIsHit_R");
+    
 }
