@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d7542dff6e14149b831f537d3f0364b, type: 3}
+  m_Name: CastlePlatformSO
+  m_EditorClassIdentifier: 
+  middlePrefabs:
+  - {fileID: 2505169791003676732, guid: 9f26e6b473f360b4eaaafabe85a63ea3, type: 3}
+  middlePrefabWeights:
+  - 1
+  verticalSeamPrefab: {fileID: 9973960029831933, guid: a4cbead40ccf78240b056fd7222220ed, type: 3}
+  leftFrontCornerPrefab: {fileID: 2505169791003676732, guid: 5888b9f1da0e221459d4a6edf37e296b, type: 3}
+  leftBackCornerPrefab: {fileID: 2795143653746247707, guid: d2a8a55c9dde39d4bbf24f103815f7ae, type: 3}
+  rightFrontCornerPrefab: {fileID: 2795143653746247707, guid: d2a8a55c9dde39d4bbf24f103815f7ae, type: 3}
+  rightBackCornerPrefab: {fileID: 2505169791003676732, guid: 9f26e6b473f360b4eaaafabe85a63ea3, type: 3}
+  defaultStartOffsetX: 0
+  defaultSpacingX: 0.77
+  defaultMaxLengthX: -1
+  defaultEdgePadX: 0.13
+  defaultSeamPadX: 0
+  defaultYOffset: 0
+  defaultZOffset: 0
+  defaultRowGapZ: 2.5
+  defaultRowMode: 2
+  defaultEdgeMode: 0
+  defaultAutoDetectEdges: 1
+  defaultMiddleYFlipTarget: 1
+  defaultVerticalSeamYFlipTarget: 2
+  defaultEdgeXSnapTolerance: 0.5
+  defaultEdgeMinDropY: 0.15
+  defaultDebugAutoEdges: 0
+  defaultShowAutoEdgeGizmos: 0
+  defaultAutoUpdate: 0
+  defaultDecorateNow: 1
+  defaultLockRandomSeed: 0
+  defaultRandomSeed: 0
