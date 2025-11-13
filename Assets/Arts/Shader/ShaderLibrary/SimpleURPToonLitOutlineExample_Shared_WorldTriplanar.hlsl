@@ -74,11 +74,13 @@ CBUFFER_START(UnityPerMaterial)
 
     // 월드 공간 타일링 스케일 (값이 클수록 더 촘촘하게 반복)
     float _WorldTiling;
+    half _WorldOffsetY;
+    half _WorldOffsetZ;
     // 축별(blend) 샤프니스. 높을수록 면 전환이 딱딱해짐
-    float _TriplanarBlendSharpness;
+    half _TriplanarBlendSharpness;
     // 하단 페이드(예: 물이나 어두운 톤) 컨트롤
-    float _BottomFadeHeight;
-    float _BottomFadeRange;
+    half _BottomFadeHeight;
+    half _BottomFadeRange;
     half4 _BottomColor;
     // --------------------------------------------------
 
@@ -314,7 +316,8 @@ float4 SampleWorldTriplanarBaseMap(float3 worldPos, float3 worldNormal)
 {
     // 타일 스케일 적용 (값이 클수록 텍스처 반복이 촘촘해짐)
     float3 wp = worldPos * _WorldTiling;
-
+    wp.y += _WorldOffsetY;
+    wp.z += _WorldOffsetZ;
     // 각 축별 투영 UV
     float2 uvX = wp.zy; // X쪽 면: Z/Y 평면
     float2 uvY = wp.xz; // Y쪽 면: X/Z 평면
@@ -344,7 +347,8 @@ float3 SampleWorldTriplanarNormalWS(float3 worldPos, float3 worldGeomNrm)
 {
     // 월드 좌표에 타일 스케일 적용 (알베도랑 동일한 방식)
     float3 wp = worldPos * _WorldTiling;
-
+    wp.y += _WorldOffsetY;
+    wp.z += _WorldOffsetZ;
     // 각 축별 투영 UV
     //   X면은 YZ 평면, Y면은 XZ 평면, Z면은 XY 평면
     float2 uvX = wp.zy; // X쪽 면

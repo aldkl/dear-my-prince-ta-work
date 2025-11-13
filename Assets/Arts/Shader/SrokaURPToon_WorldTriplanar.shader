@@ -9,6 +9,8 @@ Shader "Sroka/SrokaURPToon_WorldTriplanar"
         
         [Header(World Triplanar Mapping)]
         _WorldTiling("World Tiling Scale", Float) = 0.2
+        _WorldOffsetY("World Tiling OffsetY", Float) = 0.0
+        _WorldOffsetZ("World Tiling OffsetZ", Float) = 0.0
         _TriplanarBlendSharpness("Triplanar Blend Sharpness", Range(1,8)) = 4
         _BottomFadeHeight("Bottom Fade Height (World Y)", Float) = 0.0
         _BottomFadeRange("Bottom Fade Range", Float) = 1.0
