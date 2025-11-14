@@ -28,6 +28,7 @@ Material:
   - ENABLE_RIM_LIGHT
   - ENABLE_SDF_SHADOW
   m_InvalidKeywords:
+  - _USEEMISSION_ON
   - _USEOCCLUSION_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -149,7 +150,7 @@ Material:
     - _OcclusionRemapEnd: 1
     - _OcclusionRemapStart: 0
     - _OcclusionStrength: 0
-    - _OutlineWidth: 1
+    - _OutlineWidth: 3.35
     - _OutlineZOffset: 0.0001
     - _OutlineZOffsetMaskRemapEnd: 1
     - _OutlineZOffsetMaskRemapStart: 0
@@ -170,7 +171,7 @@ Material:
     - _SrcBlendAlpha: 1
     - _Surface: 0
     - _UseAlphaClipping: 0
-    - _UseEmission: 0
+    - _UseEmission: 1
     - _UseOcclusion: 1
     - _UseSpec: 0
     - _WorkflowMode: 1
@@ -178,12 +179,12 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0.31132078, g: 0.31132078, b: 0.31132078, a: 1}
+    - _EmissionColor: {r: 0.4528302, g: 0.34844086, b: 0.28835884, a: 1}
     - _EmissionMapChannelMask: {r: 1, g: 1, b: 1, a: 0}
     - _FresnelColor: {r: 1, g: 1, b: 1, a: 1}
     - _IndirectLightMinColor: {r: 0.6415094, g: 0.6415094, b: 0.6415094, a: 1}
     - _OcclusionMapChannelMask: {r: 1, g: 0, b: 0, a: 0}
-    - _OutlineColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
     - _RimLightColor: {r: 3.6226416, g: 1.5677881, b: 0.8031328, a: 1}
     - _ShadowMapColor: {r: 0.8018868, g: 0.74231267, b: 0.7224546, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
