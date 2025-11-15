@@ -107,6 +107,49 @@ MonoBehaviour:
   clamp:
     m_OverrideState: 1
     m_Value: 0.05
+--- !u!114 &-7491270382332780614
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb0abcdc351b8ea4b8560f8a39e78efa, type: 3}
+  m_Name: DreamBossAppearance
+  m_EditorClassIdentifier: 
+  active: 1
+  intensity:
+    m_OverrideState: 1
+    m_Value: 0
+  glitchIntensity:
+    m_OverrideState: 1
+    m_Value: 0.5
+  chromaticAberration:
+    m_OverrideState: 1
+    m_Value: 0.3
+  distortionIntensity:
+    m_OverrideState: 1
+    m_Value: 0.15
+  distortionSpeed:
+    m_OverrideState: 1
+    m_Value: 1
+  desaturation:
+    m_OverrideState: 1
+    m_Value: 0.4
+  colorTint:
+    m_OverrideState: 1
+    m_Value: {r: 0.8, g: 0.7, b: 1, a: 1}
+  scanlineIntensity:
+    m_OverrideState: 1
+    m_Value: 0.15
+  scanlineCount:
+    m_OverrideState: 1
+    m_Value: 400
+  noiseIntensity:
+    m_OverrideState: 1
+    m_Value: 0.2
 --- !u!114 &-7274224791359825572
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -465,6 +508,7 @@ MonoBehaviour:
   - {fileID: -6288072647309666549}
   - {fileID: 7518938298396184218}
   - {fileID: -1410297666881709256}
+  - {fileID: 1014097131476955083}
 --- !u!114 &853819529557874667
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -532,6 +576,49 @@ MonoBehaviour:
   chromaticAbberationIntensity:
     m_OverrideState: 1
     m_Value: 0.5
+--- !u!114 &1014097131476955083
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb0abcdc351b8ea4b8560f8a39e78efa, type: 3}
+  m_Name: DreamBossAppearance
+  m_EditorClassIdentifier: 
+  active: 1
+  intensity:
+    m_OverrideState: 1
+    m_Value: 0
+  glitchIntensity:
+    m_OverrideState: 1
+    m_Value: 0.5
+  chromaticAberration:
+    m_OverrideState: 1
+    m_Value: 0.3
+  distortionIntensity:
+    m_OverrideState: 1
+    m_Value: 0.15
+  distortionSpeed:
+    m_OverrideState: 1
+    m_Value: 1
+  desaturation:
+    m_OverrideState: 1
+    m_Value: 0.4
+  colorTint:
+    m_OverrideState: 1
+    m_Value: {r: 0.8, g: 0.7, b: 1, a: 1}
+  scanlineIntensity:
+    m_OverrideState: 1
+    m_Value: 0.15
+  scanlineCount:
+    m_OverrideState: 1
+    m_Value: 400
+  noiseIntensity:
+    m_OverrideState: 1
+    m_Value: 0.2
 --- !u!114 &1052315754049611418
 MonoBehaviour:
   m_ObjectHideFlags: 3
