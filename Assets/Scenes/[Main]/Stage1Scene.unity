@@ -292037,7 +292037,7 @@ Transform:
   m_GameObject: {fileID: 1106739186}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 172.7, y: 41.7, z: 46.7}
+  m_LocalPosition: {x: 679.4, y: 31.5, z: 43.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -306543,6 +306543,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1554966492}
     - target: {fileID: 3897678361599628800, guid: d9d1a8b92f7c7ed48b39e5850774284d, type: 3}
+      propertyPath: wallUpDuration
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3897678361599628800, guid: d9d1a8b92f7c7ed48b39e5850774284d, type: 3}
       propertyPath: waveGroups.Array.size
       value: 3
       objectReference: {fileID: 0}
@@ -306740,7 +306744,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8058642924158807111, guid: d9d1a8b92f7c7ed48b39e5850774284d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 72.34
+      value: 70.56
       objectReference: {fileID: 0}
     - target: {fileID: 8058642924158807111, guid: d9d1a8b92f7c7ed48b39e5850774284d, type: 3}
       propertyPath: m_LocalPosition.y
@@ -324849,7 +324853,7 @@ Transform:
   m_GameObject: {fileID: 1228136981}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 172.7, y: 41.7, z: 46.7}
+  m_LocalPosition: {x: 679.4, y: 31.5, z: 43.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -397893,7 +397897,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2106649520955095600, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 72.13001
+      value: 73.55
       objectReference: {fileID: 0}
     - target: {fileID: 2106649520955095600, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_LocalPosition.y
@@ -397937,7 +397941,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3063718047809842897, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.44
+      value: 0.02
       objectReference: {fileID: 0}
     - target: {fileID: 3063718047809842897, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_LocalPosition.z
@@ -397945,7 +397949,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7859419225158196224, guid: bf4832c8b3ce3af4ba85dd8f801644f1, type: 3}
       propertyPath: m_Size.x
-      value: 1.7
+      value: 4.4
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -851486,7 +851490,7 @@ PlayableDirector:
   m_GameObject: {fileID: 2110298121}
   m_Enabled: 1
   serializedVersion: 3
-  m_PlayableAsset: {fileID: 11400000, guid: 36b305aae301d4c4a85131a4bcbaf58e, type: 2}
+  m_PlayableAsset: {fileID: 11400000, guid: f6ac9f9c1204ccf4a9c4cdf2e4e26e27, type: 2}
   m_InitialState: 0
   m_WrapMode: 2
   m_DirectorUpdateMode: 1
@@ -851685,6 +851689,14 @@ PlayableDirector:
   - key: {fileID: -2195153563393047999, guid: 36b305aae301d4c4a85131a4bcbaf58e, type: 2}
     value: {fileID: 363468433}
   - key: {fileID: 2819341928273349663, guid: 36b305aae301d4c4a85131a4bcbaf58e, type: 2}
+    value: {fileID: 1605812926}
+  - key: {fileID: -3437310986069202565, guid: b3ab257a17851d44596e0bd0270dd151, type: 2}
+    value: {fileID: 363468433}
+  - key: {fileID: -664267258342288580, guid: b3ab257a17851d44596e0bd0270dd151, type: 2}
+    value: {fileID: 1605812926}
+  - key: {fileID: 7882049352713126449, guid: f6ac9f9c1204ccf4a9c4cdf2e4e26e27, type: 2}
+    value: {fileID: 363468433}
+  - key: {fileID: -883096446824959176, guid: f6ac9f9c1204ccf4a9c4cdf2e4e26e27, type: 2}
     value: {fileID: 1605812926}
   m_ExposedReferences:
     m_References:
