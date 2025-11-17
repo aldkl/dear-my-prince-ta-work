@@ -6,6 +6,7 @@ using UnityEngine;
 using Unity.Cinemachine;
 using DG.Tweening;
 using LogSystem;
+using UnityEngine.Events;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
@@ -15,7 +16,16 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     public enum CutsceneId : int
     {
         Prologue = 0,
-        WallJump = 1,
+        Catch = 1, //2스테에서는 보스
+        Nuovo = 2,
+        Rest = 3,
+        Ailuno = 4,
+        Wave = 5,
+        Teleport = 6,
+        AmusementEntrance = 7,
+        BossEntrance = 8,
+        BossEnd = 9,
+        Ending =10,
         // 필요시 추가
     }
 
@@ -24,6 +34,9 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     private CinemachineTargetGroup targetGroup;
     private CinemachinePositionComposer composer;
     private CinemachineConfiner3D confiner;
+    
+    [Header("Dependencies")]
+    [SerializeField] private DialogueManager dialogueManager;
 
     [Header("Settings")]
     [SerializeField] private CameraSettings defaultSettings;
@@ -55,7 +68,7 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     private readonly List<Tweener> activeTweeners = new();
 
     // ---- 서비스 인스턴스 ----
-    private CameraCutsceneService  cutsceneSvc;
+    private CameraCutsceneService  _cutsceneService;
     private CameraSettingsService  settingsSvc;
     private CameraConfinerService  confinerSvc;
 
@@ -66,8 +79,9 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
         // 서비스 생성 (데이터/컴포넌트 주입)
         settingsSvc = new CameraSettingsService(composer, defaultSettings);
 
-        cutsceneSvc = new CameraCutsceneService(
+        _cutsceneService = new CameraCutsceneService(
             cutsceneDirector,
+            dialogueManager,
             cutsceneTimelines,
             cutscenePlayer,
             wrapModeOnPlay,
@@ -97,6 +111,12 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
             virtualCamera = FindObjectOfType<CinemachineCamera>();
             if (!virtualCamera) { DevLog.LogError("씬에서 CinemachineCamera 를 찾을 수 없습니다!"); return; }
         }
+        
+        if (!dialogueManager)
+        {
+            dialogueManager = FindObjectOfType<DialogueManager>();
+            if (!dialogueManager) { DevLog.LogWarning("씬에서 DialogueManager를 찾을 수 없습니다. 컷씬 중 다이얼로그가 필요하다면 할당해주세요."); }
+        }
 
         composer = virtualCamera.GetComponent<CinemachinePositionComposer>();
         if (!composer) { DevLog.LogError("가상 카메라에 CinemachinePositionComposer 가 없습니다!"); return; }
@@ -125,24 +145,31 @@ public class CameraManager : MonoBehaviourSingleton<CameraManager>
     // ====================== 외부 공개 API (기존 시그니처 유지) ======================
 
     // --- Cutscene ---
-    public bool PlayCutscene(CutsceneId id, Action onCutsceneEnded = null)
-        => cutsceneSvc != null && cutsceneSvc.Play(id, FindDefaultPlayer(), onCutsceneEnded);
-    public bool PlayCutscene(CutsceneId id, GameObject playerRoot, Action onCutsceneEnded = null)
-        => cutsceneSvc != null && cutsceneSvc.Play(id, playerRoot, onCutsceneEnded);
     public bool PlayCutscene(
         CutsceneId id,
         GameObject playerRoot,
         Transform endTeleportPoint,
         bool useFade, float fadeOut, float fadeWait, float fadeIn,
-        Action onCutsceneEnded = null)
-        => cutsceneSvc != null && cutsceneSvc.Play(
+        UnityEvent onFinished = null,
+        List<CutscenePausePoint> pausePoints = null,
+        string endDialogueText = null)
+        => _cutsceneService != null && _cutsceneService.Play(
             id, playerRoot, endTeleportPoint,
-            useFade, fadeOut, fadeWait, fadeIn, onCutsceneEnded
+            useFade, fadeOut, fadeWait, fadeIn, 
+            onFinished, pausePoints, endDialogueText
         );
 
     public void CutSceneEnd()
     {
-        cutsceneSvc.OnCutSceneEnd();
+        _cutsceneService.OnCutSceneEnd();
+    }
+
+    public void TriggerCutscenePause()
+    {
+        if (_cutsceneService != null)
+        {
+            _cutsceneService.HandlePauseRequest();
+        }
     }
     
     
