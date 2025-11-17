@@ -1358,7 +1358,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -2881445276239496059, guid: 8ea0d7d26839df74298d9ce02b7d48ee, type: 3}
+  - {fileID: 2100000, guid: 5c77e16acfc41484e9ddfc42fe626fd2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1715,6 +1715,8 @@ GameObject:
   - component: {fileID: 2176991836631698868}
   - component: {fileID: 5226172939971564656}
   - component: {fileID: 8900416858527517273}
+  - component: {fileID: 7675026937519456248}
+  - component: {fileID: 1248885768081964387}
   m_Layer: 7
   m_Name: DummyPlayer
   m_TagString: Player
@@ -1919,6 +1921,7 @@ MonoBehaviour:
   wallJumpForce: {x: 9, y: 10.5}
   wallJumpControlLockTime: 0.5
   cancelOnOppositeWall: 1
+  coyoteTime: 0.1
 --- !u!114 &5410910402924524762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2143,6 +2146,46 @@ MonoBehaviour:
   idleDelay: 10
   reTriggerDelay: 100
   isDebugMode: 0
+--- !u!114 &7675026937519456248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56443651bcee974429ae043f5c6008d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1248885768081964387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989779044307257690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6f4813b15239744a02c11881ba1eda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  splineContainer: {fileID: 0}
+  constrainRotation: 1
+  constraintStrength: 0.721
+  allowVerticalMovement: 1
+  snapToSpline: 0
+  jumpDetectionThreshold: 0
+  airborneConstraintStrength: 0.3
+  readyToChangeTransitionSpeed: 2
+  maxYUpSpeedPerSec: 15
+  maxYDownSpeedPerSec: 15
+  ySnapEpsilon: 0.02
+  yAntiGravityNearDist: 5
+  yAntiGravityEnable: 1
+  inputDeadzone: 0.06
+  targetDeadzone: 0.02
+  groundSnapEpsilon: 0.02
 --- !u!1 &7292023293478334501
 GameObject:
   m_ObjectHideFlags: 0
