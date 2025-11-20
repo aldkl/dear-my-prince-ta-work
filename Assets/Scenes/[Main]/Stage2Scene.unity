@@ -488081,6 +488081,7 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 1abd01e35f43dc642a74e64caa3c4627, type: 2}
   - {fileID: 2100000, guid: 64f93a9c6820bdb41a4522e09a89622d, type: 2}
+  - {fileID: 2100000, guid: 738335c498a59534681149901d208a51, type: 2}
   - {fileID: 2100000, guid: c82f20269b34999479516dedf6fcb764, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -488855,6 +488856,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
       objectReference: {fileID: 2100000, guid: 8ff9abb2572f6e44d95a74439ccf6d2f, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 6be89b13d7cb9d34daafba46d190d5ec, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 78418864b450f7448832b6da7dd6341f, type: 2}
     - target: {fileID: 919132149155446097, guid: 6be89b13d7cb9d34daafba46d190d5ec, type: 3}
       propertyPath: m_Name
       value: CarnivalSignboard
