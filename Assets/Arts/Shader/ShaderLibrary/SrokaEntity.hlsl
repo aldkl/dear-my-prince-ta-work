@@ -110,7 +110,7 @@ half3 LightDirectionShadeRimLight(ToonSurfaceData surfaceData, RimLightData riml
     float rimLightRange = step(_RimLightThreshold, offsetLinearEyeDepth - linearEyeDepth);
     float fresnel = 1 - saturate(dot(rimlightdata.normalWS, rimlightdata.viewWS));
     float rimLight = lerp(0.0, rimLightRange, fresnel) * rimLightMask * _RimLightIntensity * mainLight.shadowAttenuation;
-    half3 result = surfaceData.albedo * rimLight * _RimLightColor;
+    half3 result = surfaceData.albedo * rimLight * _RimLightColor * _EnableRimLight;
 
     return result;
 }

@@ -108,6 +108,7 @@ CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     half4 _BaseColor;
 
+    half _EnableSDFShadow;
     float _SDFLerp;
 
     // 알파
@@ -149,6 +150,7 @@ CBUFFER_START(UnityPerMaterial)
     half3 _ShadowMapColor;
 
     //림라이트
+    half _EnableRimLight;
     float _RimLightOffset;
     float _RimLightThreshold;
     half _RimLightIntensity;
