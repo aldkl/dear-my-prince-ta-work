@@ -46,8 +46,9 @@ half3 ShadeSingleLight(ToonSurfaceData surfaceData, ToonLightingData lightingDat
 
     // 얼굴용 SDF 그림자(추가 라이트에는 미적용)
     half3 Lnorm = L;
-    toonStep = _IsFace ? SDFShadow(half2(Lnorm.x, Lnorm.z), lightingData.uv) * !isAdditionalLight : toonStep;
+    toonStep = _IsFace ? lerp(0.5,1,toonStep) * !isAdditionalLight : toonStep;
 
+    toonStep = _EnableSDFShadow ? SDFShadow(half2(Lnorm.x, Lnorm.z), lightingData.uv) : toonStep;
     // ✅ 섀도 감쇠는 따로 저장(이제 toonStep에 직접 곱하지 않음)
 
     // toonStep(계단)과 NoL(연속)을 블렌딩해서 노말 디테일 살리기
